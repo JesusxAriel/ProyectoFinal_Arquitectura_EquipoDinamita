@@ -48,6 +48,10 @@ services:
         condition: service_healthy
       proveedores-ms:
         condition: service_healthy
+      ventas-ms:
+        condition: service_healthy
+      reportes-ms:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -168,6 +172,10 @@ services:
     environment:
       ConnectionStrings__PostgresConnection: Host=productos-db;Port=5432;Database=${PRODUCTOS_DB_NAME:?Defina PRODUCTOS_DB_NAME en el archivo .env};Username=${PRODUCTOS_DB_USER:?Defina PRODUCTOS_DB_USER en el archivo .env};Password=${PRODUCTOS_DB_PASSWORD:?Defina PRODUCTOS_DB_PASSWORD en el archivo .env}
       Productos__SeedEnabled: "true"
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__User: ${RABBITMQ_USER:?Defina RABBITMQ_USER en el archivo .env}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD en el archivo .env}
+      RabbitMQ__Exchange: saga.exchange
       ProveedoresApi__BaseUrl: http://proveedores-ms:8080/
       Authentication__Jwt__Authority: http://keycloak:8080/realms/puntomarket
       Authentication__Jwt__Audience: productos-api
@@ -176,6 +184,8 @@ services:
       keycloak:
         condition: service_healthy
       productos-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test:
@@ -227,6 +237,80 @@ services:
       start_period: 20s
     ports:
       - "127.0.0.1:${PROVEEDORES_PUBLISHED_PORT:-5005}:8080"
+
+  ventas-ms:
+    build:
+      context: ./Servicio5.Ventas
+    environment:
+      ConnectionStrings__MySqlConnection: Server=ventas-db;Port=3306;Database=${VENTAS_DB_NAME:?Defina VENTAS_DB_NAME en el archivo .env};User ID=${VENTAS_DB_USER:?Defina VENTAS_DB_USER en el archivo .env};Password=${VENTAS_DB_PASSWORD:?Defina VENTAS_DB_PASSWORD en el archivo .env}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__User: ${RABBITMQ_USER:?Defina RABBITMQ_USER en el archivo .env}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD en el archivo .env}
+      RabbitMQ__Exchange: saga.exchange
+      Clientes__BaseUrl: http://clientes-ms:8080
+      Authentication__Jwt__Authority: http://keycloak:8080/realms/puntomarket
+      Authentication__Jwt__Audience: ventas-api
+      Authentication__Jwt__RequireHttpsMetadata: "false"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      ventas-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /api/ventas/salud HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r linea <&3
+          [[ $$linea == *' 200 '* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "127.0.0.1:${VENTAS_PUBLISHED_PORT:-5006}:8080"
+
+  reportes-ms:
+    build:
+      context: ./Servicio6.Reportes
+    environment:
+      ConnectionStrings__MySqlConnection: Server=reportes-db;Port=3306;Database=${REPORTES_DB_NAME:?Defina REPORTES_DB_NAME en el archivo .env};User ID=${REPORTES_DB_USER:?Defina REPORTES_DB_USER en el archivo .env};Password=${REPORTES_DB_PASSWORD:?Defina REPORTES_DB_PASSWORD en el archivo .env}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__User: ${RABBITMQ_USER:?Defina RABBITMQ_USER en el archivo .env}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD en el archivo .env}
+      RabbitMQ__Exchange: saga.exchange
+      Ventas__BaseUrl: http://ventas-ms:8080
+      Authentication__Jwt__Authority: http://keycloak:8080/realms/puntomarket
+      Authentication__Jwt__Audience: reportes-api
+      Authentication__Jwt__RequireHttpsMetadata: "false"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      reportes-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /api/reportes/salud HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r linea <&3
+          [[ $$linea == *' 200 '* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "127.0.0.1:${REPORTES_PUBLISHED_PORT:-5007}:8080"
 
   usuarios-db:
     image: mysql:8.4
@@ -308,9 +392,71 @@ services:
       retries: 20
       start_period: 15s
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Defina RABBITMQ_USER en el archivo .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD en el archivo .env}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PUBLISHED_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PUBLISHED_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  ventas-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${VENTAS_DB_ROOT_PASSWORD:?Defina VENTAS_DB_ROOT_PASSWORD en el archivo .env}
+      MYSQL_DATABASE: ${VENTAS_DB_NAME}
+      MYSQL_USER: ${VENTAS_DB_USER}
+      MYSQL_PASSWORD: ${VENTAS_DB_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:${VENTAS_DB_PUBLISHED_PORT:-3311}:3306"
+    volumes:
+      - ventas-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  reportes-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${REPORTES_DB_ROOT_PASSWORD:?Defina REPORTES_DB_ROOT_PASSWORD en el archivo .env}
+      MYSQL_DATABASE: ${REPORTES_DB_NAME}
+      MYSQL_USER: ${REPORTES_DB_USER}
+      MYSQL_PASSWORD: ${REPORTES_DB_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:${REPORTES_DB_PUBLISHED_PORT:-3312}:3306"
+    volumes:
+      - reportes-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
 volumes:
   keycloak-data: {}
   usuarios-db-data: {}
   productos-postgres-data: {}
   clientes-mysql-data: {}
   proveedores-db-data: {}
+  ventas-mysql-data: {}
+  reportes-mysql-data: {}
+  rabbitmq-data: {}
