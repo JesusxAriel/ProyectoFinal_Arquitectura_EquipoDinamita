@@ -1,10 +1,14 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PuntoMarket.Reportes.Application.Comprobantes;
 
 namespace PuntoMarket.Reportes.Infrastructure.Comprobantes;
 
-/// <summary>Opciones del comprobante. LogoUrl es opcional: si está vacía, el encabezado no lleva imagen.</summary>
+/// <summary>
+/// Opciones del comprobante. LogoUrl es opcional: si se configura, reemplaza al logo embebido
+/// (por defecto el comprobante siempre usa el logo incrustado en el ensamblado).
+/// </summary>
 public sealed class ComprobanteHtmlOpciones
 {
     public const string SectionName = "Comprobante";
@@ -12,15 +16,58 @@ public sealed class ComprobanteHtmlOpciones
     public string? LogoUrl { get; set; }
 }
 
-public sealed class GeneradorComprobanteHtml(IOptions<ComprobanteHtmlOpciones> opciones) : IGeneradorComprobante
+public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
 {
+    public const string RecursoLogo = "Assets.logo.jpg";
+    private const string TextoAlternativoLogo = "Logo PuntoMarket";
+
     private const int MinimoDeFilas = 10;
     private const string FilaVacia =
         "<tr class=\"vacia\" aria-hidden=\"true\"><td>&nbsp;</td><td></td><td></td><td></td></tr>\n";
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-BO");
 
-    public GeneradorComprobanteHtml() : this(Options.Create(new ComprobanteHtmlOpciones()))
+    private readonly IOptions<ComprobanteHtmlOpciones> _opciones;
+    private readonly Lazy<string> _logoIncrustado;
+
+    public GeneradorComprobanteHtml(IOptions<ComprobanteHtmlOpciones> opciones, ILogger<GeneradorComprobanteHtml> logger)
+        : this(opciones, logger, LeerLogoEmbebido)
     {
+    }
+
+    /// <summary>El logo se lee una sola vez y se guarda como data URI (así el HTML no depende de ninguna otra dirección).</summary>
+    internal GeneradorComprobanteHtml(IOptions<ComprobanteHtmlOpciones> opciones, ILogger<GeneradorComprobanteHtml> logger,
+        Func<byte[]?> leerLogo)
+    {
+        _opciones = opciones;
+        _logoIncrustado = new Lazy<string>(() =>
+        {
+            byte[]? bytes = null;
+            try
+            {
+                bytes = leerLogo();
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "No se pudo leer el logo embebido del comprobante.");
+            }
+
+            if (bytes is null || bytes.Length == 0)
+            {
+                logger.LogWarning("El recurso {Recurso} no está disponible: el comprobante se genera sin logo.", RecursoLogo);
+                return string.Empty;
+            }
+
+            return $"data:image/jpeg;base64,{Convert.ToBase64String(bytes)}";
+        });
+    }
+
+    private static byte[]? LeerLogoEmbebido()
+    {
+        using var flujo = typeof(GeneradorComprobanteHtml).Assembly.GetManifestResourceStream(RecursoLogo);
+        if (flujo is null) return null;
+        using var memoria = new MemoryStream();
+        flujo.CopyTo(memoria);
+        return memoria.ToArray();
     }
 
     public string GenerarHtml(ComprobanteDto comprobante)
@@ -70,10 +117,13 @@ public sealed class GeneradorComprobanteHtml(IOptions<ComprobanteHtmlOpciones> o
         </header>
         """;
 
-    private string Logo() =>
-        string.IsNullOrWhiteSpace(opciones.Value.LogoUrl)
+    private string Logo()
+    {
+        var origen = string.IsNullOrWhiteSpace(_opciones.Value.LogoUrl) ? _logoIncrustado.Value : _opciones.Value.LogoUrl;
+        return string.IsNullOrEmpty(origen)
             ? string.Empty
-            : $"<img class=\"logo\" src=\"{Esc(opciones.Value.LogoUrl)}\" alt=\"Logotipo de PuntoMarket\" />\n";
+            : $"<img class=\"logo\" src=\"{Esc(origen)}\" alt=\"{TextoAlternativoLogo}\" />\n";
+    }
 
     private static string SelloDeAnulada(ComprobanteDto comprobante) =>
         comprobante.EstaAnulada ? "<div class=\"sello\" aria-hidden=\"true\">ANULADA</div>" : string.Empty;
