@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PuntoMarket.Reportes.Application.Comprobantes;
 using PuntoMarket.Reportes.Application.Ports;
+using PuntoMarket.Reportes.Application.Ports.Consultas;
 using PuntoMarket.Reportes.Tests.Fakes;
 using Xunit;
 
@@ -22,6 +23,7 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
 {
     public FakeComprobanteRepository Comprobantes { get; } = new();
     public FakeVentasClient Ventas { get; } = new();
+    public FakeConsultasResumen Consultas { get; } = new();
 
     public ReportesApiFactory()
     {
@@ -39,6 +41,10 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
             servicios.RemoveAll<IHostedService>();
             servicios.RemoveAll<IComprobanteRepository>();
             servicios.AddSingleton<IComprobanteRepository>(Comprobantes);
+            servicios.RemoveAll<IConsultaProductosMasVendidos>();
+            servicios.RemoveAll<IConsultaTendenciaDeVentas>();
+            servicios.AddSingleton<IConsultaProductosMasVendidos>(Consultas);
+            servicios.AddSingleton<IConsultaTendenciaDeVentas>(Consultas);
             servicios.RemoveAll<IVentasClient>();
             servicios.AddSingleton<IVentasClient>(Ventas);
 
