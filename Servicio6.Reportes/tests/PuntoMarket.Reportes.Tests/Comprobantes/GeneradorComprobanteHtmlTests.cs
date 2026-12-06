@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using PuntoMarket.Reportes.Application.Comprobantes;
 using PuntoMarket.Reportes.Infrastructure.Comprobantes;
@@ -20,7 +22,8 @@ public class GeneradorComprobanteHtmlTests
     }
 
     private static string Html(ComprobanteDto dto, string? logo = null) =>
-        new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones { LogoUrl = logo })).GenerarHtml(dto);
+        new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones { LogoUrl = logo }), NullLogger<GeneradorComprobanteHtml>.Instance)
+            .GenerarHtml(dto);
 
     [Fact]
     public void Comprobante_normal_trae_los_datos_con_ortografia_correcta_y_sin_marca_de_anulado()
@@ -98,10 +101,83 @@ public class GeneradorComprobanteHtmlTests
     }
 
     [Fact]
-    public void El_logo_solo_aparece_si_se_configura_una_direccion()
+    public void El_comprobante_normal_lleva_el_logo_embebido_como_data_URI()
     {
-        Assert.DoesNotContain("<img", Html(Dto()));
-        Assert.Contains("src=\"http://localhost:5100/images/logo.jpg\"", Html(Dto(), "http://localhost:5100/images/logo.jpg"));
+        var html = Html(Dto());
+
+        Assert.Contains("<img class=\"logo\" src=\"data:image/jpeg;base64,", html);
+        Assert.Contains("alt=\"Logo PuntoMarket\"", html);
+    }
+
+    [Fact]
+    public void El_comprobante_anulado_tambien_lleva_el_logo_embebido()
+    {
+        var html = Html(Dto(anulada: true, motivo: "Error de digitación"));
+
+        Assert.Contains("src=\"data:image/jpeg;base64,", html);
+        Assert.Contains("role=\"alert\">ANULADA</p>", html);
+    }
+
+    [Fact]
+    public void El_logo_embebido_es_un_JPG_liviano_y_no_se_oculta_al_imprimir()
+    {
+        var html = Html(Dto());
+        var inicio = html.IndexOf("data:image/jpeg;base64,", StringComparison.Ordinal) + "data:image/jpeg;base64,".Length;
+        var base64 = html[inicio..html.IndexOf('"', inicio)];
+        var bytes = Convert.FromBase64String(base64);
+
+        Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF }, bytes[..3]);
+        Assert.InRange(bytes.Length, 1, 30_000);
+        var impresion = html[html.IndexOf("@media print", StringComparison.Ordinal)..];
+        Assert.DoesNotMatch(@"\.logo\s*\{[^}]*display:\s*none", impresion);
+    }
+
+    [Fact]
+    public void Cada_comprobante_reutiliza_el_mismo_logo_leido_una_sola_vez()
+    {
+        var lecturas = 0;
+        var generador = new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones()),
+            NullLogger<GeneradorComprobanteHtml>.Instance, () => { lecturas++; return [0xFF, 0xD8, 0xFF]; });
+
+        generador.GenerarHtml(Dto());
+        generador.GenerarHtml(Dto(anulada: true));
+
+        Assert.Equal(1, lecturas);
+    }
+
+    [Fact]
+    public void Si_el_recurso_falta_el_comprobante_sale_sin_imagen_y_se_registra_una_advertencia()
+    {
+        var logger = new RegistroDePrueba();
+        var generador = new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones()), logger, () => null);
+
+        var html = generador.GenerarHtml(Dto());
+
+        Assert.DoesNotContain("<img", html);
+        Assert.Contains("COMPROBANTE DE VENTA", html);
+        Assert.Contains(logger.Entradas, e => e.Nivel == LogLevel.Warning);
+    }
+
+    [Fact]
+    public void Si_leer_el_recurso_lanza_una_excepcion_el_comprobante_sale_sin_imagen()
+    {
+        var logger = new RegistroDePrueba();
+        var generador = new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones()), logger,
+            () => throw new IOException("recurso dañado"));
+
+        var html = generador.GenerarHtml(Dto());
+
+        Assert.DoesNotContain("<img", html);
+        Assert.Contains(logger.Entradas, e => e.Nivel == LogLevel.Warning);
+    }
+
+    [Fact]
+    public void Una_direccion_configurada_reemplaza_al_logo_embebido()
+    {
+        var html = Html(Dto(), "http://localhost:5100/images/logo.jpg");
+
+        Assert.Contains("src=\"http://localhost:5100/images/logo.jpg\"", html);
+        Assert.DoesNotContain("data:image", html);
     }
 
     [Fact]
@@ -120,5 +196,17 @@ public class GeneradorComprobanteHtmlTests
         Assert.StartsWith("<!DOCTYPE html>", html);
         Assert.Contains("@media print", html);
         Assert.Contains("window.print()", html);
+    }
+
+    private sealed class RegistroDePrueba : ILogger<GeneradorComprobanteHtml>
+    {
+        public List<(LogLevel Nivel, string Mensaje)> Entradas { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entradas.Add((logLevel, formatter(state, exception)));
     }
 }
