@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using PuntoMarket.Reportes.Application.Comprobantes;
 using PuntoMarket.Reportes.Application.Ports;
+using PuntoMarket.Reportes.Application.Ports.Consultas;
 using PuntoMarket.Reportes.Infrastructure.Comprobantes;
 using PuntoMarket.Reportes.Infrastructure.Persistence;
 
@@ -26,6 +27,8 @@ public static class AgregarInfraestructuraReportes
 
         services.AddScoped<IComprobanteRepository, MySqlComprobanteRepository>();
         services.AddScoped<IMensajesProcesadosRepository, MySqlMensajesProcesadosRepository>();
+        services.AddScoped<IConsultaProductosMasVendidos, MySqlConsultaProductosMasVendidos>();
+        services.AddScoped<IConsultaTendenciaDeVentas, MySqlConsultaTendenciaDeVentas>();
         services.Configure<ComprobanteHtmlOpciones>(configuration.GetSection(ComprobanteHtmlOpciones.SectionName));
         services.AddSingleton<IGeneradorComprobante, GeneradorComprobanteHtml>();
         services.AddHostedService<ReportesDatabaseInitializer>();
