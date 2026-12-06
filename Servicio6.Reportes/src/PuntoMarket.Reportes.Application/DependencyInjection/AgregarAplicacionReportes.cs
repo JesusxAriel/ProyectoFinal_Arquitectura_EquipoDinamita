@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using PuntoMarket.Reportes.Application.Comprobantes;
 using PuntoMarket.Reportes.Application.Mensajeria;
 
 namespace PuntoMarket.Reportes.Application.DependencyInjection;
@@ -7,6 +8,7 @@ public static class AgregarAplicacionReportes
 {
     public static IServiceCollection AddReportesApplication(this IServiceCollection services)
     {
+        services.AddScoped<IComprobanteService, ComprobanteService>();
         services.AddScoped<IManejadorEventosVenta, ManejadorEventosVenta>();
         services.AddScoped<IDespachadorDeEventos, DespachadorDeEventos>();
         return services;
