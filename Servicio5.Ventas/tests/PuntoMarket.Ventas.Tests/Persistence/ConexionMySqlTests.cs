@@ -48,7 +48,7 @@ public sealed class ConexionMySqlTests
     {
         var fabrica = Crear("cadena sin formato");
 
-        Assert.Throws<ArgumentException>(() => fabrica.CrearConexion());
+        Assert.Throws<MySqlException>(() => fabrica.CrearConexion());
     }
 
     [Fact]
