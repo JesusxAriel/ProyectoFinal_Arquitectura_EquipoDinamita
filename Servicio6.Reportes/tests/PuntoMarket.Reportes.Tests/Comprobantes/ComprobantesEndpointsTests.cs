@@ -21,11 +21,13 @@ namespace PuntoMarket.Reportes.Tests.Comprobantes;
 public sealed class ReportesApiFactory : WebApplicationFactory<Program>
 {
     public FakeComprobanteRepository Comprobantes { get; } = new();
+    public FakeVentasClient Ventas { get; } = new();
 
     public ReportesApiFactory()
     {
         // Program.cs lee estas variables al construir; no se conecta a nada porque se quitan los servicios en segundo plano.
         Environment.SetEnvironmentVariable("ConnectionStrings__MySqlConnection", "Server=localhost;Database=reportes;User ID=prueba;Password=prueba");
+        Environment.SetEnvironmentVariable("Ventas__BaseUrl", "http://ventas-ms:8080");
         Environment.SetEnvironmentVariable("RabbitMQ__Host", "localhost");
         Environment.SetEnvironmentVariable("RabbitMQ__User", "prueba");
         Environment.SetEnvironmentVariable("RabbitMQ__Password", "prueba");
@@ -37,6 +39,8 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
             servicios.RemoveAll<IHostedService>();
             servicios.RemoveAll<IComprobanteRepository>();
             servicios.AddSingleton<IComprobanteRepository>(Comprobantes);
+            servicios.RemoveAll<IVentasClient>();
+            servicios.AddSingleton<IVentasClient>(Ventas);
 
             servicios.AddAuthentication("Prueba").AddScheme<AuthenticationSchemeOptions, EsquemaDePrueba>("Prueba", _ => { });
             servicios.PostConfigure<AuthenticationOptions>(o =>
