@@ -1,0 +1,169 @@
+// =====================================================================================
+// Contrato de puertos (interfaces de C#), casos de uso, clases de eventos y esquema SQL.
+// Contrato congelado: si algo debe cambiar, se pide a Ari y se actualiza este archivo.
+//
+// Cada persona programa contra estas interfaces y usa una versión falsa en memoria para probar.
+// Result y Result<T> NO se comparten: cada servicio usa el suyo (por ejemplo
+//   Servicio2.Usuarios/src/PuntoMarket.Usuarios.Domain/Result.cs  -> namespace PuntoMarket.Usuarios.Domain
+//   Servicio3.Productos/src/PuntoMarket.Productos.Domain/Result.cs -> namespace PuntoMarket.Productos.Domain
+// y Ventas tendrá el suyo en PuntoMarket.Ventas.Domain).
+// =====================================================================================
+
+// ---- Servicio5.Ventas / Application / Ports ----
+public interface IEventPublisher
+{
+    Task PublicarAsync(string routingKey, object evento, CancellationToken ct = default);
+}
+
+public interface IMensajesProcesadosRepository
+{
+    Task<bool> YaProcesadoAsync(string mensajeId, CancellationToken ct);
+    Task MarcarAsync(string mensajeId, CancellationToken ct);
+}
+
+public interface IVentaRepository
+{
+    Task<int> CrearPendienteAsync(Venta venta, CancellationToken ct);      // guarda cabecera + líneas en una transacción
+    Task<Venta?> ObtenerAsync(int id, CancellationToken ct);
+    Task<PaginaResultado<VentaResumenDto>> ListarAsync(ListarVentasQuery consulta, CancellationToken ct);
+    Task CambiarEstadoAsync(int id, EstadoVenta estado, string usuario, string? motivo, CancellationToken ct);
+}
+
+public interface IBitacoraSagaRepository
+{
+    Task RegistrarAsync(int ventaId, string paso, string estado, string usuario, string? detalle, CancellationToken ct);
+}
+
+public interface IClientesClient
+{
+    Task<Result<ClienteInfo>> ObtenerActivoAsync(int clienteId, CancellationToken ct);
+}
+public sealed record ClienteInfo(int Id, string NitCi, string RazonSocial, bool EsGenerico);
+
+// ---- Servicio3.Productos / Application / Ports / Out ----
+public sealed record LineaStock(int ProductoId, int Cantidad);
+
+public interface IStockRepository
+{
+    Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct); // todo o nada, en una transacción
+    Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct);
+}
+// Productos también define IEventPublisher y IMensajesProcesadosRepository con las mismas firmas de arriba.
+
+// ---- Servicio5.Ventas / Application / UseCases (interfaces; Ale las implementa) ----
+public sealed record LineaVentaCommand(int ProductoId, string Descripcion, int Cantidad, decimal PrecioUnitario);
+public sealed record CrearVentaCommand(int IdCliente, IReadOnlyList<LineaVentaCommand> Lineas);
+public sealed record VentaCreadaDto(int VentaId, string NroComprobante, string Estado);
+
+public interface ICrearVenta        { Task<Result<VentaCreadaDto>> EjecutarAsync(CrearVentaCommand comando, string usuario, CancellationToken ct); }
+public interface IAnularVenta       { Task<Result> EjecutarAsync(int ventaId, string motivo, string usuario, CancellationToken ct); }
+public interface IConsultarVentas   { Task<Result<PaginaResultado<VentaResumenDto>>> ListarAsync(ListarVentasQuery consulta, CancellationToken ct);
+                                      Task<Result<VentaDetalleDto>> ObtenerAsync(int ventaId, CancellationToken ct); }
+// Los consumidores de RabbitMQ (los escribe Ori) llaman a estos dos casos de uso:
+public interface IProcesarStockDescontado { Task EjecutarAsync(StockDescontadoEvento evento, CancellationToken ct); }
+public interface IProcesarStockFallido    { Task EjecutarAsync(StockFallidoEvento evento, CancellationToken ct); }
+
+// ---- Clases de los eventos (cada servicio tiene su propia copia; no hay biblioteca compartida) ----
+public sealed record LineaEvento(int ProductoId, int Cantidad);
+public sealed record VentaCreadaEvento(string MensajeId, int VentaId, string Usuario, IReadOnlyList<LineaEvento> Lineas);
+public sealed record StockDescontadoEvento(string MensajeId, int VentaId, string Usuario);
+public sealed record StockFallidoEvento(string MensajeId, int VentaId, string Usuario, string Motivo);
+public sealed record VentaAnuladaEvento(string MensajeId, int VentaId, string Usuario, string Motivo, IReadOnlyList<LineaEvento> Lineas);
+public sealed record ClienteEvento(int Id, string NitCi, string RazonSocial);
+public sealed record LineaConfirmadaEvento(int ProductoId, string Descripcion, int Cantidad, decimal PrecioUnitario, decimal Subtotal);
+public sealed record VentaConfirmadaEvento(string MensajeId, int VentaId, string Usuario, string NroComprobante, DateTime Fecha,
+    ClienteEvento Cliente, IReadOnlyList<LineaConfirmadaEvento> Lineas, decimal Subtotal, decimal Descuento, decimal Total);
+
+// Para serializar y leer los mensajes usa JsonSerializerDefaults.Web (camelCase) en todos los servicios.
+
+// ---- DTO de lectura de Ventas (formato de las respuestas de api-ventas.md) ----
+public sealed record VentaResumenDto(int Id, string NroComprobante, DateTime Fecha, int IdCliente, string RazonSocialCliente,
+    decimal Total, string Estado, string Usuario);
+public sealed record LineaVentaDto(int ProductoId, string Descripcion, int Cantidad, decimal PrecioUnitario, decimal Subtotal);
+public sealed record VentaDetalleDto(int Id, string NroComprobante, DateTime Fecha, int IdCliente, string RazonSocialCliente,
+    decimal Subtotal, decimal Descuento, decimal Total, string Estado, string Usuario, string? MotivoAnulacion,
+    IReadOnlyList<LineaVentaDto> Lineas);
+public sealed record ListarVentasQuery(int Pagina = 1, int TamanoPagina = 10, string? Estado = null);
+public sealed record PaginaResultado<T>(IReadOnlyList<T> Items, int Pagina, int TamanoPagina, long Total, int TotalPaginas);
+
+/* =====================================================================================
+   Esquema SQL de Ventas (MySQL, base ventas-db).
+   Sin llaves foráneas hacia Cliente, Usuario ni Producto: viven en otras bases.
+   ===================================================================================== */
+
+/*
+CREATE TABLE IF NOT EXISTS Venta (
+  id INT NOT NULL AUTO_INCREMENT,
+  nroComprobante VARCHAR(50) NOT NULL,
+  idCliente INT NOT NULL,
+  nitCiCliente VARCHAR(30) NOT NULL,
+  razonSocialCliente VARCHAR(150) NOT NULL,
+  fechaVenta DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  subtotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+  descuento DECIMAL(12,2) NOT NULL DEFAULT 0,
+  montoTotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+  estado ENUM('PENDIENTE','CONFIRMADA','ANULADA','CANCELADA') NOT NULL DEFAULT 'PENDIENTE',
+  motivoAnulacion VARCHAR(255) DEFAULT NULL,
+  usuarioAnulacion VARCHAR(100) DEFAULT NULL,
+  fechaAnulacion DATETIME DEFAULT NULL,
+  usuarioCreacion VARCHAR(100) NOT NULL,
+  fechaCreacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  usuarioModificacion VARCHAR(100) DEFAULT NULL,
+  fechaModificacion DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY UQ_Venta_nroComprobante (nroComprobante),
+  KEY IX_Venta_fecha (fechaVenta),
+  CONSTRAINT CK_Venta_montos CHECK (montoTotal >= 0 AND subtotal >= 0 AND descuento >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tabla de detalle: es la relación muchos a muchos entre Venta y Producto.
+CREATE TABLE IF NOT EXISTS DetalleVenta (
+  id INT NOT NULL AUTO_INCREMENT,
+  idVenta INT NOT NULL,
+  idProducto INT NOT NULL,
+  descripcion VARCHAR(150) NOT NULL,
+  cantidad INT NOT NULL,
+  precioUnitario DECIMAL(12,2) NOT NULL,
+  subtotal DECIMAL(12,2) GENERATED ALWAYS AS (cantidad * precioUnitario) STORED,
+  usuarioCreacion VARCHAR(100) NOT NULL,
+  fechaCreacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY IX_DetalleVenta_venta (idVenta),
+  CONSTRAINT FK_DetalleVenta_Venta FOREIGN KEY (idVenta) REFERENCES Venta (id),
+  CONSTRAINT CK_DetalleVenta_valores CHECK (cantidad > 0 AND precioUnitario >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Un registro por paso de la saga (lo que el magíster va a mirar en la base).
+CREATE TABLE IF NOT EXISTS BitacoraSaga (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  idVenta INT NOT NULL,
+  paso VARCHAR(60) NOT NULL,          -- VentaRegistrada, StockSolicitado, StockDescontado, StockFallido, VentaConfirmada, VentaCancelada, VentaAnulada
+  estado VARCHAR(30) NOT NULL,        -- Iniciado, Exitoso, Fallido, Compensado
+  usuario VARCHAR(100) NOT NULL,      -- preferred_username
+  detalle VARCHAR(500) DEFAULT NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY IX_BitacoraSaga_venta (idVenta, fecha)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Idempotencia (igual que ProcessedMessages del demo).
+CREATE TABLE IF NOT EXISTS ProcessedMessages (
+  messageId VARCHAR(64) NOT NULL,
+  processedAt DATETIME NOT NULL,
+  PRIMARY KEY (messageId)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Outbox (plus; lo construye Ariel): eventos pendientes de publicar y su estado.
+CREATE TABLE IF NOT EXISTS Outbox (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  mensajeId VARCHAR(64) NOT NULL,
+  routingKey VARCHAR(100) NOT NULL,
+  payload JSON NOT NULL,
+  estado ENUM('PENDIENTE','CONFIRMADO','FALLIDO') NOT NULL DEFAULT 'PENDIENTE',
+  intentos INT NOT NULL DEFAULT 0,
+  fechaCreacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fechaEnvio DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY UQ_Outbox_mensaje (mensajeId)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+*/
