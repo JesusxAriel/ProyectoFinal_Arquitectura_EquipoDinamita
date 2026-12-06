@@ -117,13 +117,18 @@ public sealed class KeycloakRolesMapperTests
         identidad.AddClaim(new Claim("realm_access", """{"roles":["Administrador","Cajero"]}"""));
         var administrador = new Claim(identidad.RoleClaimType, "Administrador");
         identidad.AddClaim(administrador);
+        var administradorPreexistente = Assert.Single(identidad.FindAll(identidad.RoleClaimType));
         identidad.AddClaim(new Claim("preferred_username", "caja.prueba"));
 
         KeycloakRolesMapper.AgregarRoles(identidad);
         KeycloakRolesMapper.AgregarRoles(identidad);
 
         Assert.Equal(new[] { "Administrador", "Cajero" }, Roles(identidad));
-        Assert.Same(administrador, identidad.FindFirst(identidad.RoleClaimType));
+        var administradorConservado = Assert.Single(identidad.FindAll(identidad.RoleClaimType),
+            claim => claim.Value == "Administrador");
+        Assert.Same(administradorPreexistente, administradorConservado);
+        Assert.Equal("rol_ventas", administradorConservado.Type);
+        Assert.Equal("Administrador", administradorConservado.Value);
         Assert.Equal("caja.prueba", identidad.FindFirst("preferred_username")?.Value);
         Assert.Empty(identidad.FindAll(ClaimTypes.Role));
         var usuario = new ClaimsPrincipal(identidad);
