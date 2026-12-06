@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\Migrations\001_reportes.sql" LogicalName="Migrations.001_reportes.sql" />
+    <EmbeddedResource Include="Comprobantes\Assets\logo.jpg" LogicalName="Assets.logo.jpg" />
     <InternalsVisibleTo Include="PuntoMarket.Reportes.Tests" />
   </ItemGroup>
 
