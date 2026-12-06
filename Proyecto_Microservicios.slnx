@@ -39,4 +39,18 @@
     <Project Path="Servicio4.Proveedores/Proveedores.Infrastructure/Proveedores.Infrastructure.csproj" />
     <Project Path="Servicio4.Proveedores/Proveedores.Tests/Proveedores.Tests.csproj" />
   </Folder>
+  <Folder Name="/Servicio5.Ventas/">
+    <Project Path="Servicio5.Ventas/src/PuntoMarket.Ventas.Api/PuntoMarket.Ventas.Api.csproj" />
+    <Project Path="Servicio5.Ventas/src/PuntoMarket.Ventas.Application/PuntoMarket.Ventas.Application.csproj" />
+    <Project Path="Servicio5.Ventas/src/PuntoMarket.Ventas.Domain/PuntoMarket.Ventas.Domain.csproj" />
+    <Project Path="Servicio5.Ventas/src/PuntoMarket.Ventas.Infrastructure/PuntoMarket.Ventas.Infrastructure.csproj" />
+    <Project Path="Servicio5.Ventas/tests/PuntoMarket.Ventas.Tests/PuntoMarket.Ventas.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Servicio6.Reportes/">
+    <Project Path="Servicio6.Reportes/src/PuntoMarket.Reportes.Api/PuntoMarket.Reportes.Api.csproj" />
+    <Project Path="Servicio6.Reportes/src/PuntoMarket.Reportes.Application/PuntoMarket.Reportes.Application.csproj" />
+    <Project Path="Servicio6.Reportes/src/PuntoMarket.Reportes.Domain/PuntoMarket.Reportes.Domain.csproj" />
+    <Project Path="Servicio6.Reportes/src/PuntoMarket.Reportes.Infrastructure/PuntoMarket.Reportes.Infrastructure.csproj" />
+    <Project Path="Servicio6.Reportes/tests/PuntoMarket.Reportes.Tests/PuntoMarket.Reportes.Tests.csproj" />
+  </Folder>
 </Solution>

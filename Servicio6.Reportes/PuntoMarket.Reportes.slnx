@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PuntoMarket.Reportes.Api/PuntoMarket.Reportes.Api.csproj" />
+    <Project Path="src/PuntoMarket.Reportes.Application/PuntoMarket.Reportes.Application.csproj" />
+    <Project Path="src/PuntoMarket.Reportes.Domain/PuntoMarket.Reportes.Domain.csproj" />
+    <Project Path="src/PuntoMarket.Reportes.Infrastructure/PuntoMarket.Reportes.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PuntoMarket.Reportes.Tests/PuntoMarket.Reportes.Tests.csproj" />
+  </Folder>
+</Solution>
