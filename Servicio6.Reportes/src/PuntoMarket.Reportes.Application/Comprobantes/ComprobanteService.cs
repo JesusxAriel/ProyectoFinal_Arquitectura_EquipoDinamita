@@ -9,9 +9,6 @@ namespace PuntoMarket.Reportes.Application.Comprobantes;
 /// </summary>
 public sealed class ComprobanteService(IComprobanteRepository repositorio) : IComprobanteService
 {
-    // Bolivia está en UTC-4 todo el año (sin horario de verano). Las fechas se guardan en UTC.
-    private static readonly TimeSpan DesfaseBolivia = TimeSpan.FromHours(-4);
-
     public async Task<ComprobanteDto?> ObtenerAsync(int ventaId, CancellationToken cancellationToken = default)
     {
         if (ventaId <= 0) return null;
@@ -29,7 +26,7 @@ public sealed class ComprobanteService(IComprobanteRepository repositorio) : ICo
     private static ComprobanteDto Armar(Comprobante c) => new(
         c.VentaId,
         c.NroComprobante,
-        ABolivia(c.Fecha),
+        HoraBolivia.DesdeUtc(c.Fecha),
         c.Cliente.NitCi,
         c.Cliente.RazonSocial,
         c.Estado == EstadoComprobante.Anulada,
@@ -40,12 +37,6 @@ public sealed class ComprobanteService(IComprobanteRepository repositorio) : ICo
         c.Total,
         c.Total <= MontoEnLetras.MontoMaximo ? MontoEnLetras.Convertir(c.Total) : string.Empty,
         c.Usuario);
-
-    private static DateTime ABolivia(DateTime fecha)
-    {
-        var utc = fecha.Kind == DateTimeKind.Local ? fecha.ToUniversalTime() : DateTime.SpecifyKind(fecha, DateTimeKind.Utc);
-        return DateTime.SpecifyKind(utc + DesfaseBolivia, DateTimeKind.Unspecified);
-    }
 
     private static IReadOnlyList<LineaComprobanteDto> AgruparPorProducto(IReadOnlyList<LineaComprobante> lineas) =>
         lineas
