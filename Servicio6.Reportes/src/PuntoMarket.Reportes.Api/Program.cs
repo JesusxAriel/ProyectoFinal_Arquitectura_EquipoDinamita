@@ -9,6 +9,7 @@ builder.Services.AgregarAutenticacionKeycloak(builder.Configuration);
 builder.Services.AgregarAutorizacionReportes();
 builder.Services.AddReportesApplication();
 builder.Services.AddReportesInfrastructure(builder.Configuration);
+builder.Services.AddReportesClienteVentas(builder.Configuration);
 builder.Services.AddReportesMensajeria(builder.Configuration);
 
 var app = builder.Build();
