@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.TryAddSingleton<ConexionMySql>(_ => new ConexionMySql(configuration));
         services.AddHostedService<VentasDatabaseInitializer>();
         services.TryAddScoped<IBitacoraSagaRepository, MySqlBitacoraSagaRepository>();
+        services.TryAddScoped<IMensajesProcesadosRepository, MySqlMensajesProcesadosRepository>();
         return services;
     }
 }
