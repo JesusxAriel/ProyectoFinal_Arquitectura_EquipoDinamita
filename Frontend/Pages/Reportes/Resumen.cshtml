@@ -1,0 +1,203 @@
+@page "/Reportes/Resumen"
+@model PuntoMarket.Frontend.Pages.Reportes.ResumenModel
+@{
+    ViewData["Title"] = "Resumen de ventas";
+}
+
+<div class="catalogo reportes-vista">
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="eyebrow">PUNTOMARKET · REPORTES</span>
+            <h1>Resumen de ventas</h1>
+            <p class="text-secondary mb-0">Ventas confirmadas agrupadas por producto y por día.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver listado</a>
+    </div>
+
+    @if (Model.ErrorReporte is not null)
+    {
+        <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
+    }
+
+    @if (Model.Resumen is { } res)
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+                <section class="directory-card h-100" aria-label="Gráfico de ventas por producto">
+                    <div class="directory-top">
+                        <div class="directory-title">
+                            <span class="directory-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
+                            <div>
+                                <h2>Ventas por producto</h2>
+                                <p>Monto acumulado en bolivianos.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <canvas id="graficoPorProducto" height="220" role="img" aria-label="Gráfico de barras de ventas por producto"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-6">
+                <section class="directory-card h-100" aria-label="Gráfico de ventas por día">
+                    <div class="directory-top">
+                        <div class="directory-title">
+                            <span class="directory-icon"><i class="bi bi-graph-up" aria-hidden="true"></i></span>
+                            <div>
+                                <h2>Ventas por día</h2>
+                                <p>Evolución diaria confirmada</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <canvas id="graficoPorDia" height="220" role="img" aria-label="Gráfico de línea de ventas por día"></canvas>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <section class="directory-card" aria-label="Tabla de resumen por producto">
+                    <div class="directory-top">
+                        <div class="directory-title">
+                            <div>
+                                <h2>Detalle por producto</h2>
+                                <p>Unidades y monto por producto.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 reportes-tabla">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Producto</th>
+                                    <th scope="col" class="text-end">Unidades</th>
+                                    <th scope="col" class="text-end">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (res.PorProducto.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center text-secondary py-4">Sin datos por producto.</td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var item in res.PorProducto)
+                                    {
+                                        <tr>
+                                            <td>@item.Descripcion</td>
+                                            <td class="text-end">@item.Unidades.ToString("N0")</td>
+                                            <td class="text-end fw-semibold">Bs. @item.Monto.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-6">
+                <section class="directory-card" aria-label="Tabla de resumen por día">
+                    <div class="directory-top">
+                        <div class="directory-title">
+                            <div>
+                                <h2>Detalle por día</h2>
+                                <p>Totales diarios registrados.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 reportes-tabla">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col" class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (res.PorDia.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="2" class="text-center text-secondary py-4">Sin datos por día.</td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var dia in res.PorDia)
+                                    {
+                                        <tr>
+                                            <td>@dia.Fecha.ToString("dd/MM/yyyy")</td>
+                                            <td class="text-end fw-semibold">Bs. @dia.Total.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (() => {
+            const ctxProd = document.getElementById("graficoPorProducto");
+            const ctxDia = document.getElementById("graficoPorDia");
+            if (typeof Chart === "undefined") return;
+
+            if (ctxProd) {
+                new Chart(ctxProd, {
+                    type: "bar",
+                    data: {
+                        labels: @Html.Raw(Model.EtiquetasProductosJson),
+                        datasets: [{
+                            label: "Monto (Bs.)",
+                            data: @Html.Raw(Model.MontosProductosJson),
+                            backgroundColor: "rgba(245, 158, 11, 0.75)",
+                            borderColor: "rgb(217, 119, 6)",
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            if (ctxDia) {
+                new Chart(ctxDia, {
+                    type: "line",
+                    data: {
+                        labels: @Html.Raw(Model.FechasDiasJson),
+                        datasets: [{
+                            label: "Total diario (Bs.)",
+                            data: @Html.Raw(Model.TotalesDiasJson),
+                            borderColor: "rgb(30, 41, 59)",
+                            backgroundColor: "rgba(30, 41, 59, 0.15)",
+                            tension: 0.25,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+        })();
+    </script>
+}
