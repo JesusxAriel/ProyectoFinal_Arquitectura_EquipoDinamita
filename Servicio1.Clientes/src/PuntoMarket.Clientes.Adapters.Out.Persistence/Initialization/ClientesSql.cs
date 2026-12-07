@@ -3,7 +3,7 @@ namespace PuntoMarket.Clientes.Adapters.Out.Persistence.Initialization;
 /// <summary>
 /// Script de creación de la tabla CLIENTE (copia en Servicio1.Clientes/database/clientes_mysql.sql para el informe).
 /// No hay clave foránea hacia USUARIO: esa tabla pertenece a otro microservicio con su propia base.
-/// idUsuarioCreacion / idUsuarioActualizacion guardan el claim "sub" del JWT (texto, p. ej. UUID de Keycloak).
+/// idUsuarioCreacion / idUsuarioActualizacion guardan el claim preferred_username del JWT (texto).
 /// La unicidad del NIT/CI solo entre clientes ACTIVOS se logra con una columna virtual (nitCiActivo) y un índice único:
 /// al dar de baja un cliente, nitCiActivo pasa a NULL y el NIT queda libre.
 /// </summary>

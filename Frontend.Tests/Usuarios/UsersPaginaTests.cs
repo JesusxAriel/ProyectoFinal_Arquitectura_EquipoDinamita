@@ -666,6 +666,51 @@ public sealed class UsersPaginaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Crear_recorta_y_colapsa_espacios_antes_de_enviar_los_datos()
+    {
+        using var cliente = await IniciarSesion("admin");
+
+        var respuesta = await Publicar(cliente, "/Users?handler=Crear", new()
+        {
+            ["Nombres"] = "  María   Fernanda  ",
+            ["ApellidoPaterno"] = "  Pérez  ",
+            ["ApellidoMaterno"] = "  Rojas   Lima  ",
+            ["Correo"] = "  maria@correo.test  ",
+            ["RolId"] = "2"
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        var enviado = Assert.Single(creaciones);
+        Assert.Equal("María Fernanda", enviado.GetProperty("nombres").GetString());
+        Assert.Equal("Pérez", enviado.GetProperty("apellidoPaterno").GetString());
+        Assert.Equal("Rojas Lima", enviado.GetProperty("apellidoMaterno").GetString());
+        Assert.Equal("maria@correo.test", enviado.GetProperty("correo").GetString());
+    }
+
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("<script>")]
+    [InlineData("Ana\tMaría")]
+    [InlineData("María 😀")]
+    public async Task Crear_rechaza_nombres_vacíos_o_con_caracteres_no_permitidos(string nombres)
+    {
+        using var cliente = await IniciarSesion("admin");
+
+        var respuesta = await Publicar(cliente, "/Users?handler=Crear", new()
+        {
+            ["Nombres"] = nombres,
+            ["ApellidoPaterno"] = "Pérez",
+            ["Correo"] = "maria@correo.test",
+            ["RolId"] = "2"
+        });
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Empty(creaciones);
+        Assert.Contains("is-invalid", html);
+    }
+
+    [Fact]
     public async Task Crear_con_ambos_apellidos_los_envia_por_separado()
     {
         using var cliente = await IniciarSesion("admin");

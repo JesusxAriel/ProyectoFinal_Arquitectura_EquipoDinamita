@@ -1,0 +1,48 @@
+.venta-nueva .resumen-venta-card {
+  position: sticky;
+  top: 1rem;
+}
+
+.venta-nueva .cliente-seleccionado {
+  background-color: var(--bs-light, #f8f9fa);
+}
+
+.venta-nueva .resumen-venta-card [data-resumen-descuento] {
+  font-size: 0.875rem;
+}
+
+.venta-nueva .cantidad-columna {
+  width: 130px;
+}
+
+.venta-nueva .quitar-columna {
+  width: 80px;
+}
+
+.venta-nueva [aria-invalid="true"] {
+  border-color: var(--pm-red, #ef4444);
+}
+
+.venta-nueva [data-resultados-cliente],
+.venta-nueva [data-resultados-producto] {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+@media print {
+  .venta-nueva .page-heading a,
+  .venta-nueva [data-btn-registrar],
+  .venta-nueva [data-buscar-cliente],
+  .venta-nueva [data-buscar-producto],
+  .venta-nueva [data-btn-buscar-cliente],
+  .venta-nueva [data-btn-buscar-producto],
+  .venta-nueva [data-quitar-id] {
+    display: none !important;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .venta-nueva .resumen-venta-card {
+    position: static;
+  }
+}

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -84,6 +85,30 @@ public class AdaptadoresTests
         Assert.True((await api.DesactivarAsync(2,default)).Ok);Assert.Equal("DELETE",gateway.Method);
         await api.ReactivarAsync(2,default);Assert.Equal("PATCH",gateway.Method);Assert.Equal("/api/clientes/2/reactivar",gateway.Path);
     }
+
+    [Theory]
+    [InlineData("  COMPAÑÍA   PEÑA  ", true, "COMPAÑÍA PEÑA")]
+    [InlineData("Empresa\tNorte", false, "EMPRESA NORTE")]
+    [InlineData("<script>", false, "<SCRIPT>")]
+    [InlineData("Empresa 😀", false, "EMPRESA 😀")]
+    public void ClienteForm_normaliza_razon_social_y_rechaza_controles_html_y_emojis(
+        string razonSocial,
+        bool esperadoValido,
+        string normalizada)
+    {
+        var form = new ClienteFormVm { NitCi = "12345", RazonSocial = razonSocial };
+        var errores = new List<ValidationResult>();
+
+        var valido = Validator.TryValidateObject(
+            form,
+            new ValidationContext(form),
+            errores,
+            validateAllProperties: true);
+
+        Assert.Equal(esperadoValido, valido);
+        Assert.Equal(normalizada, form.RazonSocial);
+    }
+
     [Fact]
     public async Task Proveedores_MetodosYRutas_ConservanObjectId()
     {

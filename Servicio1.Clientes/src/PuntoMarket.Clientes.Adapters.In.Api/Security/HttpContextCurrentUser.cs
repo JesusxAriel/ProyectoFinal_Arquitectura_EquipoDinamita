@@ -4,8 +4,8 @@ using PuntoMarket.Clientes.Application.Ports.Out;
 namespace PuntoMarket.Clientes.Adapters.In.Api.Security;
 
 /// <summary>
-/// Implementa el puerto ICurrentUser leyendo el claim configurado en AuthSettings.UserIdClaim (por defecto "sub",
-/// una cadena; no se asume un entero). Ese valor se guarda en idUsuarioCreacion / idUsuarioActualizacion.
+/// Implementa el puerto ICurrentUser leyendo el claim configurado en AuthSettings.UserIdClaim
+/// (por defecto preferred_username). Ese valor se guarda en idUsuarioCreacion / idUsuarioActualizacion.
 /// </summary>
 public sealed class HttpContextCurrentUser(IHttpContextAccessor accesor, IOptions<AuthSettings> opciones) : ICurrentUser
 {

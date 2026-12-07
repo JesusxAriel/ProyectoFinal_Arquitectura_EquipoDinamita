@@ -1,19 +1,27 @@
+import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
+
 // Presentación común. Validación temprana equivalente al contrato actual de Clientes.
 // No sustituye Domain ni los permisos de la API. No se modifica el JS de Proveedores.
 // Mayúsculas Unicode reales: no se eliminan diacríticos ni se usa text-transform.
 export function normalizarRazonSocial(texto) {
-  return texto.trim().replace(/\s+/gu, " ").toUpperCase();
+  return (texto ?? "").trim().replace(/\s+/gu, " ").toUpperCase();
 }
 export function validarCampoCliente(nombre, texto) {
   const v = texto.trim();
   switch (nombre) {
-    case "NitCi": return /^[0-9]{5,15}$/.test(v) ? "" : "El NIT o CI debe tener entre 5 y 15 dígitos. El 0 está reservado.";
+    case "NitCi": return contieneCaracteresNoPermitidos(texto)
+      ? "El campo contiene caracteres de control, HTML o símbolos no permitidos."
+      : /^[0-9]{5,15}$/.test(v) ? "" : "El NIT o CI debe tener entre 5 y 15 dígitos. El 0 está reservado.";
     case "RazonSocial": {
       const razon = normalizarRazonSocial(texto);
-      return !razon || razon.length > 150 || /[\p{Cc}<>]/u.test(razon) ? "La razón social es obligatoria, admite hasta 150 caracteres y no permite HTML ni controles." : "";
+      return !razon || razon.length > 150 || contieneCaracteresNoPermitidos(texto) ? "La razón social es obligatoria, admite hasta 150 caracteres y no permite HTML, emojis ni controles." : "";
     }
-    case "Correo": return !v || (v.length <= 150 && /^[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) ? "" : "El correo electrónico no es válido.";
-    case "Telefono": return !v || /^[467][0-9]{7}$/.test(v) ? "" : "El teléfono debe tener 8 dígitos y comenzar con 4, 6 o 7.";
+    case "Correo": return contieneCaracteresNoPermitidos(texto)
+      ? "El campo contiene caracteres de control, HTML o símbolos no permitidos."
+      : !v || (v.length <= 150 && /^[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) ? "" : "El correo electrónico no es válido.";
+    case "Telefono": return contieneCaracteresNoPermitidos(texto)
+      ? "El campo contiene caracteres de control, HTML o símbolos no permitidos."
+      : !v || /^[467][0-9]{7}$/.test(v) ? "" : "El teléfono debe tener 8 dígitos y comenzar con 4, 6 o 7.";
     default: return "";
   }
 }
@@ -29,7 +37,9 @@ export function prepararFormularioCliente(form) {
     return !error;
   }
   function normalizar(input) {
+    if (contieneCaracteresNoPermitidos(input.value)) return;
     if (input.name === "Form.RazonSocial") input.value = normalizarRazonSocial(input.value);
+    else if (["Form.NitCi", "Form.Correo", "Form.Telefono"].includes(input.name)) input.value = input.value.trim();
   }
   inputs.forEach(i => {
     i.addEventListener("input", () => validar(i));

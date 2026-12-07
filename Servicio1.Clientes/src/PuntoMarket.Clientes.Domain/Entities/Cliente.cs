@@ -21,7 +21,7 @@ public sealed class Cliente
     public string? Telefono { get; private set; }
     public bool EstaActivo { get; private set; }
 
-    // Auditoría: identificadores (claim "sub" del JWT) y fechas en UTC. Los fija el servidor.
+    // Auditoría: nombre de usuario (claim preferred_username del JWT) y fechas en UTC. Los fija el servidor.
     public string IdUsuarioCreacion { get; private set; } = string.Empty;
     public string? IdUsuarioActualizacion { get; private set; }
     public DateTime FechaCreacion { get; private set; }

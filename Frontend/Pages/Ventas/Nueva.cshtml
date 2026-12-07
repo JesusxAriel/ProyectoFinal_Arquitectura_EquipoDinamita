@@ -1,0 +1,234 @@
+@page "/Ventas/Nueva"
+@model PuntoMarket.Frontend.Pages.Ventas.NuevaModel
+@{
+    ViewData["Title"] = "Nueva venta";
+}
+
+<div class="catalogo venta-nueva" data-venta-nueva>
+    @Html.AntiForgeryToken()
+
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="eyebrow">PUNTOMARKET · VENTAS</span>
+            <h1>Nueva venta</h1>
+            <p class="text-secondary">Seleccione el cliente, agregue productos a la grilla y registre la venta.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver listado de ventas</a>
+    </div>
+
+    <div class="alert alert-danger d-none" data-venta-error role="alert"></div>
+    <div class="alert alert-info d-none" data-venta-estado role="status" aria-live="polite"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="directory-card mb-4" aria-label="Selección de cliente">
+                <div class="directory-top">
+                    <div class="directory-title">
+                        <span class="directory-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Cliente</h2>
+                            <p>Busque por NIT/CI o razón social, o registre uno nuevo.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" data-abrir-cliente-rapido data-bs-toggle="modal" data-bs-target="#clienteRapidoModal">
+                        <i class="bi bi-person-plus" aria-hidden="true"></i> Nuevo cliente
+                    </button>
+                </div>
+
+                <div class="p-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-8">
+                            <label class="visually-hidden" for="buscarClienteInput">Buscar cliente</label>
+                            <input id="buscarClienteInput" type="search" class="form-control" maxlength="150"
+                                   placeholder="Buscar cliente por NIT/CI o razón social..." autocomplete="off" data-buscar-cliente />
+                        </div>
+                        <div class="col-md-4 d-grid">
+                            <button type="button" class="btn btn-light border" data-btn-buscar-cliente>
+                                <i class="bi bi-search" aria-hidden="true"></i> Buscar cliente
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="list-group mt-2 d-none" data-resultados-cliente role="listbox" aria-label="Resultados de clientes" aria-live="polite"></div>
+
+                    <div class="cliente-seleccionado mt-3 p-3 rounded border bg-light d-none" data-cliente-seleccionado>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="small text-secondary">Cliente seleccionado</div>
+                                <strong data-cliente-nombre></strong>
+                                <span class="text-secondary ms-2" data-cliente-nit></span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-limpiar-cliente>Cambiar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="directory-card" aria-label="Detalle de productos">
+                <div class="directory-top">
+                    <div class="directory-title">
+                        <span class="directory-icon"><i class="bi bi-cart-plus" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Productos de la venta</h2>
+                            <p>Agregue productos y ajuste las cantidades antes de registrar.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3">
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-md-8">
+                            <label class="visually-hidden" for="buscarProductoInput">Buscar producto</label>
+                            <input id="buscarProductoInput" type="search" class="form-control" maxlength="150"
+                                   placeholder="Buscar producto por nombre o código..." autocomplete="off" data-buscar-producto />
+                        </div>
+                        <div class="col-md-4 d-grid">
+                            <button type="button" class="btn btn-light border" data-btn-buscar-producto>
+                                <i class="bi bi-search" aria-hidden="true"></i> Buscar producto
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="list-group mb-3 d-none" data-resultados-producto role="listbox" aria-label="Resultados de productos" aria-live="polite"></div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" data-grilla-productos>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Producto</th>
+                                    <th scope="col" class="cantidad-columna">Cantidad</th>
+                                    <th scope="col" class="text-end">Precio unit.</th>
+                                    <th scope="col" class="text-end">Subtotal</th>
+                                    <th scope="col" class="text-end quitar-columna">Quitar</th>
+                                </tr>
+                            </thead>
+                            <tbody data-lineas-tbody>
+                                <tr data-fila-vacia>
+                                    <td colspan="5">
+                                        <div class="empty-state py-4">
+                                            <h3>Sin productos agregados</h3>
+                                            <p class="mb-0">Busque y seleccione productos para armar la venta.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <aside class="directory-card resumen-venta-card" aria-label="Resumen de la venta">
+                <div class="directory-top">
+                    <div class="directory-title">
+                        <span class="directory-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Resumen</h2>
+                            <p>Totales de la transacción.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3">
+                    <dl class="row mb-3">
+                        <dt class="col-6 text-secondary">Subtotal</dt>
+                        <dd class="col-6 text-end fw-semibold" data-resumen-subtotal>Bs. 0,00</dd>
+
+                        <dt class="col-6 text-secondary">Descuento</dt>
+                        <dd class="col-6 text-end text-secondary" data-resumen-descuento>Se calcula al registrar</dd>
+
+                        <dt class="col-6 fs-5">Total</dt>
+                        <dd class="col-6 text-end fs-5 fw-bold" data-resumen-total>Bs. 0,00</dd>
+                    </dl>
+
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-primary btn-lg" data-btn-registrar>
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i> Registrar venta
+                        </button>
+                    </div>
+
+                    <div class="mt-3 d-none" data-accion-comprobante>
+                        <a class="btn btn-success w-100" href="#" target="_blank" rel="noopener noreferrer" data-link-comprobante>
+                            <i class="bi bi-printer" aria-hidden="true"></i> Ver comprobante
+                        </a>
+                    </div>
+                    <div class="mt-2 d-none" data-accion-revisar-estado>
+                        <button type="button" class="btn btn-outline-primary w-100" data-btn-revisar-estado>
+                            Volver a consultar el estado
+                        </button>
+                    </div>
+                    <div class="mt-2 d-none" data-accion-nueva-venta>
+                        <button type="button" class="btn btn-outline-secondary w-100" data-btn-nueva-venta>
+                            Iniciar una nueva venta
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div class="modal fade" id="clienteRapidoModal" tabindex="-1" aria-labelledby="clienteRapidoTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <span class="eyebrow">ALTA RÁPIDA</span>
+                        <h2 class="modal-title" id="clienteRapidoTitulo">Nuevo cliente</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form method="post" data-form-cliente-rapido>
+                    <div class="modal-body">
+                        <div class="alert alert-danger d-none" data-cliente-rapido-error role="alert"></div>
+                        <p class="form-intro">* Campos obligatorios. Se recortan los espacios antes de enviar.</p>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="Form_NitCi">NIT/CI *</label>
+                            <input id="Form_NitCi" name="Form.NitCi" type="text" class="form-control" maxlength="15"
+                                   inputmode="numeric" placeholder="Ej. 6488615" required />
+                            <div class="invalid-feedback"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="Form_RazonSocial">Razón social *</label>
+                            <input id="Form_RazonSocial" name="Form.RazonSocial" type="text" class="form-control" maxlength="150"
+                                   placeholder="Ej. JUAN PÉREZ VARGAS" required />
+                            <div class="invalid-feedback"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="Form_Correo">Correo (opcional)</label>
+                            <input id="Form_Correo" name="Form.Correo" type="email" class="form-control" maxlength="150"
+                                   placeholder="Ej. contacto@empresa.com" />
+                            <div class="invalid-feedback"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="Form_Telefono">Teléfono (opcional)</label>
+                            <input id="Form_Telefono" name="Form.Telefono" type="tel" class="form-control" maxlength="30"
+                                   placeholder="Ej. 77123456" />
+                            <small class="text-secondary">8 dígitos que comiencen con 4, 6 o 7.</small>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" data-btn-guardar-cliente>
+                            <i class="bi bi-check2" aria-hidden="true"></i> Guardar cliente
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ventas.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script type="module" src="~/js/ventas-nueva.mjs" asp-append-version="true"></script>
+}

@@ -47,7 +47,7 @@
                 <span class="directory-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
                 <div>
                     <h2 id="listadoUsuariosTitulo">Listado de usuarios</h2>
-                    <p>Cuentas registradas y su estado de acceso</p>
+                    <p>Cuentas registradas y su estado de acceso.</p>
                 </div>
             </div>
             <span class="directory-count">@Model.Usuarios.Count @(Model.Usuarios.Count == 1 ? "usuario" : "usuarios")</span>
@@ -113,7 +113,7 @@
                             <td colspan="6">
                                 <div class="empty-state">
                                     <h3>No hay usuarios para mostrar</h3>
-                                    <p>@(Model.ErrorGestion is null ? "Cree el primer usuario con el botón Crear usuario." : "No se pudo cargar el listado. Intente nuevamente.")</p>
+                                    <p>@(Model.ErrorGestion is null ? "Cree el primer usuario con el botón Crear usuario." : "No se pudo cargar el listado. Inténtelo de nuevo más tarde.")</p>
                                 </div>
                             </td>
                         </tr>
@@ -155,22 +155,22 @@
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label asp-for="Nombres" class="form-label">Nombres</label>
-                                    <input asp-for="Nombres" class="@Model.ClaseCampo(nameof(Model.Nombres))" maxlength="100" autocomplete="given-name" placeholder="Ej.: María Fernanda" required />
+                                    <input asp-for="Nombres" class="@Model.ClaseCampo(nameof(Model.Nombres))" maxlength="100" autocomplete="given-name" placeholder="Ej.: María Fernanda" data-normalizar-espacios="true" data-rechazar-caracteres-invalidos="true" required />
                                     <span asp-validation-for="Nombres" class="invalid-feedback"></span>
                                 </div>
                                 <div class="col-md-6">
                                     <label asp-for="ApellidoPaterno" class="form-label">Apellido paterno</label>
-                                    <input asp-for="ApellidoPaterno" class="@Model.ClaseCampo(nameof(Model.ApellidoPaterno))" maxlength="60" autocomplete="family-name" placeholder="Ej.: Pérez" required />
+                                    <input asp-for="ApellidoPaterno" class="@Model.ClaseCampo(nameof(Model.ApellidoPaterno))" maxlength="60" autocomplete="family-name" placeholder="Ej.: Pérez" data-normalizar-espacios="true" data-rechazar-caracteres-invalidos="true" required />
                                     <span asp-validation-for="ApellidoPaterno" class="invalid-feedback"></span>
                                 </div>
                                 <div class="col-md-6">
                                     <label asp-for="ApellidoMaterno" class="form-label">Apellido materno</label>
-                                    <input asp-for="ApellidoMaterno" class="@Model.ClaseCampo(nameof(Model.ApellidoMaterno))" maxlength="60" placeholder="Ej.: Rojas (opcional)" />
+                                    <input asp-for="ApellidoMaterno" class="@Model.ClaseCampo(nameof(Model.ApellidoMaterno))" maxlength="60" placeholder="Ej.: Rojas (opcional)" data-normalizar-espacios="true" data-rechazar-caracteres-invalidos="true" />
                                     <span asp-validation-for="ApellidoMaterno" class="invalid-feedback"></span>
                                 </div>
                                 <div class="col-12">
                                     <label asp-for="Correo" class="form-label">Correo</label>
-                                    <input asp-for="Correo" type="email" class="@Model.ClaseCampo(nameof(Model.Correo))" maxlength="150" autocomplete="email" placeholder="nombre@dominio.com" required />
+                                    <input asp-for="Correo" type="email" class="@Model.ClaseCampo(nameof(Model.Correo))" maxlength="150" autocomplete="email" placeholder="nombre@dominio.com" data-normalizar-espacios="true" data-rechazar-caracteres-invalidos="true" required />
                                     <span asp-validation-for="Correo" class="invalid-feedback"></span>
                                 </div>
                                 <div class="col-12">
