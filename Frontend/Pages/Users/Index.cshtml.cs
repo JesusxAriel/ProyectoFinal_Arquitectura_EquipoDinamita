@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -12,7 +14,10 @@ namespace PuntoMarket.Frontend.Pages.Users;
 public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
 {
     private const string FormatoCorreo = @"^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$";
+    private const string FormatoNombre = @"^[\p{L}\p{M}]+(?:[ '\u2019.-][\p{L}\p{M}]+)*\.?$";
     private const string MensajeCorreoInvalido = "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+    private const string MensajeNombreInvalido = "Use solo letras, espacios, apóstrofos, guiones y puntos.";
+    private const string MensajeCaracteresNoPermitidos = "El campo contiene caracteres de control, HTML o símbolos no permitidos.";
     private const string MensajeSinPermisos = "No tiene permisos para ver esta sección.";
     private const string MensajeCorreoFallido = "No se pudo enviar el correo. Use Reenviar acceso.";
     private const string MensajeReenviarPropio = "No puede reenviar el acceso a su propia cuenta.";
@@ -28,15 +33,18 @@ public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
     [BindProperty]
     [Required(ErrorMessage = "El campo Nombres es obligatorio.")]
     [StringLength(100, ErrorMessage = "El campo Nombres no puede superar los 100 caracteres.")]
+    [RegularExpression(FormatoNombre, ErrorMessage = MensajeNombreInvalido)]
     public string Nombres { get; set; } = "";
 
     [BindProperty]
     [Required(ErrorMessage = "El campo Apellido paterno es obligatorio.")]
     [StringLength(60, ErrorMessage = "El campo Apellido paterno no puede superar los 60 caracteres.")]
+    [RegularExpression(FormatoNombre, ErrorMessage = MensajeNombreInvalido)]
     public string ApellidoPaterno { get; set; } = "";
 
     [BindProperty]
     [StringLength(60, ErrorMessage = "El campo Apellido materno no puede superar los 60 caracteres.")]
+    [RegularExpression(FormatoNombre, ErrorMessage = MensajeNombreInvalido)]
     public string? ApellidoMaterno { get; set; }
 
     [BindProperty]
@@ -95,7 +103,7 @@ public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
             return RedirigirSinPermisos();
 
         await CargarAsync();
-        ValidarRol();
+        NormalizarYValidarFormulario();
         if (!ModelState.IsValid)
         {
             AbrirModal = true;
@@ -162,7 +170,7 @@ public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
         }
 
         UsuarioEditando = usuario.Value;
-        ValidarRol();
+        NormalizarYValidarFormulario();
         if (!ModelState.IsValid)
         {
             AbrirModal = true;
@@ -274,6 +282,50 @@ public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
             ModelState.AddModelError(nameof(RolId), "Seleccione uno de los roles disponibles.");
         }
     }
+
+    private void NormalizarYValidarFormulario()
+    {
+        var camposConCaracteresNoPermitidos = new Dictionary<string, bool>
+        {
+            [nameof(Nombres)] = TieneCaracteresNoPermitidos(Nombres),
+            [nameof(ApellidoPaterno)] = TieneCaracteresNoPermitidos(ApellidoPaterno),
+            [nameof(ApellidoMaterno)] = TieneCaracteresNoPermitidos(ApellidoMaterno),
+            [nameof(Correo)] = TieneCaracteresNoPermitidos(Correo)
+        };
+
+        Nombres = NormalizarEspacios(Nombres);
+        ApellidoPaterno = NormalizarEspacios(ApellidoPaterno);
+        ApellidoMaterno = NormalizarEspacios(ApellidoMaterno);
+        Correo = (Correo ?? string.Empty).Trim();
+
+        ModelState.Clear();
+        var errores = new List<ValidationResult>();
+        Validator.TryValidateObject(this, new ValidationContext(this), errores, validateAllProperties: true);
+        foreach (var error in errores)
+        {
+            foreach (var miembro in error.MemberNames)
+                ModelState.AddModelError(miembro, error.ErrorMessage ?? "Revise este campo.");
+        }
+
+        foreach (var (campo, tieneCaracteresNoPermitidos) in camposConCaracteresNoPermitidos)
+        {
+            if (!tieneCaracteresNoPermitidos) continue;
+            if (!ModelState.TryGetValue(campo, out var entrada) || entrada.Errors.Count == 0)
+                ModelState.AddModelError(campo, MensajeCaracteresNoPermitidos);
+        }
+
+        ValidarRol();
+    }
+
+    private static string NormalizarEspacios(string? texto) =>
+        Regex.Replace((texto ?? string.Empty).Trim(), @"\s+", " ");
+
+    private static bool TieneCaracteresNoPermitidos(string? texto) =>
+        (texto ?? string.Empty).Any(caracter =>
+            char.IsControl(caracter) || char.IsSurrogate(caracter)
+            || caracter is '<' or '>'
+            || char.GetUnicodeCategory(caracter) is UnicodeCategory.EnclosingMark
+                or UnicodeCategory.Format or UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol);
 
     private async Task CargarAsync()
     {

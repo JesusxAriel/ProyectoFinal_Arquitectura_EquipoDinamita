@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PuntoMarket.Frontend.Catalogos;
@@ -14,15 +16,37 @@ public class NuevaModel(
     IProductosApiClient productosApi,
     IReportesApiClient reportesApi) : PaginaCatalogo
 {
+    private static bool TieneCaracteresNoPermitidos(string? texto) =>
+        (texto ?? string.Empty).Any(caracter =>
+            char.IsControl(caracter) || char.IsSurrogate(caracter)
+            || caracter is '<' or '>'
+            || char.GetUnicodeCategory(caracter) is UnicodeCategory.EnclosingMark
+                or UnicodeCategory.Format or UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol);
+
+    private static string NormalizarEspacios(string? texto) =>
+        Regex.Replace((texto ?? string.Empty).Trim(), @"\s+", " ");
+
+    private static string? ValidarBusqueda(string? texto, out string busqueda)
+    {
+        busqueda = string.Empty;
+        if (string.IsNullOrWhiteSpace(texto))
+            return "Ingrese un término de búsqueda.";
+        if (TieneCaracteresNoPermitidos(texto))
+            return "La búsqueda contiene caracteres no permitidos.";
+
+        busqueda = NormalizarEspacios(texto);
+        return busqueda.Length > 150 ? "La búsqueda admite hasta 150 caracteres." : null;
+    }
+
     public void OnGet()
     {
     }
 
     public async Task<IActionResult> OnGetBuscarClientesAsync(string? q, CancellationToken ct)
     {
-        var busqueda = (q ?? string.Empty).Trim();
-        if (busqueda.Length > 150 || busqueda.Any(char.IsControl))
-            return new JsonResult(new { ok = false, mensaje = "La búsqueda admite hasta 150 caracteres sin caracteres de control." }) { StatusCode = 400 };
+        var errorBusqueda = ValidarBusqueda(q, out var busqueda);
+        if (errorBusqueda is not null)
+            return new JsonResult(new { ok = false, mensaje = errorBusqueda }) { StatusCode = 400 };
 
         var consulta = new ConsultaClientesVm(
             Busqueda: busqueda,
@@ -49,9 +73,9 @@ public class NuevaModel(
 
     public async Task<IActionResult> OnGetBuscarProductosAsync(string? q, CancellationToken ct)
     {
-        var busqueda = (q ?? string.Empty).Trim();
-        if (busqueda.Length > 150 || busqueda.Any(char.IsControl))
-            return new JsonResult(new { ok = false, mensaje = "La búsqueda admite hasta 150 caracteres sin caracteres de control." }) { StatusCode = 400 };
+        var errorBusqueda = ValidarBusqueda(q, out var busqueda);
+        if (errorBusqueda is not null)
+            return new JsonResult(new { ok = false, mensaje = errorBusqueda }) { StatusCode = 400 };
 
         var r = await productosApi.ListarAsync(
             busqueda: busqueda,
@@ -81,13 +105,32 @@ public class NuevaModel(
         if (form is null)
             return new JsonResult(new { ok = false, mensaje = "Revise los datos del cliente." }) { StatusCode = 400 };
 
+        var camposConCaracteresNoPermitidos = new Dictionary<string, bool>
+        {
+            [nameof(form.NitCi)] = TieneCaracteresNoPermitidos(form.NitCi),
+            [nameof(form.RazonSocial)] = form.RazonSocialContieneCaracteresNoPermitidos,
+            [nameof(form.Correo)] = TieneCaracteresNoPermitidos(form.Correo),
+            [nameof(form.Telefono)] = TieneCaracteresNoPermitidos(form.Telefono)
+        };
+
         form.NitCi = form.NitCi?.Trim();
-        form.RazonSocial = ClienteFormVm.NormalizarRazonSocial(form.RazonSocial);
         form.Correo = string.IsNullOrWhiteSpace(form.Correo) ? null : form.Correo.Trim();
         form.Telefono = string.IsNullOrWhiteSpace(form.Telefono) ? null : form.Telefono.Trim();
 
         var erroresValidacion = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(form, new ValidationContext(form), erroresValidacion, validateAllProperties: true))
+        var valido = Validator.TryValidateObject(form, new ValidationContext(form), erroresValidacion, validateAllProperties: true);
+        foreach (var (campo, tieneCaracteresNoPermitidos) in camposConCaracteresNoPermitidos)
+        {
+            if (tieneCaracteresNoPermitidos
+                && !erroresValidacion.Any(error => error.MemberNames.Contains(campo, StringComparer.OrdinalIgnoreCase)))
+            {
+                erroresValidacion.Add(new ValidationResult(
+                    "El campo contiene caracteres de control, HTML o símbolos no permitidos.",
+                    [campo]));
+            }
+        }
+
+        if (!valido || erroresValidacion.Count > 0)
         {
             var erroresCampos = erroresValidacion
                 .SelectMany(error => error.MemberNames
@@ -143,8 +186,9 @@ public class NuevaModel(
             if (l is null)
                 return new JsonResult(new { ok = false, mensaje = "Revise los datos de cada producto en la venta." }) { StatusCode = 400 };
 
-            var desc = (l.Descripcion ?? string.Empty).Trim();
-            if (l.ProductoId <= 0 || string.IsNullOrWhiteSpace(desc) || desc.Length > 150 || l.Cantidad <= 0 || l.PrecioUnitario < 0)
+            var desc = NormalizarEspacios(l.Descripcion);
+            if (l.ProductoId <= 0 || string.IsNullOrWhiteSpace(desc) || desc.Length > 150
+                || TieneCaracteresNoPermitidos(l.Descripcion) || l.Cantidad <= 0 || l.PrecioUnitario < 0)
                 return new JsonResult(new { ok = false, mensaje = "Revise la cantidad y los datos de cada producto en la venta." }) { StatusCode = 400 };
 
             lineasLimpias.Add(l with { Descripcion = desc });

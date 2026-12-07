@@ -92,7 +92,7 @@
                                 <td class="fw-semibold">@v.NroComprobante</td>
                                 <td class="text-nowrap">@v.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td>@v.RazonSocialCliente</td>
-                                <td>@v.Estado</td>
+                                <td>@ListaVentasModel.EstadoVisible(v.Estado)</td>
                                 <td class="text-end fw-semibold">Bs. @v.Total.ToString("N2")</td>
                                 <td class="text-end">
                                     <a class="btn btn-sm btn-outline-primary" href="@($"/Reportes/Comprobante?ventaId={v.Id}")">

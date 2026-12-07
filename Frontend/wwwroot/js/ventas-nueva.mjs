@@ -1,11 +1,13 @@
 import {
   recortarTexto,
+  validarBusqueda,
   calcularSubtotalLinea,
   calcularSubtotalVenta,
   validarVentaAntesDeEnviar,
   formatearMoneda
 } from "./ventas-reglas.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
+import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
 
 const MAX_INTENTOS_ESTADO = 20;
 const INTERVALO_ESTADO_MS = 1500;
@@ -32,6 +34,16 @@ function mensajeDeRespuesta(data, predeterminado) {
     .flat()
     .filter(error => typeof error === "string" && error.trim());
   return [data?.mensaje ?? data?.detail ?? data?.title, ...errores].filter(Boolean).join(" ") || predeterminado;
+}
+
+function estadoVentaCanonico(estado) {
+  switch (typeof estado === "string" ? estado.trim().toLowerCase() : "") {
+    case "pendiente": return "Pendiente";
+    case "confirmada": return "Confirmada";
+    case "anulada": return "Anulada";
+    case "cancelada": return "Cancelada";
+    default: return "";
+  }
 }
 
 function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nueva]")) {
@@ -188,7 +200,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     tbody.querySelectorAll("[data-cantidad-id]").forEach(input => {
       input.addEventListener("change", () => {
         const id = Number(input.dataset.cantidadId);
-        const cant = Number(input.value);
+        const cant = Number(input.value.trim());
         const target = lineas.find(x => x.productoId === id);
         if (!target) return;
         if (!Number.isSafeInteger(cant) || cant <= 0 || cant > 2147483647) {
@@ -197,6 +209,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
           input.setAttribute("aria-invalid", "true");
           return;
         }
+        input.value = String(cant);
         input.removeAttribute("aria-invalid");
         mostrarError("");
         target.cantidad = cant;
@@ -218,8 +231,10 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   function agregarProducto(prod) {
     const id = Number(prod.id);
     const precio = Number(prod.precioVenta);
+    const descripcionOriginal = String(prod.nombre ?? "");
     const descripcion = recortarTexto(prod.nombre);
     if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647 || !descripcion
+      || descripcion.length > 150 || contieneCaracteresNoPermitidos(descripcionOriginal)
       || !Number.isFinite(precio) || precio < 0) {
       mostrarError("No se pudo agregar el producto porque sus datos no son válidos.");
       return;
@@ -250,7 +265,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
   async function buscarClientes() {
     mostrarError("");
-    const q = recortarTexto(buscarClienteInput.value);
+    const textoBusqueda = buscarClienteInput.value;
+    const errorBusqueda = validarBusqueda(textoBusqueda);
+    if (errorBusqueda) {
+      resultadosCliente.replaceChildren();
+      resultadosCliente.classList.add("d-none");
+      mostrarError(errorBusqueda);
+      return;
+    }
+    const q = recortarTexto(textoBusqueda);
     buscarClienteInput.value = q;
     try {
       const resp = await fetch(`?handler=BuscarClientes&q=${encodeURIComponent(q)}`);
@@ -301,7 +324,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
   async function buscarProductos() {
     mostrarError("");
-    const q = recortarTexto(buscarProductoInput.value);
+    const textoBusqueda = buscarProductoInput.value;
+    const errorBusqueda = validarBusqueda(textoBusqueda);
+    if (errorBusqueda) {
+      resultadosProducto.replaceChildren();
+      resultadosProducto.classList.add("d-none");
+      mostrarError(errorBusqueda);
+      return;
+    }
+    const q = recortarTexto(textoBusqueda);
     buscarProductoInput.value = q;
     try {
       const resp = await fetch(`?handler=BuscarProductos&q=${encodeURIComponent(q)}`);
@@ -388,7 +419,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
           totalEl.textContent = formatearMoneda(data.venta.total);
         }
 
-        const estado = data.venta.estado;
+        const estado = estadoVentaCanonico(data.venta.estado);
         if (estado === "Pendiente") {
           ultimoErrorConsultaEstado = "";
           mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Pendiente.`, "alert-info");
@@ -436,21 +467,21 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     mostrarError("");
     accionComprobante?.classList.add("d-none");
 
+    const errorValidacion = validarVentaAntesDeEnviar({
+      cliente: clienteSeleccionado,
+      lineas
+    });
+    if (errorValidacion) {
+      mostrarError(errorValidacion);
+      return;
+    }
+
     const lineasNormalizadas = lineas.map(l => ({
       productoId: l.productoId,
       descripcion: recortarTexto(l.descripcion),
       cantidad: Number(l.cantidad),
       precioUnitario: Number(l.precioUnitario)
     }));
-
-    const errorValidacion = validarVentaAntesDeEnviar({
-      cliente: clienteSeleccionado,
-      lineas: lineasNormalizadas
-    });
-    if (errorValidacion) {
-      mostrarError(errorValidacion);
-      return;
-    }
 
     registrando = true;
     btnRegistrar.disabled = true;
@@ -479,7 +510,11 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         return;
       }
 
-      mostrarEstado(`Venta ${data.nroComprobante} registrada. Estado: ${data.estado}.`, "alert-info");
+      const estadoInicial = estadoVentaCanonico(data.estado);
+      mostrarEstado(estadoInicial === "Pendiente"
+        ? `Venta ${data.nroComprobante} registrada. Estado: Pendiente.`
+        : "La venta se registró, pero el estado inicial recibido no es válido.",
+      estadoInicial === "Pendiente" ? "alert-info" : "alert-warning");
       ultimoErrorConsultaEstado = "";
       consultarEstadoPeriodico(data.ventaId, data.nroComprobante, 1);
     } catch (error) {
@@ -498,6 +533,16 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     const botonGuardarCliente = formClienteRapido.querySelector("[data-btn-guardar-cliente]");
 
     function validarCampoRapido(input) {
+      if (contieneCaracteresNoPermitidos(input.value)) {
+        const mensaje = "El campo contiene caracteres de control, HTML o símbolos no permitidos.";
+        input.setCustomValidity(mensaje);
+        input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
+        const ayuda = input.closest(".mb-3")?.querySelector(".invalid-feedback");
+        if (ayuda) ayuda.textContent = mensaje;
+        return false;
+      }
+
       const nombre = input.name.substring("Form.".length);
       const mensaje = validarCampoCliente(nombre, input.value);
       input.setCustomValidity(mensaje);
@@ -536,6 +581,12 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       const razonInput = formClienteRapido.querySelector('[name="Form.RazonSocial"]');
       const correoInput = formClienteRapido.querySelector('[name="Form.Correo"]');
       const telInput = formClienteRapido.querySelector('[name="Form.Telefono"]');
+
+      const validosSinNormalizar = camposCliente.map(validarCampoRapido);
+      if (validosSinNormalizar.some(valido => !valido)) {
+        camposCliente[validosSinNormalizar.indexOf(false)]?.focus();
+        return;
+      }
 
       if (nitInput) nitInput.value = recortarTexto(nitInput.value);
       if (razonInput) razonInput.value = normalizarRazonSocial(razonInput.value);

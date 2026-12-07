@@ -1,5 +1,20 @@
+import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
+
 export function recortarTexto(valor) {
   return (valor ?? "").trim().replace(/\s+/gu, " ");
+}
+
+export function validarBusqueda(texto) {
+  if (typeof texto !== "string" || texto.trim() === "") {
+    return "Ingrese un término de búsqueda.";
+  }
+  if (contieneCaracteresNoPermitidos(texto)) {
+    return "La búsqueda contiene caracteres no permitidos.";
+  }
+  if (recortarTexto(texto).length > 150) {
+    return "La búsqueda admite hasta 150 caracteres.";
+  }
+  return "";
 }
 
 export function calcularSubtotalLinea(cantidad, precioUnitario) {
@@ -27,8 +42,14 @@ export function validarVentaAntesDeEnviar({ cliente, lineas }) {
     return "Agregue al menos un producto a la venta.";
   }
   for (const linea of lineas) {
+    if (!linea || typeof linea !== "object") {
+      return "Revise los datos de cada producto en la venta.";
+    }
+    const descripcionOriginal = String(linea.descripcion ?? "");
+    const descripcion = recortarTexto(descripcionOriginal);
     if (!Number.isSafeInteger(Number(linea.productoId)) || Number(linea.productoId) <= 0 || Number(linea.productoId) > 2147483647
-      || !recortarTexto(linea.descripcion) || !Number.isFinite(Number(linea.precioUnitario))
+      || !descripcion || descripcion.length > 150 || contieneCaracteresNoPermitidos(descripcionOriginal)
+      || !Number.isFinite(Number(linea.precioUnitario))
       || Number(linea.precioUnitario) < 0) {
       return "Revise los datos de cada producto en la venta.";
     }

@@ -11,6 +11,15 @@ public sealed class ListaVentasModel(IReportesApiClient api) : PaginaCatalogo
 
     public ListaVentasReporteVm? Reporte { get; private set; }
     public string? ErrorReporte { get; private set; }
+    public static string EstadoVisible(string? estado) => (estado ?? string.Empty).Trim().ToUpperInvariant() switch
+    {
+        "PENDIENTE" => "Pendiente",
+        "CONFIRMADA" => "Confirmada",
+        "ANULADA" => "Anulada",
+        "CANCELADA" => "Cancelada",
+        _ => "Estado no reconocido"
+    };
+
     public IEnumerable<int> PaginasVisibles => Enumerable.Range(
         Math.Max(1, Pagina - 2),
         Math.Max(0, Math.Min(Reporte?.TotalPaginas ?? 0, Pagina + 2) - Math.Max(1, Pagina - 2) + 1));
