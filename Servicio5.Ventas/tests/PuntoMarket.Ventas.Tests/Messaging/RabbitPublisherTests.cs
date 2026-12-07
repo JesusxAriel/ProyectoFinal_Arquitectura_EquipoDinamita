@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using PuntoMarket.Ventas.Application.Eventos;
 using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Infrastructure.Messaging;
 using RabbitMQ.Client;
@@ -15,7 +16,7 @@ namespace PuntoMarket.Ventas.Tests.Messaging;
 public sealed class RabbitPublisherTests
 {
     private static RabbitMqOpciones Opciones() => new(RabbitMqOpcionesTests.Configuracion());
-    private static object Evento(string mensajeId = "id-original") => new
+    private static object Evento(string mensajeId = "c9aa85db-c460-4616-bf45-5af6b4795431") => new
     {
         MensajeId = mensajeId,
         VentaId = 12,
@@ -63,6 +64,58 @@ public sealed class RabbitPublisherTests
         Assert.Equal("Café ☕", raiz.GetProperty("lineas")[0].GetProperty("descripcion").GetString());
         Assert.Equal("caja.ñ", raiz.GetProperty("usuario").GetString());
         Assert.Equal(raiz.GetProperty("mensajeId").GetString(), canal.Propiedades.MessageId);
+        Assert.Equal(1, canal.Publicaciones);
+        VerificarLiberacion(canal);
+    }
+
+    [Theory]
+    [InlineData("c9aa85db-c460-4616-bf45-5af6b4795431")]
+    [InlineData("C9AA85DB-C460-4616-BF45-5AF6B4795431")]
+    [InlineData("C9AA85DBC4604616BF455AF6B4795431")]
+    [InlineData("{C9AA85DB-C460-4616-BF45-5AF6B4795431}")]
+    public async Task GUID_valido_se_conserva_literalmente_sin_normalizarlo(string mensajeId)
+    {
+        var canal = new CanalSimulado();
+
+        await Crear(canal).PublicarAsync("venta.creada", Evento(mensajeId));
+
+        using var documento = JsonDocument.Parse(canal.Cuerpo);
+        Assert.Equal(mensajeId, documento.RootElement.GetProperty("mensajeId").GetString());
+        Assert.Equal(mensajeId, canal.Propiedades.MessageId);
+        Assert.Equal(1, canal.Publicaciones);
+        VerificarLiberacion(canal);
+    }
+
+    [Theory]
+    [InlineData("venta.creada", false)]
+    [InlineData("venta.creada", true)]
+    [InlineData("venta.confirmada", false)]
+    [InlineData("venta.confirmada", true)]
+    [InlineData("venta.anulada", false)]
+    [InlineData("venta.anulada", true)]
+    public async Task Acepta_eventos_oficiales_y_JsonElement_de_Outbox_con_el_mismo_identificador(string routingKey, bool comoJsonElement)
+    {
+        var mensajeId = Guid.NewGuid().ToString();
+        object evento = routingKey switch
+        {
+            "venta.creada" => new VentaCreadaEvento(mensajeId, 12, "caja.ñ", [new LineaEvento(3, 2)]),
+            "venta.confirmada" => new VentaConfirmadaEvento(mensajeId, 12, "caja.ñ", "V-20261208-0012",
+                new DateTime(2026, 12, 8, 10, 30, 0, DateTimeKind.Utc), new ClienteEvento(4, "1234567", "Juan Pérez"),
+                [new LineaConfirmadaEvento(3, "Café", 2, 9.50m, 19m)], 19m, 0.95m, 18.05m),
+            "venta.anulada" => new VentaAnuladaEvento(mensajeId, 12, "caja.ñ", "Error de digitación.", [new LineaEvento(3, 2)]),
+            _ => throw new ArgumentOutOfRangeException(nameof(routingKey))
+        };
+        var esperado = JsonSerializer.SerializeToElement(evento, evento.GetType(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var canal = new CanalSimulado();
+
+        await Crear(canal).PublicarAsync(routingKey, comoJsonElement ? esperado.Clone() : evento);
+
+        using var documento = JsonDocument.Parse(canal.Cuerpo);
+        Assert.Equal(JsonValueKind.Object, documento.RootElement.ValueKind);
+        Assert.True(JsonElement.DeepEquals(esperado, documento.RootElement));
+        Assert.Equal(mensajeId, documento.RootElement.GetProperty("mensajeId").GetString());
+        Assert.Equal(mensajeId, canal.Propiedades.MessageId);
+        Assert.Equal(routingKey, canal.RoutingKey);
         Assert.Equal(1, canal.Publicaciones);
         VerificarLiberacion(canal);
     }
@@ -227,11 +280,45 @@ public sealed class RabbitPublisherTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
+    [InlineData("\t\r\n")]
+    [InlineData("id-original")]
+    [InlineData("c9aa85db-c460-4616-bf45-5af6b479543Z")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("00000000000000000000000000000000")]
     public async Task No_inventa_identificadores_para_eventos_con_id_invalido(string? mensajeId)
     {
-        var publisher = new RabbitPublisher(_ => throw new Xunit.Sdk.XunitException("No debe crear un canal."), Opciones(), TimeSpan.FromSeconds(5));
+        var aperturas = 0;
+        var publisher = new RabbitPublisher(_ =>
+        {
+            aperturas++;
+            throw new Xunit.Sdk.XunitException("No debe crear un canal.");
+        }, Opciones(), TimeSpan.FromSeconds(5));
 
         await Assert.ThrowsAsync<ArgumentException>(() => publisher.PublicarAsync("venta.creada", new { MensajeId = mensajeId }));
+        var json = JsonSerializer.SerializeToElement(new { MensajeId = mensajeId }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await Assert.ThrowsAsync<ArgumentException>(() => publisher.PublicarAsync("venta.creada", json));
+        Assert.Equal(0, aperturas);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"mensajeId\":123}")]
+    [InlineData("{\"mensajeId\":true}")]
+    [InlineData("{\"mensajeId\":[]}")]
+    [InlineData("{\"mensajeId\":{}}")]
+    public async Task Rechaza_identificador_ausente_o_de_tipo_incorrecto_sin_abrir_canales(string json)
+    {
+        var aperturas = 0;
+        var publisher = new RabbitPublisher(_ =>
+        {
+            aperturas++;
+            throw new Xunit.Sdk.XunitException("No debe crear un canal.");
+        }, Opciones(), TimeSpan.FromSeconds(5));
+        using var documento = JsonDocument.Parse(json);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => publisher.PublicarAsync("venta.creada", documento.RootElement.Clone()));
+
+        Assert.Equal(0, aperturas);
     }
 
     [Fact]
@@ -246,7 +333,7 @@ public sealed class RabbitPublisherTests
     [Fact]
     public async Task Error_de_serializacion_no_crea_un_canal()
     {
-        var evento = new Dictionary<string, object> { ["mensajeId"] = "original" };
+        var evento = new Dictionary<string, object> { ["mensajeId"] = Guid.NewGuid().ToString() };
         evento["ciclo"] = evento;
         var publisher = new RabbitPublisher(_ => throw new Xunit.Sdk.XunitException("No debe crear un canal."), Opciones(), TimeSpan.FromSeconds(5));
 
@@ -286,13 +373,15 @@ public sealed class RabbitPublisherTests
         }, (_, _) => throw new Xunit.Sdk.XunitException("No debe reintentar."), NullLogger<ConexionRabbitMq>.Instance);
         var publisher = new RabbitPublisher(conexion, opciones);
 
-        await Task.WhenAll(Enumerable.Range(0, 20).Select(i => Task.Run(() => publisher.PublicarAsync("venta.creada", Evento($"original-{i}")))));
+        var identificadores = Enumerable.Range(0, 20).Select(_ => Guid.NewGuid().ToString()).ToArray();
+        await Task.WhenAll(identificadores.Select(id => Task.Run(() => publisher.PublicarAsync("venta.creada", Evento(id)))));
 
         Assert.Equal(1, aperturas);
         Assert.Equal(0, liberacionesConexion);
         Assert.Equal(20, canales.Count);
         Assert.Equal(20, canales.Select(c => c.Modelo).Distinct().Count());
         Assert.Equal(20, canales.Select(c => c.Propiedades.MessageId).Distinct().Count());
+        Assert.Equal(identificadores.OrderBy(id => id), canales.Select(c => c.Propiedades.MessageId).OrderBy(id => id));
         Assert.All(canales, c => { Assert.Equal(1, c.Publicaciones); VerificarLiberacion(c); });
 
         IModel CrearModelo()

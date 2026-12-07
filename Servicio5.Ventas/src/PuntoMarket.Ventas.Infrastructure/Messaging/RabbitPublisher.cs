@@ -41,8 +41,9 @@ public sealed class RabbitPublisher : IEventPublisher
         using var documento = JsonDocument.Parse(cuerpo);
         if (documento.RootElement.ValueKind != JsonValueKind.Object ||
             !documento.RootElement.TryGetProperty("mensajeId", out var identificador) ||
-            identificador.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(identificador.GetString()))
-            throw new ArgumentException("El evento debe contener su mensajeId original como una cadena no vacía.", nameof(evento));
+            identificador.ValueKind != JsonValueKind.String ||
+            !Guid.TryParse(identificador.GetString(), out var mensajeId) || mensajeId == Guid.Empty)
+            throw new ArgumentException("El evento debe contener su mensajeId original como un GUID válido y distinto de Guid.Empty.", nameof(evento));
 
         ct.ThrowIfCancellationRequested();
         using var canal = crearCanal(ct);
