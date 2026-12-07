@@ -305,7 +305,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
 
         var html = await cliente.GetStringAsync("/Users");
-        const string mensaje = "Usuario nuevo.usuario creado, pero no se pudo enviar el correo. Use Reenviar acceso.";
+        var mensaje = System.Text.Encodings.Web.HtmlEncoder.Default.Encode("Usuario nuevo.usuario creado, pero no se pudo enviar el correo. Utilice la opción «Reenviar acceso».");
         Assert.Contains(mensaje, html);
         Assert.Matches("class=\"alert alert-warning[^\"]*\"[^>]*>\\s*" + Regex.Escape(mensaje) + "\\s*<button", html);
         Assert.DoesNotMatch("alert-success[^>]*>[^<]*creado", html);
@@ -328,7 +328,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
 
         var html = await cliente.GetStringAsync("/Users");
-        const string mensaje = "No se pudo enviar el correo. Use Reenviar acceso.";
+        var mensaje = System.Text.Encodings.Web.HtmlEncoder.Default.Encode("No se pudo enviar el correo. Utilice la opción «Reenviar acceso».");
         Assert.Matches("class=\"alert alert-warning[^\"]*\"[^>]*>\\s*" + Regex.Escape(mensaje) + "\\s*<button", html);
         Assert.DoesNotMatch("alert-success[^>]*>[^<]*correo", html);
         Assert.DoesNotContain("Se envió un correo con un nuevo acceso temporal.", WebUtility.HtmlDecode(html));
@@ -465,7 +465,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         Assert.Contains("data-valmsg-for=\"ApellidoPaterno\"", html);
         Assert.Contains("data-valmsg-for=\"Correo\"", html);
         Assert.Contains("data-valmsg-for=\"RolId\"", html);
-        Assert.Contains("Ingrese un correo válido, por ejemplo nombre@dominio.com.", html);
+        Assert.Contains("Ingrese un correo válido, por ejemplo, nombre@dominio.com.", html);
     }
 
     [Fact]
@@ -612,7 +612,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         Assert.Contains("data-val-length=\"El campo Apellido paterno no puede superar los 60 caracteres.\"", html);
         Assert.Contains("data-val-length=\"El campo Apellido materno no puede superar los 60 caracteres.\"", html);
         Assert.Contains("data-val-required=\"El campo Correo es obligatorio.\"", html);
-        Assert.Contains("data-val-regex=\"Ingrese un correo válido, por ejemplo nombre@dominio.com.\"", html);
+        Assert.Contains("data-val-regex=\"Ingrese un correo válido, por ejemplo, nombre@dominio.com.\"", html);
         Assert.Contains("data-val-length=\"El campo Correo no puede superar los 150 caracteres.\"", html);
         Assert.Contains("data-val-range=\"Seleccione un rol válido.\"", html);
         Assert.Contains("data-val-range-min=\"1\"", html);
@@ -765,7 +765,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         foreach (var html in new[] { crear, editar })
         {
             Assert.Matches(CampoInvalido("input", "Correo"), html);
-            Assert.Matches(MensajeDelCampo("Correo", @"Ingrese un correo válido, por ejemplo nombre@dominio\.com\."), html);
+            Assert.Matches(MensajeDelCampo("Correo", @"Ingrese un correo válido, por ejemplo, nombre@dominio\.com\."), html);
         }
 
         Assert.Empty(creaciones);
@@ -811,7 +811,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         Assert.Matches(ValorDelCampo("ApellidoPaterno", "Uno"), html);
         Assert.Matches(ValorDelCampo("Correo", "no-es-correo"), html);
         Assert.Matches(MensajeDelCampo("Nombres", @"El campo Nombres es obligatorio\."), html);
-        Assert.Matches(MensajeDelCampo("Correo", @"Ingrese un correo válido, por ejemplo nombre@dominio\.com\."), html);
+        Assert.Matches(MensajeDelCampo("Correo", @"Ingrese un correo válido, por ejemplo, nombre@dominio\.com\."), html);
         Assert.Empty(actualizaciones);
     }
 
