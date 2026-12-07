@@ -48,7 +48,7 @@ public sealed class Proveedor
     public bool EsAutogestionado { get; private set; }
     public bool EstaActivo { get; private set; }
 
-    // Auditoría. Los identificadores de usuario son cadenas porque coinciden con el claim "sub" (Keycloak).
+    // Auditoría: se almacena como cadena el nombre de usuario del claim preferred_username de Keycloak.
     // INTEGRACIÓN: IdUsuarioAdmin significa creador, no propietario ni permiso sobre el documento.
     //   Puede ser un actor de sistema del seed; no debe exigirse que sea un UUID ni un ID entero.
     public string IdUsuarioAdmin { get; private set; }

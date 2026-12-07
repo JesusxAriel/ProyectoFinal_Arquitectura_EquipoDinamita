@@ -91,13 +91,14 @@ public class AuthorizationTests(ApiFactory fabrica) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Admin_Crea_201_ConAuditoriaDelClaimSub()
+    public async Task Admin_Crea_201_ConAuditoriaDelPreferredUsername()
     {
-        var r = await Admin().PostAsJsonAsync("/api/proveedores", Cuerpo("Admin Crea SA"));
+        var token = ApiFactory.Token("sub-admin-001", "Administrador", preferredUsername: "jperez");
+        var r = await fabrica.ClienteCon(token).PostAsJsonAsync("/api/proveedores", Cuerpo("Admin Crea SA"));
 
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var dto = await r.Content.ReadFromJsonAsync<ProveedorDto>();
-        Assert.Equal("sub-admin-001", dto!.IdUsuarioAdmin);
+        Assert.Equal("jperez", dto!.IdUsuarioAdmin);
         Assert.NotNull(r.Headers.Location);
     }
 

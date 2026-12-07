@@ -82,6 +82,22 @@ public class ProveedorValidacionesTests
         Assert.Equal("Proveedor.NombreInvalido", r.Error.Code);
     }
 
+    [Fact]
+    public void NombreConEmoji_DevuelveErrorDeValidacion()
+    {
+        var r = ProveedorValidador.Validar(Datos.Valido("Distribuidora 😊 Andina"));
+
+        Assert.Equal("Proveedor.NombreInvalido", r.Error.Code);
+    }
+
+    [Fact]
+    public void NombreDeMilCaracteres_DevuelveErrorDeLongitud()
+    {
+        var r = ProveedorValidador.Validar(Datos.Valido(new string('a', 1000)));
+
+        Assert.Equal("Proveedor.NombreMuyLargo", r.Error.Code);
+    }
+
     [Theory]
     [InlineData("ventas@empresa.com")]
     [InlineData("ventas@empresa.com.bo")]

@@ -20,7 +20,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
         httpContext.Response.StatusCode = estado;
         await httpContext.Response.WriteAsJsonAsync(
-            new ProblemDetails { Status = estado, Title = titulo, Detail = "Ocurrió un error inesperado. Intente nuevamente." },
+            new ProblemDetails { Status = estado, Title = titulo, Detail = "Ocurrió un error inesperado. Inténtelo de nuevo." },
             cancellationToken);
         return true;
     }
