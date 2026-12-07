@@ -10,7 +10,7 @@ public static class ProveedorErrors
     public static readonly Error NumeroInvalido = Error.Validation("Proveedor.NumeroInvalido",
         "El teléfono debe tener 8 dígitos y comenzar por 4, 6 o 7, sin prefijos ni espacios interiores.");
     public static readonly Error CambioConcurrente = Error.Conflict(
-        "Proveedor.CambioConcurrente", "El proveedor fue modificado por otra solicitud. Actualice los datos y vuelva a intentar.");
+        "Proveedor.CambioConcurrente", "El proveedor fue modificado por otra solicitud. Actualice los datos e inténtelo de nuevo.");
 
     public static readonly Error NombreRequerido =
         Error.Validation("Proveedor.NombreRequerido", "El nombre de la empresa es obligatorio.");
@@ -19,10 +19,10 @@ public static class ProveedorErrors
         Error.Validation("Proveedor.NombreMuyLargo", "El nombre de la empresa no puede superar los 150 caracteres.");
 
     public static readonly Error NumeroRequerido =
-        Error.Validation("Proveedor.NumeroRequerido", "El número de la empresa es obligatorio.");
+        Error.Validation("Proveedor.NumeroRequerido", "El teléfono es obligatorio.");
 
     public static readonly Error NumeroMuyLargo =
-        Error.Validation("Proveedor.NumeroMuyLargo", "El número de la empresa no puede superar los 20 caracteres.");
+        Error.Validation("Proveedor.NumeroMuyLargo", "El teléfono no puede superar los 20 caracteres.");
 
     public static readonly Error CorreoInvalido =
         Error.Validation("Proveedor.CorreoInvalido", "El correo de referencia no tiene un formato válido.");
@@ -49,5 +49,5 @@ public static class ProveedorErrors
         Error.Conflict("Proveedor.ReactivacionConflictiva", "No se puede reactivar: ya existe otro proveedor activo con el mismo nombre de empresa.");
 
     public static readonly Error UsuarioNoIdentificado =
-        Error.Unauthorized("Proveedor.UsuarioNoIdentificado", "No se pudo identificar al usuario autenticado (falta el identificador del token).");
+        Error.Unauthorized("Proveedor.UsuarioNoIdentificado", "No se pudo identificar al usuario autenticado: el token no contiene el nombre de usuario.");
 }

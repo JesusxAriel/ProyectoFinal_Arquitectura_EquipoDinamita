@@ -10,8 +10,8 @@ public sealed class AuthSettings
     public string Audience { get; set; } = string.Empty;
     public bool RequireHttpsMetadata { get; set; } = true;
 
-    /// <summary>Claim que identifica al usuario para la auditoría. En Keycloak es "sub".</summary>
-    public string UserIdClaim { get; set; } = "sub";
+    /// <summary>Claim con el nombre de usuario que se usa para la auditoría.</summary>
+    public string UserIdClaim { get; set; } = "preferred_username";
 
     /// <summary>Rutas (separadas por punto) de los claims donde viajan los roles del token.</summary>
     public string[] RoleClaimPaths { get; set; } = ["realm_access.roles", "roles"];
