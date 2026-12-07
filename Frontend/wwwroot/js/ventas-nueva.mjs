@@ -4,7 +4,8 @@ import {
   calcularSubtotalLinea,
   calcularSubtotalVenta,
   validarVentaAntesDeEnviar,
-  formatearMoneda
+  formatearMoneda,
+  debeMantenerVentaBloqueada
 } from "./ventas-reglas.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
@@ -52,6 +53,8 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   let clienteSeleccionado = null;
   let lineas = [];
   let registrando = false;
+  let edicionBloqueada = false;
+  let ventaActual = null;
   let temporizadorEstado = null;
 
   const errorBox = contenedor.querySelector("[data-venta-error]");
@@ -63,6 +66,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const clienteNombreEl = contenedor.querySelector("[data-cliente-nombre]");
   const clienteNitEl = contenedor.querySelector("[data-cliente-nit]");
   const btnLimpiarCliente = contenedor.querySelector("[data-limpiar-cliente]");
+  const btnAbrirClienteRapido = contenedor.querySelector("[data-abrir-cliente-rapido]");
 
   const buscarProductoInput = contenedor.querySelector("[data-buscar-producto]");
   const btnBuscarProducto = contenedor.querySelector("[data-btn-buscar-producto]");
@@ -75,10 +79,16 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const btnRegistrar = contenedor.querySelector("[data-btn-registrar]");
   const accionComprobante = contenedor.querySelector("[data-accion-comprobante]");
   const linkComprobante = contenedor.querySelector("[data-link-comprobante]");
+  const accionRevisarEstado = contenedor.querySelector("[data-accion-revisar-estado]");
+  const btnRevisarEstado = contenedor.querySelector("[data-btn-revisar-estado]");
+  const accionNuevaVenta = contenedor.querySelector("[data-accion-nueva-venta]");
+  const btnNuevaVenta = contenedor.querySelector("[data-btn-nueva-venta]");
 
   const modalClienteEl = document.querySelector("#clienteRapidoModal");
   let formClienteRapido = modalClienteEl?.querySelector("[data-form-cliente-rapido]");
   const errorClienteRapido = modalClienteEl?.querySelector("[data-cliente-rapido-error]");
+  let camposClienteRapido = [];
+  let botonGuardarCliente = null;
   let guardandoCliente = false;
   let ultimoErrorConsultaEstado = "";
 
@@ -95,12 +105,38 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
   function mostrarEstado(mensaje, variante = "alert-info") {
     if (!estadoBox) return;
+    if (!mensaje) {
+      estadoBox.textContent = "";
+      estadoBox.className = "alert d-none";
+      return;
+    }
     estadoBox.className = `alert ${variante}`;
     estadoBox.textContent = mensaje;
     estadoBox.classList.remove("d-none");
   }
 
+  function establecerEdicionBloqueada(bloqueada) {
+    edicionBloqueada = bloqueada;
+    const controles = [
+      buscarClienteInput,
+      btnBuscarCliente,
+      btnLimpiarCliente,
+      btnAbrirClienteRapido,
+      buscarProductoInput,
+      btnBuscarProducto,
+      btnRegistrar,
+      ...camposClienteRapido,
+      botonGuardarCliente,
+      ...tbody.querySelectorAll("[data-cantidad-id], [data-quitar-id]")
+    ];
+
+    controles.filter(Boolean).forEach(control => {
+      control.disabled = bloqueada;
+    });
+  }
+
   function seleccionarCliente(cliente) {
+    if (edicionBloqueada) return;
     clienteSeleccionado = cliente;
     clienteNombreEl.textContent = cliente.razonSocial;
     clienteNitEl.textContent = `NIT/CI: ${cliente.nitCi}`;
@@ -111,6 +147,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   function limpiarCliente() {
+    if (edicionBloqueada) return;
     clienteSeleccionado = null;
     clienteSelBox.classList.add("d-none");
     clienteNombreEl.textContent = "";
@@ -122,6 +159,43 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     subtotalEl.textContent = formatearMoneda(subtotal);
     descuentoEl.textContent = "Se calcula al registrar";
     totalEl.textContent = "Se calcula al registrar";
+  }
+
+  function iniciarNuevaVentaLimpia() {
+    detenerConsultaEstado();
+    establecerEdicionBloqueada(false);
+    ventaActual = null;
+    clienteSeleccionado = null;
+    lineas = [];
+    buscarClienteInput.value = "";
+    buscarProductoInput.value = "";
+    clienteSelBox.classList.add("d-none");
+    clienteNombreEl.textContent = "";
+    clienteNitEl.textContent = "";
+    resultadosCliente.replaceChildren();
+    resultadosCliente.classList.add("d-none");
+    resultadosProducto.replaceChildren();
+    resultadosProducto.classList.add("d-none");
+    accionComprobante.classList.add("d-none");
+    accionRevisarEstado.classList.add("d-none");
+    accionNuevaVenta.classList.add("d-none");
+    linkComprobante.href = "#";
+    mostrarError("");
+    mostrarEstado("");
+    ultimoErrorConsultaEstado = "";
+
+    if (formClienteRapido) {
+      formClienteRapido.reset();
+      camposClienteRapido.forEach(input => {
+        input.setCustomValidity("");
+        input.classList.remove("is-invalid");
+        input.removeAttribute("aria-invalid");
+        const ayuda = input.closest(".mb-3")?.querySelector(".invalid-feedback");
+        if (ayuda) ayuda.textContent = "";
+      });
+    }
+
+    renderizarGrilla();
   }
 
   function renderizarGrilla() {
@@ -168,6 +242,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       cantidad.step = "1";
       cantidad.className = "form-control form-control-sm";
       cantidad.value = String(linea.cantidad);
+      cantidad.disabled = edicionBloqueada;
       cantidad.dataset.cantidadId = String(linea.productoId);
       cantidad.setAttribute("aria-label", `Cantidad de ${linea.descripcion}`);
       cantidadTd.appendChild(cantidad);
@@ -183,6 +258,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       quitarTd.className = "text-end";
       const quitar = document.createElement("button");
       quitar.type = "button";
+      quitar.disabled = edicionBloqueada;
       quitar.className = "btn btn-sm btn-outline-danger";
       quitar.dataset.quitarId = String(linea.productoId);
       quitar.title = `Quitar ${linea.descripcion}`;
@@ -199,6 +275,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
     tbody.querySelectorAll("[data-cantidad-id]").forEach(input => {
       input.addEventListener("change", () => {
+        if (edicionBloqueada) return;
         const id = Number(input.dataset.cantidadId);
         const cant = Number(input.value.trim());
         const target = lineas.find(x => x.productoId === id);
@@ -219,6 +296,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
     tbody.querySelectorAll("[data-quitar-id]").forEach(btn => {
       btn.addEventListener("click", () => {
+        if (edicionBloqueada) return;
         const id = Number(btn.dataset.quitarId);
         lineas = lineas.filter(x => x.productoId !== id);
         renderizarGrilla();
@@ -229,6 +307,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   function agregarProducto(prod) {
+    if (edicionBloqueada) return;
     const id = Number(prod.id);
     const precio = Number(prod.precioVenta);
     const descripcionOriginal = String(prod.nombre ?? "");
@@ -264,6 +343,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   async function buscarClientes() {
+    if (edicionBloqueada) return;
     mostrarError("");
     const textoBusqueda = buscarClienteInput.value;
     const errorBusqueda = validarBusqueda(textoBusqueda);
@@ -296,6 +376,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       for (const cliente of data.items) {
         const boton = document.createElement("button");
         boton.type = "button";
+        boton.disabled = edicionBloqueada;
         boton.setAttribute("role", "option");
         boton.className = "list-group-item list-group-item-action d-flex justify-content-between align-items-center";
 
@@ -323,6 +404,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   async function buscarProductos() {
+    if (edicionBloqueada) return;
     mostrarError("");
     const textoBusqueda = buscarProductoInput.value;
     const errorBusqueda = validarBusqueda(textoBusqueda);
@@ -355,6 +437,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       for (const producto of data.items) {
         const boton = document.createElement("button");
         boton.type = "button";
+        boton.disabled = edicionBloqueada;
         boton.setAttribute("role", "option");
         boton.className = "list-group-item list-group-item-action d-flex justify-content-between align-items-center";
 
@@ -390,11 +473,13 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
   function consultarEstadoPeriodico(ventaId, nroComprobante, intento = 1) {
     detenerConsultaEstado();
+    accionRevisarEstado.classList.add("d-none");
     if (intento > MAX_INTENTOS_ESTADO) {
       const mensaje = ultimoErrorConsultaEstado
-        ? `No se pudo consultar el estado de la venta ${nroComprobante}. ${ultimoErrorConsultaEstado}`
-        : `Venta ${nroComprobante} registrada. Estado: Pendiente. Revise el historial para ver la confirmación final.`;
+        ? `No se pudo confirmar el estado de la venta ${nroComprobante}. ${ultimoErrorConsultaEstado} La venta sigue bloqueada para evitar duplicados.`
+        : `La venta ${nroComprobante} sigue Pendiente. La edición permanece bloqueada para evitar duplicados.`;
       mostrarEstado(mensaje, "alert-warning");
+      accionRevisarEstado.classList.remove("d-none");
       return;
     }
 
@@ -422,12 +507,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         const estado = estadoVentaCanonico(data.venta.estado);
         if (estado === "Pendiente") {
           ultimoErrorConsultaEstado = "";
+          establecerEdicionBloqueada(true);
           mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Pendiente.`, "alert-info");
           consultarEstadoPeriodico(ventaId, nroComprobante, intento + 1);
           return;
         }
 
         if (estado === "Confirmada") {
+          establecerEdicionBloqueada(debeMantenerVentaBloqueada(estado));
+          accionNuevaVenta.classList.remove("d-none");
           mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Confirmada.`, "alert-success");
           if (linkComprobante && accionComprobante) {
             if (data.venta.urlComprobante) {
@@ -441,19 +529,24 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         }
 
         if (estado === "Cancelada") {
+          establecerEdicionBloqueada(debeMantenerVentaBloqueada(estado));
+          accionNuevaVenta.classList.add("d-none");
           const textoMotivo = recortarTexto(data.venta.motivoAnulacion);
           const motivo = textoMotivo
             ? ` Motivo: ${textoMotivo}${/[.!?…]$/u.test(textoMotivo) ? "" : "."}`
             : "";
-          mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Cancelada.${motivo}`, "alert-danger");
+          mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Cancelada.${motivo} Puede corregir los datos y volver a intentarlo.`, "alert-danger");
           return;
         }
 
         if (estado === "Anulada") {
+          establecerEdicionBloqueada(debeMantenerVentaBloqueada(estado));
+          accionNuevaVenta.classList.remove("d-none");
           mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Anulada.`, "alert-warning");
           return;
         }
 
+        establecerEdicionBloqueada(true);
         mostrarEstado("El servidor devolvió un estado de venta no reconocido.", "alert-warning");
       } catch {
         ultimoErrorConsultaEstado = "Ocurrió un problema de conexión.";
@@ -463,9 +556,11 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   async function registrarVenta() {
-    if (registrando) return;
+    if (registrando || edicionBloqueada) return;
     mostrarError("");
     accionComprobante?.classList.add("d-none");
+    accionRevisarEstado.classList.add("d-none");
+    accionNuevaVenta.classList.add("d-none");
 
     const errorValidacion = validarVentaAntesDeEnviar({
       cliente: clienteSeleccionado,
@@ -484,7 +579,8 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     }));
 
     registrando = true;
-    btnRegistrar.disabled = true;
+    establecerEdicionBloqueada(true);
+    let ventaAceptada = false;
 
     try {
       const resp = await fetch("?handler=RegistrarVenta", {
@@ -510,27 +606,41 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         return;
       }
 
+      ventaAceptada = true;
+      ventaActual = {
+        id: Number(data.ventaId),
+        nroComprobante: String(data.nroComprobante ?? "")
+      };
       const estadoInicial = estadoVentaCanonico(data.estado);
       mostrarEstado(estadoInicial === "Pendiente"
         ? `Venta ${data.nroComprobante} registrada. Estado: Pendiente.`
         : "La venta se registró, pero el estado inicial recibido no es válido.",
       estadoInicial === "Pendiente" ? "alert-info" : "alert-warning");
       ultimoErrorConsultaEstado = "";
-      consultarEstadoPeriodico(data.ventaId, data.nroComprobante, 1);
+      if (!Number.isSafeInteger(ventaActual.id) || ventaActual.id <= 0 || !ventaActual.nroComprobante) {
+        mostrarEstado(
+          "El servidor aceptó la venta, pero no devolvió datos válidos para consultar su estado. Revise el listado de ventas antes de intentar registrar otra.",
+          "alert-warning");
+        return;
+      }
+      consultarEstadoPeriodico(ventaActual.id, ventaActual.nroComprobante, 1);
     } catch (error) {
       mostrarError(error instanceof Error && error.name === "Error"
         ? error.message
         : "No se pudo conectar con el servidor para registrar la venta.");
     } finally {
       registrando = false;
-      btnRegistrar.disabled = false;
+      if (!ventaAceptada) {
+        ventaActual = null;
+        establecerEdicionBloqueada(false);
+      }
     }
   }
 
   if (formClienteRapido) {
     formClienteRapido.noValidate = true;
-    const camposCliente = [...formClienteRapido.querySelectorAll('input[name^="Form."]')];
-    const botonGuardarCliente = formClienteRapido.querySelector("[data-btn-guardar-cliente]");
+    camposClienteRapido = [...formClienteRapido.querySelectorAll('input[name^="Form."]')];
+    botonGuardarCliente = formClienteRapido.querySelector("[data-btn-guardar-cliente]");
 
     function validarCampoRapido(input) {
       if (contieneCaracteresNoPermitidos(input.value)) {
@@ -556,7 +666,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     function mostrarErroresCamposCliente(erroresCampos) {
       if (!erroresCampos || typeof erroresCampos !== "object") return;
       for (const [nombre, errores] of Object.entries(erroresCampos)) {
-        const campo = camposCliente.find(input =>
+        const campo = camposClienteRapido.find(input =>
           input.name.split(".").pop().toLowerCase() === nombre.split(".").pop().toLowerCase());
         if (!campo || !Array.isArray(errores)) continue;
         const mensaje = errores.filter(error => typeof error === "string").join(" ");
@@ -568,10 +678,10 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       }
     }
 
-    camposCliente.forEach(input => input.addEventListener("input", () => validarCampoRapido(input)));
+    camposClienteRapido.forEach(input => input.addEventListener("input", () => validarCampoRapido(input)));
     formClienteRapido.addEventListener("submit", async e => {
       e.preventDefault();
-      if (guardandoCliente) return;
+      if (guardandoCliente || edicionBloqueada) return;
       if (errorClienteRapido) {
         errorClienteRapido.textContent = "";
         errorClienteRapido.classList.add("d-none");
@@ -582,9 +692,9 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       const correoInput = formClienteRapido.querySelector('[name="Form.Correo"]');
       const telInput = formClienteRapido.querySelector('[name="Form.Telefono"]');
 
-      const validosSinNormalizar = camposCliente.map(validarCampoRapido);
+      const validosSinNormalizar = camposClienteRapido.map(validarCampoRapido);
       if (validosSinNormalizar.some(valido => !valido)) {
-        camposCliente[validosSinNormalizar.indexOf(false)]?.focus();
+        camposClienteRapido[validosSinNormalizar.indexOf(false)]?.focus();
         return;
       }
 
@@ -593,9 +703,9 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       if (correoInput) correoInput.value = recortarTexto(correoInput.value);
       if (telInput) telInput.value = recortarTexto(telInput.value);
 
-      const validos = camposCliente.map(validarCampoRapido);
+      const validos = camposClienteRapido.map(validarCampoRapido);
       if (validos.some(valido => !valido)) {
-        camposCliente[validos.indexOf(false)]?.focus();
+        camposClienteRapido[validos.indexOf(false)]?.focus();
         return;
       }
 
@@ -627,7 +737,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
         seleccionarCliente(data.cliente);
         formClienteRapido.reset();
-        camposCliente.forEach(input => {
+        camposClienteRapido.forEach(input => {
           input.setCustomValidity("");
           input.classList.remove("is-invalid");
           input.removeAttribute("aria-invalid");
@@ -667,6 +777,12 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
   btnLimpiarCliente?.addEventListener("click", limpiarCliente);
   btnRegistrar?.addEventListener("click", registrarVenta);
+  btnRevisarEstado?.addEventListener("click", () => {
+    if (!ventaActual || registrando) return;
+    ultimoErrorConsultaEstado = "";
+    consultarEstadoPeriodico(ventaActual.id, ventaActual.nroComprobante, 1);
+  });
+  btnNuevaVenta?.addEventListener("click", iniciarNuevaVentaLimpia);
   renderizarGrilla();
 }
 

@@ -13,7 +13,7 @@
             <h1>Nueva venta</h1>
             <p class="text-secondary">Seleccione el cliente, agregue productos a la grilla y registre la venta.</p>
         </div>
-        <a class="btn btn-outline-secondary" href="/Ventas/Historial">Ver historial</a>
+        <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver listado de ventas</a>
     </div>
 
     <div class="alert alert-danger d-none" data-venta-error role="alert"></div>
@@ -30,7 +30,7 @@
                             <p>Busque por NIT/CI o razón social, o registre uno nuevo.</p>
                         </div>
                     </div>
-                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#clienteRapidoModal">
+                    <button type="button" class="btn btn-primary btn-sm" data-abrir-cliente-rapido data-bs-toggle="modal" data-bs-target="#clienteRapidoModal">
                         <i class="bi bi-person-plus" aria-hidden="true"></i> Nuevo cliente
                     </button>
                 </div>
@@ -152,6 +152,16 @@
                         <a class="btn btn-success w-100" href="#" target="_blank" rel="noopener noreferrer" data-link-comprobante>
                             <i class="bi bi-printer" aria-hidden="true"></i> Ver comprobante
                         </a>
+                    </div>
+                    <div class="mt-2 d-none" data-accion-revisar-estado>
+                        <button type="button" class="btn btn-outline-primary w-100" data-btn-revisar-estado>
+                            Volver a consultar el estado
+                        </button>
+                    </div>
+                    <div class="mt-2 d-none" data-accion-nueva-venta>
+                        <button type="button" class="btn btn-outline-secondary w-100" data-btn-nueva-venta>
+                            Iniciar una nueva venta
+                        </button>
                     </div>
                 </div>
             </aside>

@@ -60,6 +60,10 @@ export function validarVentaAntesDeEnviar({ cliente, lineas }) {
   return "";
 }
 
+export function debeMantenerVentaBloqueada(estado) {
+  return typeof estado !== "string" || estado.trim().toLowerCase() !== "cancelada";
+}
+
 export function formatearMoneda(monto) {
   const num = Number(monto ?? 0);
   if (!Number.isFinite(num)) return "—";
