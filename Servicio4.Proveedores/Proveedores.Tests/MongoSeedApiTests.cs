@@ -69,6 +69,7 @@ public class MongoSeedApiTests
             Issuer = Emisor, Audience = Audiencia, Expires = DateTime.UtcNow.AddMinutes(10),
             SigningCredentials = new SigningCredentials(ClavePrueba, SecurityAlgorithms.HmacSha256),
             Claims = new Dictionary<string,object> { ["sub"] = "seed-api-test-admin",
+                ["preferred_username"] = "seed-api-test-admin",
                 ["realm_access"] = new Dictionary<string,object> { ["roles"] = new[] { "Administrador" } } }
         });
         try

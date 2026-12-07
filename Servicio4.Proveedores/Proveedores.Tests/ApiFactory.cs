@@ -59,10 +59,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>Genera un JWT de pruebas con el claim sub y los roles en formato Keycloak.</summary>
-    public static string Token(string sub, string? rol, TimeSpan? vigencia = null, string audience = Audience)
+    /// <summary>Genera un JWT de pruebas con sub, preferred_username y roles en formato Keycloak.</summary>
+    public static string Token(string sub, string? rol, TimeSpan? vigencia = null, string audience = Audience,
+        string? preferredUsername = null)
     {
-        var claims = new Dictionary<string, object> { ["sub"] = sub };
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = sub,
+            ["preferred_username"] = preferredUsername ?? sub
+        };
         if (rol is not null)
             claims["realm_access"] = new Dictionary<string, object> { ["roles"] = new[] { rol } };
 

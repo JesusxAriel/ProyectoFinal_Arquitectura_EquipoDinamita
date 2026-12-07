@@ -4,12 +4,8 @@ using Proveedores.Application.Abstractions;
 namespace Proveedores.API.Security;
 
 // =====================================================
-// INTEGRACIÓN GRUPO 2 - KEYCLOAK  (claim "sub" para auditoría)
-// ESTADO: PREPARADO
-// QUÉ HACE: implementa ICurrentUser leyendo el claim configurado en AuthSettings.UserIdClaim
-//   (por defecto "sub", una cadena; no se asume un entero). Ese valor se guarda en
-//   idUsuarioAdmin / idUsuarioActualizacion.
-// QUÉ DEBE MODIFICAR EL GRUPO 2: solo UserIdClaim si deciden auditar con otro claim.
+// Implementa ICurrentUser leyendo el claim configurado en AuthSettings.UserIdClaim.
+// Proveedores usa preferred_username para guardar un nombre legible en la auditoría.
 // =====================================================
 public sealed class HttpContextCurrentUser(IHttpContextAccessor accesor, IOptions<AuthSettings> opciones) : ICurrentUser
 {
