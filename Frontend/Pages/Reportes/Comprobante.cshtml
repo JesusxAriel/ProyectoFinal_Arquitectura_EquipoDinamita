@@ -1,0 +1,61 @@
+@page "/Reportes/Comprobante"
+@model PuntoMarket.Frontend.Pages.Reportes.ComprobanteModel
+@{
+    ViewData["Title"] = "Comprobante de venta";
+}
+
+<div class="catalogo reportes-vista">
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-imprimir">
+        <div>
+            <span class="eyebrow">PUNTOMARKET · COMPROBANTE</span>
+            <h1>Comprobante de venta</h1>
+            <p class="text-secondary mb-0">Vista lista para imprimir o guardar como PDF.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.HtmlComprobante is not null)
+            {
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer" aria-hidden="true"></i> Imprimir / Guardar como PDF
+                </button>
+            }
+            <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Volver al listado</a>
+        </div>
+    </div>
+
+    @if (Model.ErrorComprobante is not null)
+    {
+        <div class="alert alert-warning" role="alert">@Model.ErrorComprobante</div>
+    }
+    else if (Model.HtmlComprobante is not null)
+    {
+        <section class="directory-card comprobante-contenedor" aria-label="Comprobante de venta">
+            <iframe id="vistaComprobante" class="comprobante-vista" title="Comprobante de venta"
+                    sandbox="allow-same-origin" srcdoc="@Model.HtmlComprobante"></iframe>
+        </section>
+    }
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const marco = document.getElementById("vistaComprobante");
+            if (!marco) return;
+
+            const ajustarAltura = () => {
+                const documento = marco.contentDocument;
+                if (!documento) return;
+                documento.querySelector(".acciones")?.remove();
+                marco.style.height = `${documento.documentElement.scrollHeight}px`;
+            };
+
+            marco.addEventListener("load", ajustarAltura);
+            window.addEventListener("resize", ajustarAltura);
+            ajustarAltura();
+        })();
+    </script>
+}

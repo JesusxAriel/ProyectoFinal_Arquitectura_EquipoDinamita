@@ -1,4 +1,5 @@
 import { limpiarCampo } from './limpiar-validacion.mjs';
+import { contieneCaracteresNoPermitidos } from './validacion-texto.mjs';
 
 const MAYUSCULA = /\p{Lu}/u;
 const MINUSCULA = /\p{Ll}/u;
@@ -17,7 +18,8 @@ const REGLAS = [
   }],
   ['valRegex', (valor, datos) => {
     if (valor === '') return null;
-    return new RegExp(datos.valRegexPattern).test(valor) ? null : datos.valRegex;
+    const opciones = datos.valRegexPattern.includes('\\p{') ? 'u' : '';
+    return new RegExp(datos.valRegexPattern, opciones).test(valor) ? null : datos.valRegex;
   }],
   ['valRange', (valor, datos) => {
     if (valor === '') return null;
@@ -43,6 +45,9 @@ export function nombreDelOtroCampo(referencia) {
 
 export function evaluarCampo(campo, formulario) {
   const datos = campo.dataset ?? {};
+  if (datos.rechazarCaracteresInvalidos === 'true' && contieneCaracteresNoPermitidos(campo.value)) {
+    return 'El campo contiene caracteres de control, HTML o símbolos no permitidos.';
+  }
   for (const [clave, regla] of REGLAS) {
     if (datos[clave] === undefined) continue;
     let otro;
@@ -88,6 +93,11 @@ function saleHaciaCancelar(evento) {
   return Boolean(destino && destino.closest && destino.closest('[data-bs-dismiss]'));
 }
 
+function normalizarCampo(campo) {
+  if (campo.dataset.normalizarEspacios !== 'true' || contieneCaracteresNoPermitidos(campo.value)) return;
+  campo.value = campo.value.trim().replace(/\s+/gu, ' ');
+}
+
 export function iniciarValidacionCliente({ doc = document } = {}) {
   doc.querySelectorAll('form').forEach(formulario => {
     if (camposValidables(formulario).length === 0) return;
@@ -95,6 +105,7 @@ export function iniciarValidacionCliente({ doc = document } = {}) {
     formulario.addEventListener('focusout', evento => {
       const campo = evento.target;
       if (!campo || campo.dataset?.val !== 'true' || saleHaciaCancelar(evento)) return;
+      normalizarCampo(campo);
       validarCampo(formulario, campo);
     });
 
@@ -104,6 +115,7 @@ export function iniciarValidacionCliente({ doc = document } = {}) {
     });
 
     formulario.addEventListener('submit', evento => {
+      camposValidables(formulario).forEach(normalizarCampo);
       const invalidos = validarFormulario(formulario);
       if (invalidos.length === 0) return;
       evento.preventDefault();

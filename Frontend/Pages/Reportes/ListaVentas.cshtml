@@ -1,0 +1,153 @@
+@page "/Reportes/ListaVentas"
+@model PuntoMarket.Frontend.Pages.Reportes.ListaVentasModel
+@{
+    ViewData["Title"] = "Listado de ventas";
+}
+
+<div class="catalogo reportes-vista">
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="eyebrow">PUNTOMARKET · REPORTES</span>
+            <h1>Listado de ventas</h1>
+            <p class="text-secondary mb-0">Ventas registradas ordenadas de la más reciente a la más antigua.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="/Reportes/Resumen">Ver resumen</a>
+    </div>
+
+    @if (Model.ErrorReporte is not null)
+    {
+        <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
+    }
+
+    <section class="directory-card" aria-label="Listado paginado de ventas">
+        <div class="directory-top">
+            <div class="directory-title">
+                <span class="directory-icon"><i class="bi bi-table" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Ventas registradas</h2>
+                    <p>Comprobante, fecha, cliente, estado y total.</p>
+                </div>
+            </div>
+            <span class="directory-count">
+                @(Model.Reporte is null
+                    ? "Reporte no disponible"
+                    : Model.Reporte.Total == 1 ? "1 venta" : $"{Model.Reporte.Total} ventas")
+            </span>
+        </div>
+
+        <form method="get" class="search-toolbar">
+            <div class="toolbar-options">
+                <div class="client-filter">
+                    <label for="TamanoPagina">Mostrar</label>
+                    <select asp-for="TamanoPagina" class="form-select" onchange="this.form.submit()">
+                        @foreach (var n in new[] { 10, 25, 50, 100 })
+                        {
+                            <option value="@n">@n</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 reportes-tabla">
+                <thead>
+                    <tr>
+                        <th scope="col">N.º de comprobante</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col" class="text-end">Total</th>
+                        <th scope="col" class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Reporte is null)
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <h3>No se pudo cargar el reporte</h3>
+                                    <p class="mb-0">Revise el aviso anterior o inténtelo de nuevo más tarde.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else if (Model.Reporte.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <h3>No hay ventas registradas</h3>
+                                    <p class="mb-0">Aún no se registran ventas para mostrar en este reporte.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var v in Model.Reporte.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@v.NroComprobante</td>
+                                <td class="text-nowrap">@v.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@v.RazonSocialCliente</td>
+                                <td>@ListaVentasModel.EstadoVisible(v.Estado)</td>
+                                <td class="text-end fw-semibold">Bs. @v.Total.ToString("N2")</td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary" href="@($"/Reportes/Comprobante?ventaId={v.Id}")">
+                                        Ver comprobante
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Reporte is { } rep && rep.TotalPaginas > 0)
+        {
+            var totalPags = Math.Max(1, rep.TotalPaginas);
+            <div class="table-footer">
+                <span>@(rep.Total == 1 ? "1 venta" : $"{rep.Total} ventas") · Página @Model.Pagina de @totalPags</span>
+                <nav aria-label="Paginación de ventas">
+                    <ul class="pagination mb-0">
+                        <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-page="/Reportes/ListaVentas"
+                               asp-route-Pagina="@Math.Max(1, Model.Pagina - 1)"
+                               asp-route-TamanoPagina="@Model.TamanoPagina"
+                               aria-label="Página anterior" aria-disabled="@(Model.Pagina <= 1)"
+                               tabindex="@(Model.Pagina <= 1 ? "-1" : "0")">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                        @foreach (var n in Model.PaginasVisibles)
+                        {
+                            <li class="page-item @(n == Model.Pagina ? "active" : "")">
+                                <a class="page-link" aria-current="@(n == Model.Pagina ? "page" : null)"
+                                   asp-page="/Reportes/ListaVentas"
+                                   asp-route-Pagina="@n"
+                                   asp-route-TamanoPagina="@Model.TamanoPagina">@n</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.Pagina >= totalPags ? "disabled" : "")">
+                            <a class="page-link" asp-page="/Reportes/ListaVentas"
+                               asp-route-Pagina="@Math.Min(totalPags, Model.Pagina + 1)"
+                               asp-route-TamanoPagina="@Model.TamanoPagina"
+                               aria-label="Página siguiente" aria-disabled="@(Model.Pagina >= totalPags)"
+                               tabindex="@(Model.Pagina >= totalPags ? "-1" : "0")">
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </section>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
