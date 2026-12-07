@@ -20,6 +20,7 @@ Todo pasa por el Gateway (`http://localhost:5000`) con el token de Keycloak (`Au
 
 ## Reglas
 
+- `GET /api/ventas` devuelve primero las ventas más recientes (`fecha` descendente); Reportes lo usa para su lista de ventas y también ordena cada página por fecha descendente.
 - El `precioUnitario` y la `descripcion` de cada línea los manda la interfaz tomándolos de la búsqueda de productos (queda como foto del precio al momento de vender).
 - Roles: `Cajero` y `Administrador` pueden registrar y consultar ventas; solo `Administrador` puede anular.
 - Los errores de negocio se devuelven como `ProblemDetails` con mensajes en español correcto (tildes, ñ y punto final).
