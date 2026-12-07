@@ -84,7 +84,7 @@ if (typeof document !== "undefined") {
         alerta.hidden = true;
         estado.textContent = card.querySelector(".directory-count").textContent;
       },
-      error() { alerta.textContent = "No se pudo actualizar la búsqueda. Inténtalo de nuevo."; alerta.hidden = false; },
+      error() { alerta.textContent = "No se pudo actualizar la búsqueda. Inténtelo de nuevo."; alerta.hidden = false; },
       ocupado(valor) { card.setAttribute("aria-busy", String(valor)); }
     });
     function escribir() {
