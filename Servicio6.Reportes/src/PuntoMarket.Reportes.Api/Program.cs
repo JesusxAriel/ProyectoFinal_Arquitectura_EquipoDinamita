@@ -1,10 +1,16 @@
 using PuntoMarket.Reportes.Api.Security;
+using PuntoMarket.Reportes.Application.DependencyInjection;
+using PuntoMarket.Reportes.Infrastructure.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AgregarAutenticacionKeycloak(builder.Configuration);
-builder.Services.AddAuthorization();
+builder.Services.AgregarAutorizacionReportes();
+builder.Services.AddReportesApplication();
+builder.Services.AddReportesInfrastructure(builder.Configuration);
+builder.Services.AddReportesClienteVentas(builder.Configuration);
+builder.Services.AddReportesMensajeria(builder.Configuration);
 
 var app = builder.Build();
 

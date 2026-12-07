@@ -9,6 +9,7 @@ COPY src/PuntoMarket.Reportes.Infrastructure/PuntoMarket.Reportes.Infrastructure
 RUN dotnet restore src/PuntoMarket.Reportes.Api/PuntoMarket.Reportes.Api.csproj
 
 COPY src/ src/
+COPY Migrations/ Migrations/
 RUN dotnet publish src/PuntoMarket.Reportes.Api/PuntoMarket.Reportes.Api.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
