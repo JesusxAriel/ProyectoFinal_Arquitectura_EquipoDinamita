@@ -61,7 +61,7 @@ public class ValidacionesTests
         var resultado = Validaciones.Correo("correo@gmail", Campo);
 
         Assert.True(resultado.IsFail);
-        Assert.Equal("Ingrese un correo válido, por ejemplo nombre@dominio.com.", resultado.Error);
+        Assert.Equal("Ingrese un correo válido, por ejemplo, nombre@dominio.com.", resultado.Error);
     }
 
     [Fact]

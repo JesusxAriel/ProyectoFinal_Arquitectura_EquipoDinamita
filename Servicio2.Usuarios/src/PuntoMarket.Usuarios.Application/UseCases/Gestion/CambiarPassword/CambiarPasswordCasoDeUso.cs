@@ -15,7 +15,7 @@ public sealed class CambiarPasswordCasoDeUso(
     public const string UsuarioInactivo = "El usuario está inactivo y no puede cambiar su contraseña.";
     public const string PasswordRepetida = "La contraseña nueva debe ser distinta de la actual.";
 
-    private const string CampoPasswordActual = "La contraseña actual";
+    private const string CampoPasswordActual = "El campo de la contraseña actual";
 
     public async Task<Result> EjecutarAsync(
         CambiarPasswordEntrada entrada,

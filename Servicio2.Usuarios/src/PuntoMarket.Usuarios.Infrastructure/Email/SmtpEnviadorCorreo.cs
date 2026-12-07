@@ -59,7 +59,7 @@ public sealed class SmtpEnviadorCorreo(SmtpEnviadorCorreoOpciones opciones) : IE
             || string.IsNullOrWhiteSpace(opciones.FromAddress)
             || opciones.Port is < 1 or > 65535)
         {
-            return "El envío de correo no está configurado: la configuración SMTP requiere Host, FromAddress y un Port válido.";
+            return "El envío de correo no está configurado: la configuración SMTP requiere Host, FromAddress y un puerto válido (Port).";
         }
 
         if (UsaUsuario() != !string.IsNullOrWhiteSpace(opciones.Password))

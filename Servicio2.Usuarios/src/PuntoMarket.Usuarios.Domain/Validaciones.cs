@@ -4,7 +4,7 @@ namespace PuntoMarket.Usuarios.Domain;
 
 public static class Validaciones
 {
-    public const string MensajeCorreoInvalido = "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+    public const string MensajeCorreoInvalido = "Ingrese un correo válido, por ejemplo, nombre@dominio.com.";
 
     private static readonly Regex FormatoCorreo = new(
         @"^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$",
