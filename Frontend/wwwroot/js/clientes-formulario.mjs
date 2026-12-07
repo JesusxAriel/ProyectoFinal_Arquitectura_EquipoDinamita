@@ -39,6 +39,7 @@ export function prepararFormularioCliente(form) {
   function normalizar(input) {
     if (contieneCaracteresNoPermitidos(input.value)) return;
     if (input.name === "Form.RazonSocial") input.value = normalizarRazonSocial(input.value);
+    else if (["Form.NitCi", "Form.Correo", "Form.Telefono"].includes(input.name)) input.value = input.value.trim();
   }
   inputs.forEach(i => {
     i.addEventListener("input", () => validar(i));

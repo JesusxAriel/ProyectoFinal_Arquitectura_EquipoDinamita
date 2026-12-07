@@ -57,7 +57,7 @@ export function iniciarBusquedaClientes({ doc = document, win = window, fetcher 
       });
       win.history.replaceState(null,"",url);alerta.hidden=true;estado.textContent=card.querySelector('.directory-count').textContent;
     },
-    error(){alerta.textContent="No se pudo actualizar la búsqueda de Clientes. Inténtalo de nuevo.";alerta.hidden=false;},
+    error(){alerta.textContent="No se pudo actualizar la búsqueda de clientes. Inténtelo de nuevo.";alerta.hidden=false;},
     ocupado(v){card.setAttribute("aria-busy",String(v));}
   });
   const escribir=()=>{limpiar.hidden=input.value.length===0;if(!componiendo)buscador.programar(input.value);};

@@ -60,10 +60,77 @@ public class ClienteValidadorTests
     }
 
     [Fact]
+    public void RazonSocial_con_solo_espacios_se_rechaza()
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", "   ", null, null));
+
+        Assert.True(r.IsFailure);
+        Assert.Contains("razonSocial", r.Error.Fields!.Keys);
+    }
+
+    [Theory]
+    [InlineData("Distribuidora 😊 Andina")]
+    [InlineData("Distribuidora ★ Andina")]
+    public void RazonSocial_con_emoji_o_simbolo_grafico_se_rechaza(string razon)
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", razon, null, null));
+
+        Assert.True(r.IsFailure);
+        Assert.Contains("La razón social contiene caracteres no permitidos.", r.Error.Fields!["razonSocial"]);
+    }
+
+    [Theory]
+    [InlineData("<")]
+    [InlineData(">")]
+    public void RazonSocial_con_menor_o_mayor_que_se_rechaza(string simbolo)
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", $"Empresa {simbolo} Andes", null, null));
+
+        Assert.True(r.IsFailure);
+        Assert.Contains("razonSocial", r.Error.Fields!.Keys);
+    }
+
+    [Fact]
+    public void RazonSocial_con_caracter_de_control_se_rechaza()
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", "Empresa\tAndes", null, null));
+
+        Assert.True(r.IsFailure);
+        Assert.Contains("razonSocial", r.Error.Fields!.Keys);
+    }
+
+    [Fact]
     public void RazonSocial_de_mas_de_150_caracteres_se_rechaza()
     {
         var r = ClienteValidador.Validar(new DatosCliente("12345", new string('a', 151), null, null));
         Assert.True(r.IsFailure);
+    }
+
+    [Fact]
+    public void RazonSocial_de_1000_caracteres_se_rechaza()
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", new string('a', 1000), null, null));
+
+        Assert.True(r.IsFailure);
+        Assert.Contains("razonSocial", r.Error.Fields!.Keys);
+    }
+
+    [Fact]
+    public void RazonSocial_normaliza_espacios_sin_alterar_letras()
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", "  Juan   Pérez  ", null, null));
+
+        Assert.True(r.IsSuccess);
+        Assert.Equal("Juan Pérez", r.Value.RazonSocial);
+    }
+
+    [Fact]
+    public void RazonSocial_acepta_n_con_tilde_y_puntuacion_habitual()
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", "Ñandú & Hijos S.R.L.", null, null));
+
+        Assert.True(r.IsSuccess);
+        Assert.Equal("Ñandú & Hijos S.R.L.", r.Value.RazonSocial);
     }
 
     [Theory]
@@ -73,6 +140,18 @@ public class ClienteValidadorTests
     public void Correo_invalido_se_rechaza(string correo)
     {
         var r = ClienteValidador.Validar(new DatosCliente("12345", "Ana", correo, null));
+        Assert.True(r.IsFailure);
+        Assert.Contains("correo", r.Error.Fields!.Keys);
+    }
+
+    [Fact]
+    public void Correo_de_1000_caracteres_se_rechaza()
+    {
+        var correo = $"{new string('a', 64)}@{new string('b', 931)}.com";
+        Assert.Equal(1000, correo.Length);
+
+        var r = ClienteValidador.Validar(new DatosCliente("12345", "Ana", correo, null));
+
         Assert.True(r.IsFailure);
         Assert.Contains("correo", r.Error.Fields!.Keys);
     }
