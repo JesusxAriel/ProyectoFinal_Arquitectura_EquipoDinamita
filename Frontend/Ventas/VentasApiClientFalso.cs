@@ -10,10 +10,11 @@ public sealed class VentasApiClientFalso : IVentasApiClient
         public required VentaDetalleVm Detalle { get; set; }
         public int ConsultasPendientes { get; set; }
         public bool DebeCancelarPorStock { get; init; }
+        public bool TransicionPendienteHabilitada { get; init; }
     }
 
     private readonly ConcurrentDictionary<int, RegistroVentaFalsa> _ventas = new();
-    private int _ultimoId = 3;
+    private int _ultimoId = 12;
 
     public VentasApiClientFalso()
     {
@@ -31,14 +32,50 @@ public sealed class VentasApiClientFalso : IVentasApiClient
         [
             new(1, "Arroz 1 kg", 1, 9.50m, 9.50m)
         ]);
+        Sembrar(4, "V-20261207-0004", baseFecha.AddHours(-5), 3, "ANA GARCÍA", "Pendiente", "cajero2", null,
+        [
+            new(4, "Leche entera 1 l", 2, 8.50m, 17.00m)
+        ]);
+        Sembrar(5, "V-20261207-0005", baseFecha.AddHours(-6), 4, "PEDRO FLORES", "Pendiente", "cajero2", null,
+        [
+            new(5, "Fideos 500 g", 3, 5.00m, 15.00m)
+        ]);
+        Sembrar(6, "V-20261207-0006", baseFecha.AddHours(-7), 5, "LUCÍA ROJAS", "Pendiente", "cajero1", null,
+        [
+            new(6, "Harina 1 kg", 1, 7.50m, 7.50m)
+        ]);
+        Sembrar(7, "V-20261207-0007", baseFecha.AddHours(-8), 3, "ANA GARCÍA", "Confirmada", "cajero2", null,
+        [
+            new(7, "Café molido 250 g", 1, 22.00m, 22.00m)
+        ]);
+        Sembrar(8, "V-20261207-0008", baseFecha.AddHours(-9), 4, "PEDRO FLORES", "Anulada", "admin", "Producto duplicado.",
+        [
+            new(8, "Detergente 1 kg", 2, 18.00m, 36.00m)
+        ], 1.00m);
+        Sembrar(9, "V-20261207-0009", baseFecha.AddHours(-10), 5, "LUCÍA ROJAS", "Anulada", "admin", "El cliente desistió.",
+        [
+            new(9, "Galletas surtidas", 2, 6.50m, 13.00m)
+        ]);
+        Sembrar(10, "V-20261207-0010", baseFecha.AddHours(-11), 6, "CARLOS MENDOZA", "Cancelada", "sistema", "Stock insuficiente.",
+        [
+            new(10, "Aceite 5 l", 1, 58.00m, 58.00m)
+        ]);
+        Sembrar(11, "V-20261207-0011", baseFecha.AddHours(-12), 7, "ROSA VARGAS", "Cancelada", "sistema", "Stock insuficiente.",
+        [
+            new(11, "Arroz 5 kg", 2, 34.00m, 68.00m)
+        ]);
+        Sembrar(12, "V-20261207-0012", baseFecha.AddHours(-13), 8, "MIGUEL TORRES", "Cancelada", "sistema", "Stock insuficiente.",
+        [
+            new(12, "Azúcar 5 kg", 1, 31.00m, 31.00m)
+        ]);
     }
 
-    private void Sembrar(int id, string nro, DateTime fecha, int idCliente, string cliente, string estado, string usuario, string? motivo, IReadOnlyList<LineaVentaDetalleVm> lineas)
+    private void Sembrar(int id, string nro, DateTime fecha, int idCliente, string cliente, string estado, string usuario, string? motivo, IReadOnlyList<LineaVentaDetalleVm> lineas, decimal descuento = 0m)
     {
         var subtotal = lineas.Sum(l => l.Subtotal);
         _ventas[id] = new RegistroVentaFalsa
         {
-            Detalle = new VentaDetalleVm(id, nro, fecha, idCliente, cliente, subtotal, 0m, subtotal, estado, usuario, motivo, lineas)
+            Detalle = new VentaDetalleVm(id, nro, fecha, idCliente, cliente, subtotal, descuento, subtotal - descuento, estado, usuario, motivo, lineas)
         };
     }
 
@@ -75,7 +112,8 @@ public sealed class VentasApiClientFalso : IVentasApiClient
                 null,
                 lineasDetalle),
             ConsultasPendientes = 0,
-            DebeCancelarPorStock = superaStock
+            DebeCancelarPorStock = superaStock,
+            TransicionPendienteHabilitada = true
         };
 
         return Task.FromResult(new ResultadoOperacion<VentaCreadaVm>(true, 202, new VentaCreadaVm(id, nro, "Pendiente"), null));
@@ -106,7 +144,7 @@ public sealed class VentasApiClientFalso : IVentasApiClient
         if (!_ventas.TryGetValue(id, out var registro))
             return Task.FromResult(new ResultadoOperacion<VentaDetalleVm>(false, 404, null, "No se encontró la venta solicitada."));
 
-        if (registro.Detalle.Estado == "Pendiente")
+        if (registro.TransicionPendienteHabilitada && registro.Detalle.Estado == "Pendiente")
         {
             registro.ConsultasPendientes++;
             if (registro.ConsultasPendientes >= 2)
