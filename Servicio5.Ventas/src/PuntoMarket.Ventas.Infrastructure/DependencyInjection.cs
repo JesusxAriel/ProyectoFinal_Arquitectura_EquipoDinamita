@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Infrastructure.Persistence;
 using PuntoMarket.Ventas.Infrastructure.Persistence.Initialization;
 
@@ -17,6 +18,7 @@ public static class DependencyInjection
         services.AddLogging();
         services.TryAddSingleton<ConexionMySql>(_ => new ConexionMySql(configuration));
         services.AddHostedService<VentasDatabaseInitializer>();
+        services.TryAddScoped<IBitacoraSagaRepository, MySqlBitacoraSagaRepository>();
         return services;
     }
 }
