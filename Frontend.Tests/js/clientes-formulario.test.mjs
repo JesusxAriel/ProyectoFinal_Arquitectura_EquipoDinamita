@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prepararFormularioCliente } from "../wwwroot/js/clientes-formulario.mjs";
+import { prepararFormularioCliente } from "../../Frontend/wwwroot/js/clientes-formulario.mjs";
 
 function crearInput(name, value) {
   const listeners = {};
