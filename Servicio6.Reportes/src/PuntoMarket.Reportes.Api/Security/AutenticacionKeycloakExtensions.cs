@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using PuntoMarket.Reportes.Application.Ports;
 using PuntoMarket.Reportes.Application.Ports.Comunes;
 
 namespace PuntoMarket.Reportes.Api.Security;
@@ -35,6 +36,7 @@ public static class AutenticacionKeycloakExtensions
 
         servicios.AddHttpContextAccessor();
         servicios.AddScoped<IUsuarioActual, UsuarioActualHttp>();
+        servicios.AddScoped<IAutorizacionActual, AutorizacionActualHttp>();
         return servicios;
     }
 }
