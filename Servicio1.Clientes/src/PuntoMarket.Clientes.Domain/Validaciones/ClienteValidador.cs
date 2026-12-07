@@ -19,6 +19,8 @@ public static partial class ClienteValidador
     [GeneratedRegex("^[0-9]+$")] private static partial Regex SoloDigitos();
     [GeneratedRegex("^[467][0-9]{7}$")] private static partial Regex TelefonoBoliviano();
     [GeneratedRegex(@"\s+")] private static partial Regex EspaciosRepetidos();
+    [GeneratedRegex("""^[\p{L}\p{M}\p{Nd}\p{Zs}&.,\-'"()/°]+$""")]
+    private static partial Regex RazonSocialCaracteresPermitidos();
     [GeneratedRegex(@"^[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$")]
     private static partial Regex CorreoBasico();
 
@@ -28,12 +30,13 @@ public static partial class ClienteValidador
         var errores = new Dictionary<string, List<string>>();
 
         var nitCi = (datos.NitCi ?? string.Empty).Trim();
-        var razon = EspaciosRepetidos().Replace((datos.RazonSocial ?? string.Empty).Trim(), " ");
+        var razonOriginal = datos.RazonSocial ?? string.Empty;
+        var razon = EspaciosRepetidos().Replace(razonOriginal.Trim(), " ");
         var correo = string.IsNullOrWhiteSpace(datos.Correo) ? null : datos.Correo.Trim();
         var telefono = string.IsNullOrWhiteSpace(datos.Telefono) ? null : datos.Telefono.Trim();
 
         ValidarNitCi(nitCi, permitirGenerico, errores);
-        ValidarRazonSocial(razon, errores);
+        ValidarRazonSocial(razon, razonOriginal.Any(char.IsControl), errores);
 
         if (correo is not null && (correo.Length > CorreoMaximo || !CorreoBasico().IsMatch(correo)))
             Agregar(errores, "correo", "El correo electrónico no es válido.");
@@ -67,14 +70,15 @@ public static partial class ClienteValidador
             Agregar(errores, "nitCi", $"El NIT o CI debe tener entre {NitCiMinimo} y {NitCiMaximo} dígitos numéricos.");
     }
 
-    private static void ValidarRazonSocial(string razon, Dictionary<string, List<string>> errores)
+    private static void ValidarRazonSocial(
+        string razon, bool contieneCaracterDeControl, Dictionary<string, List<string>> errores)
     {
         if (razon.Length == 0)
             Agregar(errores, "razonSocial", "La razón social es obligatoria.");
         else if (razon.Length > RazonSocialMaximo)
             Agregar(errores, "razonSocial", $"La razón social no puede superar los {RazonSocialMaximo} caracteres.");
-        else if (razon.Any(c => char.IsControl(c) || c is '<' or '>'))
-            Agregar(errores, "razonSocial", "La razón social no puede contener caracteres de control ni los símbolos < y >.");
+        else if (contieneCaracterDeControl || !RazonSocialCaracteresPermitidos().IsMatch(razon))
+            Agregar(errores, "razonSocial", "La razón social contiene caracteres no permitidos.");
     }
 
     private static void Agregar(Dictionary<string, List<string>> errores, string campo, string mensaje)
