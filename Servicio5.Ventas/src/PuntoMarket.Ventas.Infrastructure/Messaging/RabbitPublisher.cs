@@ -1,11 +1,12 @@
 using System.Text.Json;
+using PuntoMarket.Ventas.Application.Ports;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using RabbitMQ.Client.Exceptions;
 
 namespace PuntoMarket.Ventas.Infrastructure.Messaging;
 
-public sealed class RabbitPublisher
+public sealed class RabbitPublisher : IEventPublisher
 {
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
     private readonly Func<CancellationToken, IModel> crearCanal;

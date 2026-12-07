@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Infrastructure.Messaging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -21,6 +22,19 @@ public sealed class RabbitPublisherTests
         Usuario = "caja.ñ",
         Lineas = new[] { new { ProductoId = 3, Descripcion = "Café ☕", Cantidad = 2 } }
     };
+
+    [Fact]
+    public async Task Implementa_el_puerto_oficial_y_publica_a_traves_de_IEventPublisher()
+    {
+        var canal = new CanalSimulado();
+        IEventPublisher publisher = Crear(canal);
+
+        await publisher.PublicarAsync("venta.creada", Evento());
+
+        Assert.Equal(1, canal.Publicaciones);
+        Assert.Equal("venta.creada", canal.RoutingKey);
+        VerificarLiberacion(canal);
+    }
 
     [Theory]
     [InlineData("venta.creada")]
