@@ -46,7 +46,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
     public async Task Conserva_el_snapshot_sin_generar_comprobante_normalizar_validar_negocio_ni_recalcular()
     {
         await using var bd = await BaseDatosVentasPrueba.CrearAsync();
-        // La hidratación admite snapshots históricos que no pasarían las reglas actuales.
+        // Un snapshot histórico puede incumplir las reglas actuales.
         var venta = Snapshot("COMPROBANTE-ORIGINAL-'ñ", 123.45m, 7.89m,
             [DetalleVenta.Reconstruir(7, "  Descripción '); SELECT 1; -- ñ  ", 2, 5m),
              DetalleVenta.Reconstruir(7, "Mismo producto en otra línea histórica", 1, 2m)]);
@@ -77,7 +77,6 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         Assert.Contains("CK_DetalleVenta_valores", error.Message);
         Assert.Equal(0L, await ContarAsync(bd, "Venta"));
         Assert.Equal(0L, await ContarAsync(bd, "DetalleVenta"));
-        // La conexión posterior acredita que el rollback terminó y liberó los recursos.
         var id = await repositorio.CrearPendienteAsync(Nueva(new NuevaLineaVenta(9, "Nueva operación", 1, 1m)), bd.Ct);
         Assert.True(id > 0);
         Assert.Equal(1L, await ContarAsync(bd, "Venta"));
@@ -196,7 +195,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         foreach (var (precio, cantidad) in new[] { (1.001m, 1), (10000000000m, 1), (4999999999.99m, 3) })
         {
             var resultado = Venta.Crear(4, "123", "Cliente", [new(7, "Producto", cantidad, precio)], new SinDescuento(), Usuario, Fecha);
-            Assert.True(resultado.IsOk); // Evidencia de la diferencia de precisión con el dominio.
+            Assert.True(resultado.IsOk);
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => repositorio.CrearPendienteAsync(resultado.Value, bd.Ct));
         }
         Assert.Equal(0L, await ContarAsync(bd, "Venta"));
@@ -753,7 +752,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         var repositorio = new MySqlVentaRepository(bd.Fabrica);
         var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
         await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, Usuario, null, bd.Ct);
-        // El puerto y SQL permiten NULL; Application debe validar el motivo con Venta.Anular.
+        // Application valida el motivo; el puerto y SQL admiten NULL.
         await repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, Usuario, null, bd.Ct);
         var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
         Assert.Equal(EstadoVenta.Anulada, venta.Estado);
@@ -889,8 +888,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         public TaskCompletionSource Continuar { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    // Instrumentación exclusiva de pruebas: pausa el comando, pero nunca reemplaza sus
-    // resultados. COUNT, INSERT concurrente y SELECT se ejecutan realmente en MySQL.
+    // Pausa el SELECT sin sustituir sus resultados de MySQL.
     public sealed class PausaListadoInterceptor : BaseCommandInterceptor
     {
         public override bool ExecuteReader(string sql, CommandBehavior behavior, ref MySqlDataReader returnValue)
@@ -988,7 +986,6 @@ public sealed class MySqlVentaRepositoryIntegrationTests
 
     private static async Task<long> ContarAsync(BaseDatosVentasPrueba bd, string tabla)
     {
-        // Los identificadores SQL son constantes internas de estas pruebas, nunca datos externos.
         var sql = tabla switch
         {
             "Venta" => "SELECT COUNT(*) FROM Venta",

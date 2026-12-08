@@ -7,13 +7,7 @@ using PuntoMarket.Ventas.Domain;
 
 namespace PuntoMarket.Ventas.Infrastructure.Persistence;
 
-/// <summary>Persiste la cabecera y las líneas sin ejecutar reglas comerciales ni Strategy.</summary>
-/// <remarks>
-/// Los importes deben ser representables exactamente en DECIMAL(12,2).
-/// Las fechas se envían tal como las proporciona la entidad; el esquema DATETIME conserva
-/// segundos, sin fracciones ni zona horaria. Al leer se restituye la convención UTC.
-/// El registro en DI corresponde a un bloque posterior.
-/// </remarks>
+// DECIMAL(12,2) exige importes exactos; DATETIME conserva segundos y se interpreta como UTC.
 public sealed class MySqlVentaRepository : IVentaRepository
 {
     private const decimal MaximoDecimalSql = 9999999999.99m;
@@ -63,7 +57,6 @@ public sealed class MySqlVentaRepository : IVentaRepository
             Agregar(cabecera, "@usuarioCreacion", MySqlDbType.VarChar, venta.UsuarioCreacion);
             Agregar(cabecera, "@fechaCreacion", MySqlDbType.DateTime, venta.FechaCreacion);
             await cabecera.ExecuteNonQueryAsync(ct);
-            // LastInsertedId pertenece al INSERT ejecutado por este comando y esta conexión.
             var id = checked((int)cabecera.LastInsertedId);
 
             foreach (var linea in venta.Lineas)
@@ -90,7 +83,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
         }
         catch (Exception error)
         {
-            // La cancelación de la operación no debe impedir intentar el rollback.
+            // Intentar rollback aunque la operación esté cancelada.
             using var limpieza = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             try { await transaccion.RollbackAsync(limpieza.Token); }
             catch (Exception errorRollback)
@@ -106,7 +99,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
         ct.ThrowIfCancellationRequested();
         await using var conexion = await conexiones.AbrirConexionAsync(ct);
         await using var transaccion = (MySqlTransaction)await conexion.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        // Una sola lectura de InnoDB: cabecera y detalles pertenecen a la misma instantánea.
+        // Cabecera y detalles se leen en la misma instantánea.
         await using var consulta = new MySqlCommand("""
             SELECT v.id, v.nroComprobante, v.idCliente, v.nitCiCliente, v.razonSocialCliente,
                    v.fechaVenta, v.subtotal, v.descuento, v.montoTotal, v.estado,
@@ -174,7 +167,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
 
         await using var conexion = await conexiones.AbrirConexionAsync(ct);
         await using var transaccion = (MySqlTransaction)await conexion.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        // El COUNT establece la instantánea que también utilizará el SELECT de la página.
+        // COUNT y página comparten la instantánea de RepeatableRead.
         await using var conteo = new MySqlCommand("SELECT COUNT(*) FROM Venta" + filtro, conexion, transaccion);
         Agregar(conteo, "@estado", MySqlDbType.VarChar, (object?)estado ?? DBNull.Value);
         var total = Convert.ToInt64(await conteo.ExecuteScalarAsync(ct));
@@ -195,19 +188,14 @@ public sealed class MySqlVentaRepository : IVentaRepository
                     lector.GetInt32(3), lector.GetString(4), lector.GetDecimal(5),
                     LeerEstado(lector.GetString(6)).ToString(), lector.GetString(7)));
         }
-        // División entera exacta, sin sumar al total ni usar aritmética de punto flotante.
+        // Evitar el desbordamiento de total + tamaño - 1.
         var totalPaginas = checked((int)(total / consulta.TamanoPagina + (total % consulta.TamanoPagina == 0 ? 0 : 1)));
         await transaccion.CommitAsync(ct);
         return new PaginaResultado<VentaResumenDto>(items, consulta.Pagina, consulta.TamanoPagina, total, totalPaginas);
     }
 
-    /// <summary>Persiste el estado y su auditoría mediante una escritura condicional atómica.</summary>
-    /// <remarks>
-    /// Application valida la operación con el dominio. El origen del UPDATE protege la persistencia
-    /// frente a una escritura incompatible que haya ganado la carrera; no sustituye esas reglas.
-    /// Cero filas produce DBConcurrencyException: el puerto no distingue ausencia y conflicto.
-    /// No se reintenta automáticamente ni se garantiza atomicidad con otros pasos de la saga.
-    /// </remarks>
+    // Application valida la operación; el origen protege frente a escrituras concurrentes.
+    // Cero filas puede indicar ausencia o conflicto. La actualización no cubre la saga.
     public async Task CambiarEstadoAsync(int id, EstadoVenta estado, string usuario, string? motivo, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -217,7 +205,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
         {
             EstadoVenta.Confirmada or EstadoVenta.Cancelada => "PENDIENTE",
             EstadoVenta.Anulada => "CONFIRMADA",
-            // Pendiente se introduce al crear; no hay una transición hacia él en el dominio.
+            // Pendiente se asigna al crear; no hay una transición hacia él.
             _ => throw new InvalidOperationException("No hay un estado de origen definido para persistir este cambio.")
         };
         var anular = estado == EstadoVenta.Anulada;
@@ -238,7 +226,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
         Agregar(comando, "@origen", MySqlDbType.VarChar, origen);
         Agregar(comando, "@usuario", MySqlDbType.VarChar, usuario);
         if (anular) Agregar(comando, "@motivo", MySqlDbType.VarChar, (object?)motivo ?? DBNull.Value);
-        // UTC_TIMESTAMP() conserva segundos y devuelve el mismo instante en toda la sentencia.
+        // Mismo instante UTC para toda la sentencia, con precisión de segundos.
         var filas = await comando.ExecuteNonQueryAsync(ct);
         if (filas != 1)
             throw new DBConcurrencyException("No se pudo actualizar la venta: no existe o su estado ya no coincide con el origen esperado.");
