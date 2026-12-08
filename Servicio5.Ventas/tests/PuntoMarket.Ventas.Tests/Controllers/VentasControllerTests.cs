@@ -248,18 +248,58 @@ public sealed class VentasControllerTests
     [InlineData("GET", "/api/ventas")]
     [InlineData("GET", "/api/ventas/12")]
     [InlineData("POST", "/api/ventas/12/anular")]
-    public async Task Result_Fail_no_se_clasifica_por_su_texto_ni_expone_detalles_sensibles(string metodo, string ruta)
+    public async Task Fail_sin_tipo_devuelve_400_y_conserva_el_mensaje_sin_clasificar_por_texto(string metodo, string ruta)
     {
         await using var api = new ApiDePrueba();
         api.Casos.Fallar = true;
-        api.Casos.ErrorResultado = "Venta no encontrada. Password=secreto-simulado";
+        api.Casos.ErrorResultado = "Venta no encontrada.";
 
         var respuesta = await api.EnviarAsync(metodo, ruta,
             ruta.EndsWith("/anular", StringComparison.Ordinal) ? """{"motivo":"Error"}""" : CrearJson);
 
-        VerificarProblema(respuesta, 500);
-        Assert.DoesNotContain("secreto-simulado", respuesta.Cuerpo);
-        Assert.DoesNotContain("no encontrada", respuesta.Cuerpo);
+        VerificarProblema(respuesta, 400);
+        Assert.Equal(api.Casos.ErrorResultado, respuesta.Json.GetProperty("detail").GetString());
+    }
+
+    public static IEnumerable<object[]> FallosClasificados()
+    {
+        foreach (var (metodo, ruta) in new[]
+        {
+            ("POST", "/api/ventas"), ("GET", "/api/ventas"),
+            ("GET", "/api/ventas/12"), ("POST", "/api/ventas/12/anular")
+        })
+        foreach (var (tipo, estado, titulo) in new[]
+        {
+            (ErrorType.NoEncontrado, 404, "Recurso no encontrado."),
+            (ErrorType.Conflicto, 409, "Conflicto de negocio."),
+            (ErrorType.Validacion, 400, "Datos inválidos."),
+            (ErrorType.NoDisponible, 503, "Servicio no disponible."),
+            (ErrorType.Ninguno, 500, "Error interno."),
+            ((ErrorType)999, 500, "Error interno.")
+        })
+            yield return [metodo, ruta, tipo, estado, titulo];
+    }
+
+    [Theory]
+    [MemberData(nameof(FallosClasificados))]
+    public async Task Cuatro_operaciones_mapean_el_tipo_y_generan_ProblemDetails(
+        string metodo, string ruta, ErrorType tipo, int estado, string titulo)
+    {
+        await using var api = new ApiDePrueba();
+        api.Casos.Fallar = true;
+        api.Casos.TipoError = tipo;
+        api.Casos.ErrorResultado = estado == 500 ? "Password=secreto-simulado" : "Mensaje de negocio con tildes y ñ.";
+
+        var respuesta = await api.EnviarAsync(metodo, ruta,
+            ruta.EndsWith("/anular", StringComparison.Ordinal) ? """{"motivo":"Error"}""" : CrearJson);
+
+        VerificarProblema(respuesta, estado);
+        Assert.Equal(titulo, respuesta.Json.GetProperty("title").GetString());
+        Assert.Equal(1, api.Casos.TotalLlamadas);
+        if (estado == 500)
+            Assert.DoesNotContain("secreto-simulado", respuesta.Cuerpo);
+        else
+            Assert.Equal(api.Casos.ErrorResultado, respuesta.Json.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -275,13 +315,18 @@ public sealed class VentasControllerTests
         Assert.DoesNotContain(nameof(IOException), respuesta.Cuerpo);
     }
 
-    [Fact]
-    public async Task Un_exito_sin_DTO_no_se_interpreta_como_una_convencion_de_venta_inexistente()
+    [Theory]
+    [InlineData("POST", "/api/ventas")]
+    [InlineData("GET", "/api/ventas")]
+    [InlineData("GET", "/api/ventas/12")]
+    public async Task Un_exito_sin_DTO_sigue_siendo_un_error_interno(string metodo, string ruta)
     {
         await using var api = new ApiDePrueba();
+        api.Casos.Creada = null!;
+        api.Casos.Pagina = null!;
         api.Casos.Detalle = null!;
 
-        VerificarProblema(await api.EnviarAsync("GET", "/api/ventas/12"), 500);
+        VerificarProblema(await api.EnviarAsync(metodo, ruta, CrearJson), 500);
     }
 
     [Theory]
@@ -424,9 +469,11 @@ public sealed class VentasControllerTests
         public string? UsuarioAnulacion;
         public string? Motivo;
         public bool Fallar;
+        public ErrorType? TipoError;
         public string ErrorResultado = "Error de prueba.";
         public Exception? Excepcion;
         public Func<CancellationToken, Task>? AntesDeResponder;
+        public VentaCreadaDto Creada = new(12, "V-PRUEBA-0012", "Pendiente");
         public PaginaResultado<VentaResumenDto> Pagina = new(
         [
             new(12, "V-PRUEBA-0012", new DateTime(2026, 12, 7), 4, "Cliente ñ", 19m, "Pendiente", "caja.autenticada"),
@@ -445,25 +492,29 @@ public sealed class VentasControllerTests
         {
             Creaciones++; Comando = comando; UsuarioCreacion = usuario;
             await Preparar(ct);
-            return Fallar ? Result<VentaCreadaDto>.Fail(ErrorResultado) : Result<VentaCreadaDto>.Ok(new(12, "V-PRUEBA-0012", "Pendiente"));
+            return Fallar ? Fallo<VentaCreadaDto>() : Result<VentaCreadaDto>.Ok(Creada);
         }
         public async Task<Result<PaginaResultado<VentaResumenDto>>> ListarAsync(ListarVentasQuery consulta, CancellationToken ct)
         {
             Listados++; Consulta = consulta;
             await Preparar(ct);
-            return Fallar ? Result<PaginaResultado<VentaResumenDto>>.Fail(ErrorResultado) : Result<PaginaResultado<VentaResumenDto>>.Ok(Pagina);
+            return Fallar ? Fallo<PaginaResultado<VentaResumenDto>>() : Result<PaginaResultado<VentaResumenDto>>.Ok(Pagina);
         }
         public async Task<Result<VentaDetalleDto>> ObtenerAsync(int ventaId, CancellationToken ct)
         {
             Consultas++; IdConsultado = ventaId;
             await Preparar(ct);
-            return Fallar ? Result<VentaDetalleDto>.Fail(ErrorResultado) : Result<VentaDetalleDto>.Ok(Detalle);
+            return Fallar ? Fallo<VentaDetalleDto>() : Result<VentaDetalleDto>.Ok(Detalle);
         }
         public async Task<Result> EjecutarAsync(int ventaId, string motivo, string usuario, CancellationToken ct)
         {
             Anulaciones++; IdAnulado = ventaId; Motivo = motivo; UsuarioAnulacion = usuario;
             await Preparar(ct);
-            return Fallar ? Result.Fail(ErrorResultado) : Result.Ok();
+            return Fallar ? TipoError is { } tipo ? Result.Fail(ErrorResultado, tipo) : Result.Fail(ErrorResultado) : Result.Ok();
         }
+
+        private Result<T> Fallo<T>() => TipoError is { } tipo
+            ? Result<T>.Fail(ErrorResultado, tipo)
+            : Result<T>.Fail(ErrorResultado);
     }
 }
