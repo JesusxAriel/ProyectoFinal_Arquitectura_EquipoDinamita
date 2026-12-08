@@ -94,7 +94,7 @@
                                 <td class="text-nowrap">@FormatoBolivia.FechaHora(v.Fecha)</td>
                                 <td>@v.RazonSocialCliente</td>
                                 <td>@ListaVentasModel.EstadoVisible(v.Estado)</td>
-                                <td class="text-end fw-semibold">Bs. @v.Total.ToString("N2")</td>
+                                <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(v.Total)</td>
                                 <td class="text-end">
                                     <a class="btn btn-sm btn-outline-primary" href="@($"/Reportes/Comprobante?ventaId={v.Id}")">
                                         Ver comprobante

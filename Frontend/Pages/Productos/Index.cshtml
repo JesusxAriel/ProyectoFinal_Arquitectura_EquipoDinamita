@@ -1,5 +1,6 @@
 @page
 @model PuntoMarket.Frontend.Pages.Productos.IndexModel
+@using PuntoMarket.Frontend.Compartido
 @{ ViewData["Title"]="Productos"; }
 <div class="catalogo productos">
 <div class="breadcrumb-line">
@@ -107,8 +108,8 @@
         <tr>
 <td>@p.Codigo</td>
 <td>@p.Nombre</td>
-<td>@p.Costo.ToString("N2")</td>
-<td>@p.PrecioVenta.ToString("N2")</td>
+<td>@FormatoBolivia.Numero(p.Costo)</td>
+<td>@FormatoBolivia.Numero(p.PrecioVenta)</td>
 <td>@(p.EstaActivo?"Activo":"Inactivo")</td>
 <td>
 <div class="row-actions">
@@ -287,9 +288,9 @@
 <dt>Nombre</dt>
 <dd>@d.Nombre</dd>
 <dt>Costo</dt>
-<dd>@d.Costo.ToString("N2")</dd>
+<dd>@FormatoBolivia.Numero(d.Costo)</dd>
 <dt>Precio de venta</dt>
-<dd>@d.PrecioVenta.ToString("N2")</dd>
+<dd>@FormatoBolivia.Numero(d.PrecioVenta)</dd>
 <dt>Categoría</dt>
 <dd>@(Model.Catalogos?.Categorias.FirstOrDefault(c=>c.Id==d.CategoriaId)?.Nombre ?? d.CategoriaId.ToString())</dd>
 <dt>Empaque</dt>

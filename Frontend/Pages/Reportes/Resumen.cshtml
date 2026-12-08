@@ -1,5 +1,6 @@
 @page "/Reportes/Resumen"
 @model PuntoMarket.Frontend.Pages.Reportes.ResumenModel
+@using PuntoMarket.Frontend.Compartido
 @{
     ViewData["Title"] = "Resumen de ventas";
 }
@@ -91,7 +92,7 @@
                                         <tr>
                                             <td>@item.Descripcion</td>
                                             <td class="text-end">@item.Unidades.ToString("N0")</td>
-                                            <td class="text-end fw-semibold">Bs. @item.Monto.ToString("N2")</td>
+                                            <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(item.Monto)</td>
                                         </tr>
                                     }
                                 }
@@ -132,7 +133,7 @@
                                     {
                                         <tr>
                                             <td>@dia.Fecha.ToString("dd/MM/yyyy")</td>
-                                            <td class="text-end fw-semibold">Bs. @dia.Total.ToString("N2")</td>
+                                            <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(dia.Total)</td>
                                         </tr>
                                     }
                                 }
