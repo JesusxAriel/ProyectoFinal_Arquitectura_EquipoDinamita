@@ -337,6 +337,9 @@ public sealed class HistorialPageTests
             return _falso.ObtenerAsync(id, ct);
         }
 
+        public Task<ResultadoOperacion<DescuentoEstimadoVm>> DescuentoEstimadoAsync(decimal subtotal, CancellationToken ct) =>
+            _falso.DescuentoEstimadoAsync(subtotal, ct);
+
         public Task<ResultadoOperacion<VentaAnuladaVm>> AnularAsync(int id, string motivo, CancellationToken ct)
         {
             Llamadas++;

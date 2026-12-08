@@ -5,15 +5,15 @@ import {
   validarVentaAntesDeEnviar,
   formatearMoneda,
   debeMantenerVentaBloqueada,
-  estimarTotales,
+  resumirLineas,
   describirItems,
   validarCantidad,
-  etiquetaDescuento,
   calcularCambio
 } from "./ventas-reglas.mjs";
 import { crearBusquedaDinamica } from "./proveedores-busqueda.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
+import { crearEstimadorDeDescuento, textosDeDescuento } from "./ventas-descuento.mjs";
 
 const MAX_INTENTOS_ESTADO = 20;
 const INTERVALO_ESTADO_MS = 1500;
@@ -80,7 +80,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const itemsEl = contenedor.querySelector("[data-resumen-items]");
   const subtotalEl = contenedor.querySelector("[data-resumen-subtotal]");
   const etiquetaDescuentoEl = contenedor.querySelector("[data-resumen-etiqueta-descuento]");
-  const descuentoEl = contenedor.querySelector("[data-resumen-descuento]");
+  const pistaEl = contenedor.querySelector("[data-resumen-pista]");
   const montoPagoInput = contenedor.querySelector("[data-monto-pago]");
   const cambioEl = contenedor.querySelector("[data-cambio]");
   const totalEl = contenedor.querySelector("[data-resumen-total]");
@@ -179,19 +179,28 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   function actualizarResumen() {
-    const totales = estimarTotales(lineas, clienteSeleccionado);
-    itemsEl.textContent = describirItems(totales);
-    subtotalEl.textContent = formatearMoneda(totales.subtotal);
-    etiquetaDescuentoEl.textContent = etiquetaDescuento(clienteSeleccionado);
-    descuentoEl.textContent = formatearMoneda(totales.descuento);
-    totalEl.textContent = formatearMoneda(totales.total);
-    actualizarCambio();
+    const resumen = resumirLineas(lineas);
+    itemsEl.textContent = describirItems(resumen);
+    subtotalEl.textContent = formatearMoneda(resumen.subtotal);
+    estimador.actualizar(resumen.subtotal);
     actualizarBotonRegistrar();
   }
 
+  function mostrarDescuento(estado) {
+    const textos = textosDeDescuento(estado, formatearMoneda);
+    etiquetaDescuentoEl.textContent = textos.etiqueta;
+    pistaEl.textContent = textos.pista;
+    totalEl.textContent = textos.total;
+    if (modalConfirmarEl) {
+      modalConfirmarEl.querySelector("[data-confirmar-etiqueta-descuento]").textContent = textos.etiqueta;
+      modalConfirmarEl.querySelector("[data-confirmar-total]").textContent = textos.total;
+    }
+    actualizarCambio();
+  }
+
   function actualizarCambio() {
-    const { total } = estimarTotales(lineas, clienteSeleccionado);
-    const cambio = calcularCambio(montoPagoInput.value, total);
+    const total = estimador.estado.descuento?.total;
+    const cambio = total === undefined ? { mensaje: "", falta: false } : calcularCambio(montoPagoInput.value, total);
     cambioEl.textContent = cambio.mensaje;
     cambioEl.classList.toggle("text-danger", cambio.falta);
     cambioEl.classList.toggle("fw-semibold", !cambio.falta);
@@ -622,15 +631,13 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       return;
     }
 
-    const totales = estimarTotales(lineas, clienteSeleccionado);
+    const resumen = resumirLineas(lineas);
     const escribir = (selector, texto) => {
       modalConfirmarEl.querySelector(selector).textContent = texto;
     };
     escribir("[data-confirmar-cliente]", `${clienteSeleccionado.razonSocial} (NIT/CI: ${clienteSeleccionado.nitCi})`);
-    escribir("[data-confirmar-items]", describirItems(totales));
-    escribir("[data-confirmar-etiqueta-descuento]", etiquetaDescuento(clienteSeleccionado));
-    escribir("[data-confirmar-descuento]", formatearMoneda(totales.descuento));
-    escribir("[data-confirmar-total]", formatearMoneda(totales.total));
+    escribir("[data-confirmar-items]", describirItems(resumen));
+    mostrarDescuento(estimador.estado);
     btnConfirmarVenta.disabled = false;
     bootstrap.Modal.getOrCreateInstance(modalConfirmarEl).show();
   }
@@ -850,6 +857,14 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     pintarClientes, "No se pudo conectar con el servidor para buscar clientes.");
   const buscadorProductos = crearSugerencias(buscarProductoInput, resultadosProducto, "BuscarProductos",
     pintarProductos, "No se pudo conectar con el servidor para buscar productos.");
+  const estimador = crearEstimadorDeDescuento({
+    async consultar(subtotal, signal) {
+      const resp = await fetch(`?handler=Descuento&subtotal=${subtotal.toFixed(2)}`, { signal });
+      const data = await leerJsonRespuesta(resp);
+      return resp.ok && data.ok ? data.descuento : null;
+    },
+    mostrar: mostrarDescuento
+  });
   montoPagoInput.addEventListener("input", actualizarCambio);
   btnLimpiarCliente?.addEventListener("click", limpiarCliente);
   btnRegistrar?.addEventListener("click", solicitarConfirmacion);

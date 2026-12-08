@@ -225,7 +225,7 @@
                     </div>
                     <dl class="row mb-0">
                         <dt class="col-sm-8">Subtotal</dt><dd class="col-sm-4 text-end">@HistorialModel.FormatearMoneda(detalle.Subtotal)</dd>
-                        <dt class="col-sm-8">@TextoDescuento.Para(detalle.Descuento)</dt><dd class="col-sm-4 text-end">@HistorialModel.FormatearMoneda(detalle.Descuento)</dd>
+                        <dt class="col-sm-12">@(detalle.EtiquetaDescuento ?? "Descuento: " + HistorialModel.FormatearMoneda(detalle.Descuento))</dt>
                         <dt class="col-sm-8 fs-5">Total</dt><dd class="col-sm-4 text-end fw-bold fs-5">@HistorialModel.FormatearMoneda(detalle.Total)</dd>
                         @if (!string.IsNullOrWhiteSpace(detalle.MotivoAnulacion))
                         {

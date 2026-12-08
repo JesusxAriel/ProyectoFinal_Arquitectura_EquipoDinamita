@@ -60,13 +60,6 @@ export function validarCantidad(texto, stock, descripcion, entradaIlegible = fal
   return { cantidad: numero, mensaje: "" };
 }
 
-export function etiquetaDescuento(cliente) {
-  if (!cliente) return "Descuento: seleccione un cliente";
-  return cliente.esGenerico
-    ? "Sin descuento (cliente genérico)"
-    : `Descuento: cliente registrado (${PORCENTAJE_DESCUENTO} %)`;
-}
-
 export function calcularCambio(pago, total) {
   const texto = String(pago ?? "").trim();
   if (texto === "") return { mensaje: "", falta: false };
@@ -80,20 +73,12 @@ export function calcularCambio(pago, total) {
     : { mensaje: `Cambio a devolver: ${formatearMoneda(diferencia)}`, falta: false };
 }
 
-export const PORCENTAJE_DESCUENTO = 5;
-
-export function estimarTotales(lineas, cliente) {
-  const subtotal = calcularSubtotalVenta(lineas);
-  const centavos = Math.round(subtotal * 100);
-  const aplicaDescuento = Boolean(cliente) && !cliente.esGenerico;
-  const descuentoCentavos = aplicaDescuento ? Math.round((centavos * PORCENTAJE_DESCUENTO) / 100) : 0;
-  const unidades = (lineas ?? []).reduce((total, linea) => total + (Number(linea.cantidad) || 0), 0);
+// El descuento y el total los calcula Ventas; aquí solo se suman las líneas.
+export function resumirLineas(lineas) {
   return {
     productos: (lineas ?? []).length,
-    unidades,
-    subtotal,
-    descuento: descuentoCentavos / 100,
-    total: (centavos - descuentoCentavos) / 100
+    unidades: (lineas ?? []).reduce((total, linea) => total + (Number(linea.cantidad) || 0), 0),
+    subtotal: calcularSubtotalVenta(lineas)
   };
 }
 

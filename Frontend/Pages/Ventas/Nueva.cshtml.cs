@@ -216,6 +216,16 @@ public class NuevaModel(
         { StatusCode = 202 };
     }
 
+    // La regla del descuento vive en Ventas: la pantalla solo la consulta.
+    public async Task<IActionResult> OnGetDescuentoAsync(decimal subtotal, CancellationToken ct)
+    {
+        var r = await ventasApi.DescuentoEstimadoAsync(subtotal, ct);
+        if (!r.Ok || r.Data is null)
+            return new JsonResult(new { ok = false, mensaje = r.Mensaje ?? "No se pudo calcular el descuento." }) { StatusCode = r.Status is >= 400 and < 600 ? r.Status : 502 };
+
+        return new JsonResult(new { ok = true, descuento = r.Data });
+    }
+
     public async Task<IActionResult> OnGetEstadoVentaAsync(int id, CancellationToken ct)
     {
         if (id <= 0)

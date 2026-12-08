@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { debeMantenerVentaBloqueada, describirItems, estimarTotales, mensajeStockInsuficiente, superaStock, validarVentaAntesDeEnviar, validarCantidad, etiquetaDescuento, calcularCambio } from '../../Frontend/wwwroot/js/ventas-reglas.mjs';
+import { debeMantenerVentaBloqueada, describirItems, resumirLineas, mensajeStockInsuficiente, superaStock, validarVentaAntesDeEnviar, validarCantidad, calcularCambio } from '../../Frontend/wwwroot/js/ventas-reglas.mjs';
 
 test('mantiene bloqueada la venta aceptada salvo que termine Cancelada', () => {
   assert.equal(debeMantenerVentaBloqueada('Pendiente'), true);
@@ -16,14 +16,9 @@ const lineas = [
   { cantidad: 1, precioUnitario: 0.1 }
 ];
 
-test('estima descuento del 5 % para un cliente registrado, redondeando como Ventas', () => {
-  assert.deepEqual(estimarTotales(lineas, { esGenerico: false }),
-    { productos: 2, unidades: 3, subtotal: 20.1, descuento: 1.01, total: 19.09 });
-});
-
-test('no aplica descuento al cliente genérico ni cuando no hay cliente', () => {
-  assert.equal(estimarTotales(lineas, { esGenerico: true }).descuento, 0);
-  assert.equal(estimarTotales(lineas, null).total, 20.1);
+test('resume las líneas sin calcular ningún descuento', () => {
+  assert.deepEqual(resumirLineas(lineas), { productos: 2, unidades: 3, subtotal: 20.1 });
+  assert.deepEqual(resumirLineas([]), { productos: 0, unidades: 0, subtotal: 0 });
 });
 
 test('describe la cantidad de ítems en singular y plural', () => {
@@ -58,12 +53,6 @@ test('cada cantidad no válida tiene su propio mensaje', () => {
 
 test('conserva la cantidad escrita aunque supere el stock', () => {
   assert.equal(validarCantidad('500', 107, 'Leche').cantidad, 500);
-});
-
-test('explica el descuento según el tipo de cliente', () => {
-  assert.equal(etiquetaDescuento({ esGenerico: false }), 'Descuento: cliente registrado (5 %)');
-  assert.equal(etiquetaDescuento({ esGenerico: true }), 'Sin descuento (cliente genérico)');
-  assert.equal(etiquetaDescuento(null), 'Descuento: seleccione un cliente');
 });
 
 test('calcula el cambio a devolver sin errores de redondeo', () => {

@@ -161,6 +161,10 @@ public sealed class VentasApiClientFalso : IVentasApiClient
         return Task.FromResult(new ResultadoOperacion<VentaDetalleVm>(true, 200, registro.Detalle, null));
     }
 
+    // La regla del descuento vive solo en Ventas.
+    public Task<ResultadoOperacion<DescuentoEstimadoVm>> DescuentoEstimadoAsync(decimal subtotal, CancellationToken ct) =>
+        Task.FromResult(new ResultadoOperacion<DescuentoEstimadoVm>(false, 503, null, "No se pudo calcular el descuento."));
+
     public Task<ResultadoOperacion<VentaAnuladaVm>> AnularAsync(int id, string motivo, CancellationToken ct)
     {
         if (!_ventas.TryGetValue(id, out var registro))
