@@ -25,7 +25,8 @@ public sealed record VentaResumenVm(
     [property: JsonPropertyName("razonSocialCliente")] string RazonSocialCliente,
     [property: JsonPropertyName("total")] decimal Total,
     [property: JsonPropertyName("estado")] string Estado,
-    [property: JsonPropertyName("usuario")] string Usuario);
+    [property: JsonPropertyName("usuario")] string Usuario,
+    [property: JsonPropertyName("nitCiCliente")] string? NitCiCliente = null);
 
 public sealed record LineaVentaDetalleVm(
     [property: JsonPropertyName("productoId")] int ProductoId,

@@ -295,6 +295,7 @@ services:
       RabbitMQ__Exchange: saga.exchange
       Ventas__BaseUrl: http://ventas-ms:8080
       Productos__BaseUrl: http://productos-ms:8080
+      Clientes__BaseUrl: http://clientes-ms:8080
       Authentication__Jwt__Authority: http://keycloak:8080/realms/puntomarket
       Authentication__Jwt__Audience: reportes-api
       Authentication__Jwt__RequireHttpsMetadata: "false"

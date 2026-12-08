@@ -17,9 +17,10 @@ public sealed class ListaVentasController(IListaVentasService servicio) : Contro
     [ProducesResponseType(typeof(PaginaResultado<VentaListadoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> Listar([FromQuery] int pagina = 1, [FromQuery] int tamanoPagina = 10, CancellationToken ct = default)
+    public async Task<IActionResult> Listar([FromQuery] int pagina = 1, [FromQuery] int tamanoPagina = 10,
+        [FromQuery] string ordenarPor = "fecha", [FromQuery] bool descendente = true, CancellationToken ct = default)
     {
-        var resultado = await servicio.ListarAsync(pagina, tamanoPagina, ct);
+        var resultado = await servicio.ListarAsync(new ConsultaListaVentas(pagina, tamanoPagina, ordenarPor, descendente), ct);
         if (resultado.IsOk) return Ok(resultado.Value);
 
         if (resultado.Tipo == TipoError.NoDisponible)

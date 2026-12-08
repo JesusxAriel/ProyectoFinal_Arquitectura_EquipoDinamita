@@ -33,4 +33,5 @@ public sealed record ListaVentasReporteVm(
     [property: JsonPropertyName("pagina")] int Pagina,
     [property: JsonPropertyName("tamanoPagina")] int TamanoPagina,
     [property: JsonPropertyName("total")] long Total,
-    [property: JsonPropertyName("totalPaginas")] int TotalPaginas);
+    [property: JsonPropertyName("totalPaginas")] int TotalPaginas,
+    [property: JsonPropertyName("aviso")] string? Aviso = null);

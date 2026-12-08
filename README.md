@@ -49,6 +49,16 @@ La anulación es la compensación: no deshace transacciones anteriores, sino que
 
 El detalle de los mensajes está en [docs/contratos/eventos.md](docs/contratos/eventos.md).
 
+## Reportes
+
+| Reporte | Servicios que lo alimentan |
+|---|---|
+| Comprobante de venta | Ventas (eventos) |
+| Lista de ventas, ordenable por fecha, total o cliente | Ventas y Clientes (HTTP) |
+| Gráfico por producto | Ventas (eventos) |
+| Gráfico por día | Ventas (eventos) |
+| Gráfico por categoría | Ventas (eventos) y Productos (HTTP) |
+
 ## Patrones aplicados
 
 | Patrón | Dónde |

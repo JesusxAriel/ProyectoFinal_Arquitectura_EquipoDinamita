@@ -8,7 +8,7 @@ Genera el comprobante de venta, la lista de ventas y el resumen con gráficos.
 |---|---|---|
 | `GET /api/reportes/comprobantes/{ventaId}` | Administrador, Cajero | Comprobante en HTML |
 | `POST /api/reportes/comprobantes/{ventaId}` | Administrador, Cajero | Regenera y registra quién y cuándo |
-| `GET /api/reportes/lista-ventas` | Administrador, Cajero | Lista ordenada de ventas |
+| `GET /api/reportes/lista-ventas` | Administrador, Cajero | Lista de ventas; `ordenarPor` = `fecha`, `total` o `cliente`, y `descendente` |
 | `GET /api/reportes/resumen` | Administrador, Cajero | Datos sumariados para los gráficos |
 | `GET /api/reportes/salud` | Anónimo | Estado del servicio |
 
@@ -19,7 +19,7 @@ Contrato completo: [docs/contratos/api-reportes.md](../docs/contratos/api-report
 | Reporte | Fuente |
 |---|---|
 | Comprobante | Base propia, alimentada por `venta.confirmada` y `venta.anulada` |
-| Lista de ventas | Servicio de Ventas por HTTP |
+| Lista de ventas | Ventas y Clientes (razón social y NIT actuales), por HTTP |
 | Resumen: por producto y por día | Ventas (eventos guardados en la base propia) |
 | Resumen: por categoría | Ventas (eventos) y Productos (categoría de cada producto, por HTTP) |
 
@@ -29,11 +29,11 @@ Contrato completo: [docs/contratos/api-reportes.md](../docs/contratos/api-report
 
 ## Resiliencia e idempotencia
 
-Las llamadas HTTP a otros servicios usan reintentos, tiempo límite y Circuit Breaker. Si Productos no responde, el resumen muestra los demás gráficos y un aviso. La tabla `ProcessedMessages` descarta eventos repetidos.
+Las llamadas HTTP a otros servicios usan reintentos, tiempo límite y Circuit Breaker. Si Productos no responde, el resumen muestra los demás gráficos y un aviso; si Clientes no responde, la lista usa los nombres guardados en cada venta y avisa. La tabla `ProcessedMessages` descarta eventos repetidos.
 
 ## Configuración
 
-`ConnectionStrings__MySqlConnection`, `RabbitMQ__*`, `Ventas__BaseUrl`, `Productos__BaseUrl` y `Authentication__Jwt__*`.
+`ConnectionStrings__MySqlConnection`, `RabbitMQ__*`, `Ventas__BaseUrl`, `Productos__BaseUrl`, `Clientes__BaseUrl` y `Authentication__Jwt__*`.
 
 ## Pruebas
 

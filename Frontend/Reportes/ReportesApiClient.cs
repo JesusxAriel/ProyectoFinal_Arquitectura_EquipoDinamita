@@ -43,11 +43,12 @@ public sealed class ReportesApiClient(HttpClient http) : IReportesApiClient
         }
     }
 
-    public Task<ResultadoOperacion<ListaVentasReporteVm>> ListarVentasAsync(int pagina, int tamanoPagina, CancellationToken ct) =>
+    public Task<ResultadoOperacion<ListaVentasReporteVm>> ListarVentasAsync(
+        int pagina, int tamanoPagina, string ordenarPor, bool descendente, CancellationToken ct) =>
         RespuestaGateway.Enviar<ListaVentasReporteVm>(
             http,
             HttpMethod.Get,
-            $"api/reportes/lista-ventas?pagina={pagina}&tamanoPagina={tamanoPagina}",
+            $"api/reportes/lista-ventas?pagina={pagina}&tamanoPagina={tamanoPagina}&ordenarPor={Uri.EscapeDataString(ordenarPor)}&descendente={(descendente ? "true" : "false")}",
             null,
             ct);
 

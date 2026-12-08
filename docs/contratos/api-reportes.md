@@ -15,7 +15,7 @@ Todo pasa por el Gateway (`http://localhost:5000`) con el token de Keycloak. Los
 ## Reglas
 
 - Reportes guarda su propia copia de lo que necesita (tablas `Comprobante` y `ComprobanteLinea`), alimentada por los eventos `venta.confirmada` y `venta.anulada` (ver `eventos.md`).
-- El reporte 2 llama por HTTP a Ventas (`GET /api/ventas`), reenviando el token `Authorization`, con resiliencia (reintentos, tiempo máximo y *circuit breaker*). Si Ventas no responde, devuelve un mensaje claro: «El servicio de ventas no está disponible. Intente de nuevo en unos segundos.»
+- El reporte 2 llama por HTTP a Ventas (`GET /api/ventas`), reenviando el token `Authorization`, con resiliencia (reintentos, tiempo máximo y *circuit breaker*). Si Ventas no responde, devuelve un mensaje claro: «El servicio de ventas no está disponible. Intente de nuevo en unos segundos.» Además consulta a Clientes la razón social y el NIT actuales; admite `ordenarPor` (`fecha`, `total`, `cliente`) y `descendente`. Si Clientes no responde, usa los nombres guardados en la venta y lo indica en `aviso`.
 - `resumen` considera solo comprobantes en estado `CONFIRMADA`.
 - `porCategoria` combina lo vendido (eventos de Ventas) con la categoría de cada producto, que se pide por HTTP a Productos con la misma resiliencia. Si Productos no responde, la lista va vacía y `avisoCategorias` explica el motivo.
 - Roles: `Cajero` y `Administrador` pueden consultar los reportes.

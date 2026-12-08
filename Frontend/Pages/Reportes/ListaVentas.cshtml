@@ -10,7 +10,7 @@
         <div>
             <span class="eyebrow">PUNTOMARKET · REPORTES</span>
             <h1>Lista de ventas</h1>
-            <p class="text-secondary mb-0">Ventas registradas ordenadas de la más reciente a la más antigua.</p>
+            <p class="text-secondary mb-0">Datos del servicio de Ventas y del servicio de Clientes. Use los encabezados para ordenar.</p>
         </div>
         <a class="btn btn-outline-secondary" href="/Reportes/Resumen">Ver resumen</a>
     </div>
@@ -19,6 +19,10 @@
     {
         <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
     }
+    @if (Model.Reporte?.Aviso is { } aviso)
+    {
+        <div class="alert alert-warning" role="alert">@aviso</div>
+    }
 
     <section class="directory-card" aria-label="Lista paginada de ventas">
         <div class="directory-top">
@@ -26,7 +30,7 @@
                 <span class="directory-icon"><i class="bi bi-table" aria-hidden="true"></i></span>
                 <div>
                     <h2>Ventas registradas</h2>
-                    <p>Comprobante, fecha, cliente, estado y total.</p>
+                    <p>Comprobante, fecha, cliente, NIT/CI, estado y total.</p>
                 </div>
             </div>
             <span class="directory-count">
@@ -37,6 +41,8 @@
         </div>
 
         <form method="get" class="search-toolbar">
+            <input type="hidden" name="OrdenarPor" value="@Model.OrdenarPor" />
+            <input type="hidden" name="Descendente" value="@(Model.Descendente ? "true" : "false")" />
             <div class="toolbar-options">
                 <div class="client-filter">
                     <label for="TamanoPagina">Mostrar</label>
@@ -55,10 +61,29 @@
                 <thead>
                     <tr>
                         <th scope="col">N.º de comprobante</th>
-                        <th scope="col">Fecha</th>
-                        <th scope="col">Cliente</th>
+                        <th scope="col" aria-sort="@Model.EstadoDeOrden("fecha")">
+                            <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
+                               asp-route-TamanoPagina="@Model.TamanoPagina" asp-route-OrdenarPor="fecha"
+                               asp-route-Descendente="@Model.SentidoAlOrdenarPor("fecha")">
+                                Fecha <i class="bi @Model.IconoDeOrden("fecha")" aria-hidden="true"></i>
+                            </a>
+                        </th>
+                        <th scope="col" aria-sort="@Model.EstadoDeOrden("cliente")">
+                            <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
+                               asp-route-TamanoPagina="@Model.TamanoPagina" asp-route-OrdenarPor="cliente"
+                               asp-route-Descendente="@Model.SentidoAlOrdenarPor("cliente")">
+                                Cliente <i class="bi @Model.IconoDeOrden("cliente")" aria-hidden="true"></i>
+                            </a>
+                        </th>
+                        <th scope="col">NIT/CI</th>
                         <th scope="col">Estado</th>
-                        <th scope="col" class="text-end">Total</th>
+                        <th scope="col" class="text-end" aria-sort="@Model.EstadoDeOrden("total")">
+                            <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
+                               asp-route-TamanoPagina="@Model.TamanoPagina" asp-route-OrdenarPor="total"
+                               asp-route-Descendente="@Model.SentidoAlOrdenarPor("total")">
+                                Total <i class="bi @Model.IconoDeOrden("total")" aria-hidden="true"></i>
+                            </a>
+                        </th>
                         <th scope="col" class="text-end">Acciones</th>
                     </tr>
                 </thead>
@@ -66,7 +91,7 @@
                     @if (Model.Reporte is null)
                     {
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="empty-state">
                                     <h3>No se pudo cargar el reporte</h3>
                                     <p class="mb-0">Revise el aviso anterior o inténtelo de nuevo más tarde.</p>
@@ -77,7 +102,7 @@
                     else if (Model.Reporte.Items.Count == 0)
                     {
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="empty-state">
                                     <h3>No hay ventas registradas</h3>
                                     <p class="mb-0">Aún no se registran ventas para mostrar en este reporte.</p>
@@ -93,6 +118,7 @@
                                 <td class="fw-semibold">@v.NroComprobante</td>
                                 <td class="text-nowrap">@FormatoBolivia.FechaHora(v.Fecha)</td>
                                 <td>@v.RazonSocialCliente</td>
+                                <td>@(v.NitCiCliente ?? "—")</td>
                                 <td>@ListaVentasModel.EstadoVisible(v.Estado)</td>
                                 <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(v.Total)</td>
                                 <td class="text-end">
@@ -118,6 +144,7 @@
                             <a class="page-link" asp-page="/Reportes/ListaVentas"
                                asp-route-Pagina="@Math.Max(1, Model.Pagina - 1)"
                                asp-route-TamanoPagina="@Model.TamanoPagina"
+                               asp-route-OrdenarPor="@Model.OrdenarPor" asp-route-Descendente="@Model.Descendente"
                                aria-label="Página anterior" aria-disabled="@(Model.Pagina <= 1)"
                                tabindex="@(Model.Pagina <= 1 ? "-1" : "0")">
                                 <i class="bi bi-chevron-left" aria-hidden="true"></i>
@@ -129,13 +156,15 @@
                                 <a class="page-link" aria-current="@(n == Model.Pagina ? "page" : null)"
                                    asp-page="/Reportes/ListaVentas"
                                    asp-route-Pagina="@n"
-                                   asp-route-TamanoPagina="@Model.TamanoPagina">@n</a>
+                                   asp-route-TamanoPagina="@Model.TamanoPagina"
+                                   asp-route-OrdenarPor="@Model.OrdenarPor" asp-route-Descendente="@Model.Descendente">@n</a>
                             </li>
                         }
                         <li class="page-item @(Model.Pagina >= totalPags ? "disabled" : "")">
                             <a class="page-link" asp-page="/Reportes/ListaVentas"
                                asp-route-Pagina="@Math.Min(totalPags, Model.Pagina + 1)"
                                asp-route-TamanoPagina="@Model.TamanoPagina"
+                               asp-route-OrdenarPor="@Model.OrdenarPor" asp-route-Descendente="@Model.Descendente"
                                aria-label="Página siguiente" aria-disabled="@(Model.Pagina >= totalPags)"
                                tabindex="@(Model.Pagina >= totalPags ? "-1" : "0")">
                                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
