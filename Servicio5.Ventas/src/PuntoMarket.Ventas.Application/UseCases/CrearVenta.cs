@@ -48,7 +48,7 @@ public sealed class CrearVenta(
 
         await publicador.PublicarAsync(
             RoutingKeysDeVentas.VentaCreada,
-            new VentaCreadaEvento(NuevoMensajeId(), ventaId, usuario, LineasDelEvento(venta)),
+            new VentaCreadaEvento(IdentificadorDeMensaje.Nuevo(), ventaId, usuario, LineasDelEvento(venta)),
             ct);
 
         return Result<VentaCreadaDto>.Ok(
@@ -63,6 +63,4 @@ public sealed class CrearVenta(
 
     private static IReadOnlyList<LineaEvento> LineasDelEvento(Venta venta) =>
         venta.Lineas.Select(linea => new LineaEvento(linea.ProductoId, linea.Cantidad)).ToArray();
-
-    private static string NuevoMensajeId() => Guid.NewGuid().ToString();
 }
