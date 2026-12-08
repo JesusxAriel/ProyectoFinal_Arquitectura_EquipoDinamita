@@ -7,9 +7,11 @@ import {
   debeMantenerVentaBloqueada,
   estimarTotales,
   describirItems,
-  superaStock,
-  mensajeStockInsuficiente
+  validarCantidad,
+  etiquetaDescuento,
+  calcularCambio
 } from "./ventas-reglas.mjs";
+import { crearBusquedaDinamica } from "./proveedores-busqueda.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
 
@@ -63,7 +65,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const errorBox = contenedor.querySelector("[data-venta-error]");
   const estadoBox = contenedor.querySelector("[data-venta-estado]");
   const buscarClienteInput = contenedor.querySelector("[data-buscar-cliente]");
-  const btnBuscarCliente = contenedor.querySelector("[data-btn-buscar-cliente]");
+  const errorCliente = contenedor.querySelector("[data-error-cliente]");
   const resultadosCliente = contenedor.querySelector("[data-resultados-cliente]");
   const clienteSelBox = contenedor.querySelector("[data-cliente-seleccionado]");
   const clienteNombreEl = contenedor.querySelector("[data-cliente-nombre]");
@@ -72,13 +74,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const btnAbrirClienteRapido = contenedor.querySelector("[data-abrir-cliente-rapido]");
 
   const buscarProductoInput = contenedor.querySelector("[data-buscar-producto]");
-  const btnBuscarProducto = contenedor.querySelector("[data-btn-buscar-producto]");
   const resultadosProducto = contenedor.querySelector("[data-resultados-producto]");
   const tbody = contenedor.querySelector("[data-lineas-tbody]");
 
   const itemsEl = contenedor.querySelector("[data-resumen-items]");
   const subtotalEl = contenedor.querySelector("[data-resumen-subtotal]");
+  const etiquetaDescuentoEl = contenedor.querySelector("[data-resumen-etiqueta-descuento]");
   const descuentoEl = contenedor.querySelector("[data-resumen-descuento]");
+  const montoPagoInput = contenedor.querySelector("[data-monto-pago]");
+  const cambioEl = contenedor.querySelector("[data-cambio]");
   const totalEl = contenedor.querySelector("[data-resumen-total]");
   const btnRegistrar = contenedor.querySelector("[data-btn-registrar]");
   const accionComprobante = contenedor.querySelector("[data-accion-comprobante]");
@@ -125,12 +129,10 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     edicionBloqueada = bloqueada;
     const controles = [
       buscarClienteInput,
-      btnBuscarCliente,
       btnLimpiarCliente,
       btnAbrirClienteRapido,
       buscarProductoInput,
-      btnBuscarProducto,
-      btnRegistrar,
+      montoPagoInput,
       ...camposClienteRapido,
       botonGuardarCliente,
       ...tbody.querySelectorAll("[data-cantidad-id], [data-quitar-id]")
@@ -139,6 +141,17 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     controles.filter(Boolean).forEach(control => {
       control.disabled = bloqueada;
     });
+    actualizarBotonRegistrar();
+  }
+
+  function actualizarBotonRegistrar() {
+    btnRegistrar.disabled = edicionBloqueada || lineas.some(linea => linea.error);
+  }
+
+  function mostrarErrorCliente(mensaje) {
+    errorCliente.textContent = mensaje;
+    errorCliente.classList.toggle("d-block", Boolean(mensaje));
+    buscarClienteInput.classList.toggle("is-invalid", Boolean(mensaje));
   }
 
   function seleccionarCliente(cliente) {
@@ -150,6 +163,9 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     resultadosCliente.classList.add("d-none");
     resultadosCliente.innerHTML = "";
     mostrarError("");
+    mostrarErrorCliente("");
+    buscadorClientes.cancelar();
+    buscarClienteInput.value = "";
     actualizarResumen();
   }
 
@@ -166,8 +182,26 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     const totales = estimarTotales(lineas, clienteSeleccionado);
     itemsEl.textContent = describirItems(totales);
     subtotalEl.textContent = formatearMoneda(totales.subtotal);
-    descuentoEl.textContent = clienteSeleccionado ? formatearMoneda(totales.descuento) : "Seleccione un cliente";
+    etiquetaDescuentoEl.textContent = etiquetaDescuento(clienteSeleccionado);
+    descuentoEl.textContent = formatearMoneda(totales.descuento);
     totalEl.textContent = formatearMoneda(totales.total);
+    actualizarCambio();
+    actualizarBotonRegistrar();
+  }
+
+  function actualizarCambio() {
+    const { total } = estimarTotales(lineas, clienteSeleccionado);
+    const cambio = calcularCambio(montoPagoInput.value, total);
+    cambioEl.textContent = cambio.mensaje;
+    cambioEl.classList.toggle("text-danger", cambio.falta);
+    cambioEl.classList.toggle("fw-semibold", !cambio.falta);
+  }
+
+  function aplicarCantidad(linea, texto, ilegible = false) {
+    const resultado = validarCantidad(texto, linea.stock, linea.descripcion, ilegible);
+    linea.texto = texto;
+    linea.cantidad = resultado.cantidad;
+    linea.error = resultado.mensaje;
   }
 
   function iniciarNuevaVentaLimpia() {
@@ -176,6 +210,10 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     ventaActual = null;
     clienteSeleccionado = null;
     lineas = [];
+    buscadorClientes.cancelar();
+    buscadorProductos.cancelar();
+    mostrarErrorCliente("");
+    montoPagoInput.value = "";
     buscarClienteInput.value = "";
     buscarProductoInput.value = "";
     clienteSelBox.classList.add("d-none");
@@ -213,7 +251,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       const tr = document.createElement("tr");
       tr.dataset.filaVacia = "true";
       const td = document.createElement("td");
-      td.colSpan = 5;
+      td.colSpan = 6;
       const empty = document.createElement("div");
       empty.className = "empty-state py-4";
       const titulo = document.createElement("h3");
@@ -230,7 +268,6 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     }
 
     for (const linea of lineas) {
-      const subtotalLinea = calcularSubtotalLinea(linea.cantidad, linea.precioUnitario);
       const tr = document.createElement("tr");
       const productoTd = document.createElement("td");
       const nombre = document.createElement("div");
@@ -244,25 +281,49 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         productoTd.appendChild(codigo);
       }
 
+      const precioTd = document.createElement("td");
+      precioTd.className = "text-end text-nowrap";
+      precioTd.textContent = formatearMoneda(linea.precioUnitario);
+      const disponibleTd = document.createElement("td");
+      disponibleTd.className = "text-end";
+      disponibleTd.textContent = Number.isSafeInteger(linea.stock) ? String(linea.stock) : "—";
+
       const cantidadTd = document.createElement("td");
       const cantidad = document.createElement("input");
       cantidad.type = "number";
       cantidad.min = "1";
       cantidad.step = "1";
+      cantidad.inputMode = "numeric";
       if (Number.isSafeInteger(linea.stock)) cantidad.max = String(linea.stock);
       cantidad.className = "form-control form-control-sm";
-      cantidad.value = String(linea.cantidad);
+      cantidad.value = linea.texto;
       cantidad.disabled = edicionBloqueada;
       cantidad.dataset.cantidadId = String(linea.productoId);
       cantidad.setAttribute("aria-label", `Cantidad de ${linea.descripcion}`);
-      cantidadTd.appendChild(cantidad);
+      const aviso = document.createElement("div");
+      aviso.className = "invalid-feedback d-block";
+      aviso.id = `error-cantidad-${linea.productoId}`;
+      cantidad.setAttribute("aria-describedby", aviso.id);
+      cantidadTd.append(cantidad, aviso);
 
-      const precioTd = document.createElement("td");
-      precioTd.className = "text-end";
-      precioTd.textContent = formatearMoneda(linea.precioUnitario);
       const subtotalTd = document.createElement("td");
-      subtotalTd.className = "text-end fw-semibold";
-      subtotalTd.textContent = formatearMoneda(subtotalLinea);
+      subtotalTd.className = "text-end fw-semibold text-nowrap";
+
+      const pintar = () => {
+        aviso.textContent = linea.error;
+        cantidad.classList.toggle("is-invalid", Boolean(linea.error));
+        cantidad.setAttribute("aria-invalid", String(Boolean(linea.error)));
+        subtotalTd.textContent = linea.error
+          ? "—"
+          : formatearMoneda(calcularSubtotalLinea(linea.cantidad, linea.precioUnitario));
+      };
+      pintar();
+      cantidad.addEventListener("input", () => {
+        if (edicionBloqueada) return;
+        aplicarCantidad(linea, cantidad.value, cantidad.validity.badInput);
+        pintar();
+        actualizarResumen();
+      });
 
       const quitarTd = document.createElement("td");
       quitarTd.className = "text-end";
@@ -279,30 +340,9 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       quitar.appendChild(icono);
       quitarTd.appendChild(quitar);
 
-      tr.append(productoTd, cantidadTd, precioTd, subtotalTd, quitarTd);
+      tr.append(productoTd, precioTd, disponibleTd, cantidadTd, subtotalTd, quitarTd);
       tbody.appendChild(tr);
     }
-
-    tbody.querySelectorAll("[data-cantidad-id]").forEach(input => {
-      input.addEventListener("change", () => {
-        if (edicionBloqueada) return;
-        const id = Number(input.dataset.cantidadId);
-        const cant = Number(input.value.trim());
-        const target = lineas.find(x => x.productoId === id);
-        if (!target) return;
-        if (!Number.isSafeInteger(cant) || cant <= 0 || cant > 2147483647) {
-          mostrarError(`La cantidad de "${target.descripcion}" debe ser un número entero mayor que cero.`);
-          input.value = String(target.cantidad);
-          input.setAttribute("aria-invalid", "true");
-          return;
-        }
-        const excede = superaStock(cant, target.stock);
-        input.removeAttribute("aria-invalid");
-        mostrarError(excede ? mensajeStockInsuficiente(target.descripcion, target.stock) : "");
-        target.cantidad = excede ? target.stock : cant;
-        renderizarGrilla();
-      });
-    });
 
     tbody.querySelectorAll("[data-quitar-id]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -331,27 +371,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
 
     const existente = lineas.find(x => x.productoId === id);
     const stock = Number.isSafeInteger(prod.stock) ? prod.stock : undefined;
-    if (superaStock((existente?.cantidad ?? 0) + 1, stock)) {
-      mostrarError(mensajeStockInsuficiente(descripcion, stock));
-      return;
-    }
     if (existente) {
-      if (existente.cantidad >= 2147483647) {
-        mostrarError("La cantidad de este producto superó el máximo permitido.");
-        return;
-      }
-      existente.cantidad += 1;
       existente.stock = stock;
+      aplicarCantidad(existente, String((existente.cantidad || 0) + 1));
     } else {
-      lineas.push({
-        productoId: id,
-        codigo: prod.codigo ?? "",
-        descripcion,
-        cantidad: 1,
-        precioUnitario: precio,
-        stock
-      });
+      const linea = { productoId: id, codigo: prod.codigo ?? "", descripcion, precioUnitario: precio, stock };
+      aplicarCantidad(linea, "1");
+      lineas.push(linea);
     }
+    buscadorProductos.cancelar();
     resultadosProducto.classList.add("d-none");
     resultadosProducto.innerHTML = "";
     buscarProductoInput.value = "";
@@ -359,22 +387,8 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     renderizarGrilla();
   }
 
-  async function buscarClientes() {
-    if (edicionBloqueada) return;
-    mostrarError("");
-    const textoBusqueda = buscarClienteInput.value;
-    const errorBusqueda = validarBusqueda(textoBusqueda);
-    if (errorBusqueda) {
-      resultadosCliente.replaceChildren();
-      resultadosCliente.classList.add("d-none");
-      mostrarError(errorBusqueda);
-      return;
-    }
-    const q = recortarTexto(textoBusqueda);
-    buscarClienteInput.value = q;
-    try {
-      const resp = await fetch(`?handler=BuscarClientes&q=${encodeURIComponent(q)}`);
-      const data = await leerJsonRespuesta(resp);
+  function pintarClientes({ resp, data }) {
+      if (edicionBloqueada) return;
       if (!resp.ok || !data.ok) {
         mostrarError(mensajeDeRespuesta(data, "No se pudieron buscar los clientes."));
         return;
@@ -413,29 +427,10 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         resultadosCliente.appendChild(boton);
       }
       resultadosCliente.classList.remove("d-none");
-    } catch (error) {
-      mostrarError(error instanceof Error && error.name === "Error"
-        ? error.message
-        : "No se pudo conectar con el servidor para buscar clientes.");
-    }
   }
 
-  async function buscarProductos() {
-    if (edicionBloqueada) return;
-    mostrarError("");
-    const textoBusqueda = buscarProductoInput.value;
-    const errorBusqueda = validarBusqueda(textoBusqueda);
-    if (errorBusqueda) {
-      resultadosProducto.replaceChildren();
-      resultadosProducto.classList.add("d-none");
-      mostrarError(errorBusqueda);
-      return;
-    }
-    const q = recortarTexto(textoBusqueda);
-    buscarProductoInput.value = q;
-    try {
-      const resp = await fetch(`?handler=BuscarProductos&q=${encodeURIComponent(q)}`);
-      const data = await leerJsonRespuesta(resp);
+  function pintarProductos({ resp, data }) {
+      if (edicionBloqueada) return;
       if (!resp.ok || !data.ok) {
         mostrarError(mensajeDeRespuesta(data, "No se pudieron buscar los productos."));
         return;
@@ -484,11 +479,42 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         resultadosProducto.appendChild(boton);
       }
       resultadosProducto.classList.remove("d-none");
-    } catch (error) {
-      mostrarError(error instanceof Error && error.name === "Error"
-        ? error.message
-        : "No se pudo conectar con el servidor para buscar productos.");
-    }
+  }
+
+  function crearSugerencias(input, resultados, handler, pintar, mensajeSinConexion) {
+    const buscador = crearBusquedaDinamica({
+      async consultar(texto, _pagina, signal) {
+        const resp = await fetch(`?handler=${handler}&q=${encodeURIComponent(recortarTexto(texto))}`, { signal });
+        return { resp, data: await leerJsonRespuesta(resp) };
+      },
+      mostrar: respuesta => {
+        mostrarError("");
+        pintar(respuesta);
+      },
+      error: () => mostrarError(mensajeSinConexion),
+      ocupado: valor => input.setAttribute("aria-busy", String(valor))
+    });
+    const buscar = inmediato => {
+      const texto = input.value;
+      const demasiadoCorta = recortarTexto(texto).length < 2;
+      const error = demasiadoCorta ? "" : validarBusqueda(texto);
+      if (demasiadoCorta || error) {
+        buscador.cancelar();
+        resultados.replaceChildren();
+        resultados.classList.add("d-none");
+        mostrarError(error);
+        return;
+      }
+      if (inmediato) buscador.buscar(texto); else buscador.programar(texto);
+    };
+    input.addEventListener("input", () => buscar(false));
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        buscar(true);
+      }
+    });
+    return buscador;
   }
 
   function detenerConsultaEstado() {
@@ -585,6 +611,11 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   function solicitarConfirmacion() {
     if (registrando || edicionBloqueada) return;
     mostrarError("");
+    if (!clienteSeleccionado) {
+      mostrarErrorCliente("Seleccione un cliente antes de registrar la venta.");
+      buscarClienteInput.focus();
+      return;
+    }
     const errorValidacion = validarVentaAntesDeEnviar({ cliente: clienteSeleccionado, lineas });
     if (errorValidacion) {
       mostrarError(errorValidacion);
@@ -597,6 +628,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     };
     escribir("[data-confirmar-cliente]", `${clienteSeleccionado.razonSocial} (NIT/CI: ${clienteSeleccionado.nitCi})`);
     escribir("[data-confirmar-items]", describirItems(totales));
+    escribir("[data-confirmar-etiqueta-descuento]", etiquetaDescuento(clienteSeleccionado));
     escribir("[data-confirmar-descuento]", formatearMoneda(totales.descuento));
     escribir("[data-confirmar-total]", formatearMoneda(totales.total));
     btnConfirmarVenta.disabled = false;
@@ -814,22 +846,11 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     });
   }
 
-  btnBuscarCliente?.addEventListener("click", buscarClientes);
-  buscarClienteInput?.addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      buscarClientes();
-    }
-  });
-
-  btnBuscarProducto?.addEventListener("click", buscarProductos);
-  buscarProductoInput?.addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      buscarProductos();
-    }
-  });
-
+  const buscadorClientes = crearSugerencias(buscarClienteInput, resultadosCliente, "BuscarClientes",
+    pintarClientes, "No se pudo conectar con el servidor para buscar clientes.");
+  const buscadorProductos = crearSugerencias(buscarProductoInput, resultadosProducto, "BuscarProductos",
+    pintarProductos, "No se pudo conectar con el servidor para buscar productos.");
+  montoPagoInput.addEventListener("input", actualizarCambio);
   btnLimpiarCliente?.addEventListener("click", limpiarCliente);
   btnRegistrar?.addEventListener("click", solicitarConfirmacion);
   btnConfirmarVenta?.addEventListener("click", confirmarVenta);

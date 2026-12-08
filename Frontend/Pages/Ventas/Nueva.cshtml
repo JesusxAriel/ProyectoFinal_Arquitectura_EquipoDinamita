@@ -11,7 +11,7 @@
         <div>
             <span class="eyebrow">PUNTOMARKET · VENTAS</span>
             <h1>Nueva venta</h1>
-            <p class="text-secondary">Seleccione el cliente, agregue productos a la grilla y registre la venta.</p>
+            <p class="text-secondary">Agregue los productos, seleccione el cliente y registre la venta.</p>
         </div>
         <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver lista de ventas</a>
     </div>
@@ -19,74 +19,25 @@
     <div class="alert alert-danger d-none" data-venta-error role="alert"></div>
     <div class="alert alert-info d-none" data-venta-estado role="status" aria-live="polite"></div>
 
-    <div class="row g-4">
+    <div class="row g-4 align-items-start">
         <div class="col-lg-8">
-            <section class="directory-card mb-4" aria-label="Selección de cliente">
-                <div class="directory-top">
-                    <div class="directory-title">
-                        <span class="directory-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span>
-                        <div>
-                            <h2>Cliente</h2>
-                            <p>Busque por NIT/CI o razón social, o registre uno nuevo.</p>
-                        </div>
-                    </div>
-                    <button type="button" class="btn btn-primary btn-sm" data-abrir-cliente-rapido data-bs-toggle="modal" data-bs-target="#clienteRapidoModal">
-                        <i class="bi bi-person-plus" aria-hidden="true"></i> Nuevo cliente
-                    </button>
-                </div>
-
-                <div class="p-3">
-                    <div class="row g-2 align-items-center">
-                        <div class="col-md-8">
-                            <label class="visually-hidden" for="buscarClienteInput">Buscar cliente</label>
-                            <input id="buscarClienteInput" type="search" class="form-control" maxlength="150"
-                                   placeholder="Buscar cliente por NIT/CI o razón social..." autocomplete="off" data-buscar-cliente />
-                        </div>
-                        <div class="col-md-4 d-grid">
-                            <button type="button" class="btn btn-light border" data-btn-buscar-cliente>
-                                <i class="bi bi-search" aria-hidden="true"></i> Buscar cliente
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="list-group mt-2 d-none" data-resultados-cliente role="listbox" aria-label="Resultados de clientes" aria-live="polite"></div>
-
-                    <div class="cliente-seleccionado mt-3 p-3 rounded border bg-light d-none" data-cliente-seleccionado>
-                        <div class="d-flex justify-content-between align-items-center gap-2">
-                            <div>
-                                <div class="small text-secondary">Cliente seleccionado</div>
-                                <strong data-cliente-nombre></strong>
-                                <span class="text-secondary ms-2" data-cliente-nit></span>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-limpiar-cliente>Cambiar</button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="directory-card" aria-label="Detalle de productos">
+            <section class="directory-card" aria-label="Productos de la venta">
                 <div class="directory-top">
                     <div class="directory-title">
                         <span class="directory-icon"><i class="bi bi-cart-plus" aria-hidden="true"></i></span>
                         <div>
-                            <h2>Productos de la venta</h2>
-                            <p>Agregue productos y ajuste las cantidades antes de registrar.</p>
+                            <h2>Productos</h2>
+                            <p>Escriba al menos 2 letras del nombre o del código para ver sugerencias.</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="p-3">
-                    <div class="row g-2 align-items-center mb-3">
-                        <div class="col-md-8">
-                            <label class="visually-hidden" for="buscarProductoInput">Buscar producto</label>
-                            <input id="buscarProductoInput" type="search" class="form-control" maxlength="150"
-                                   placeholder="Buscar producto por nombre o código..." autocomplete="off" data-buscar-producto />
-                        </div>
-                        <div class="col-md-4 d-grid">
-                            <button type="button" class="btn btn-light border" data-btn-buscar-producto>
-                                <i class="bi bi-search" aria-hidden="true"></i> Buscar producto
-                            </button>
-                        </div>
+                    <label class="visually-hidden" for="buscarProductoInput">Buscar producto</label>
+                    <div class="input-group mb-2">
+                        <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input id="buscarProductoInput" type="search" class="form-control" maxlength="150"
+                               placeholder="Ej. leche o LAC-001" autocomplete="off" data-buscar-producto />
                     </div>
 
                     <div class="list-group mb-3 d-none" data-resultados-producto role="listbox" aria-label="Resultados de productos" aria-live="polite"></div>
@@ -96,15 +47,16 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Producto</th>
+                                    <th scope="col" class="text-end">Precio</th>
+                                    <th scope="col" class="text-end">Disponible</th>
                                     <th scope="col" class="cantidad-columna">Cantidad</th>
-                                    <th scope="col" class="text-end">Precio unit.</th>
                                     <th scope="col" class="text-end">Subtotal</th>
                                     <th scope="col" class="text-end quitar-columna">Quitar</th>
                                 </tr>
                             </thead>
                             <tbody data-lineas-tbody>
                                 <tr data-fila-vacia>
-                                    <td colspan="5">
+                                    <td colspan="6">
                                         <div class="empty-state py-4">
                                             <h3>Sin productos agregados</h3>
                                             <p class="mb-0">Busque y seleccione productos para armar la venta.</p>
@@ -119,18 +71,33 @@
         </div>
 
         <div class="col-lg-4">
-            <aside class="directory-card resumen-venta-card" aria-label="Resumen de la venta">
-                <div class="directory-top">
-                    <div class="directory-title">
-                        <span class="directory-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
-                        <div>
-                            <h2>Resumen</h2>
-                            <p>Totales de la transacción.</p>
+            <aside class="directory-card resumen-venta-card" aria-label="Cliente y resumen de la venta">
+                <section class="p-3 border-bottom" aria-labelledby="clienteTitulo">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="h5 mb-0" id="clienteTitulo">Cliente</h2>
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-abrir-cliente-rapido data-bs-toggle="modal" data-bs-target="#clienteRapidoModal">
+                            <i class="bi bi-person-plus" aria-hidden="true"></i> Nuevo cliente
+                        </button>
+                    </div>
+                    <label class="visually-hidden" for="buscarClienteInput">Buscar cliente</label>
+                    <input id="buscarClienteInput" type="search" class="form-control" maxlength="150"
+                           placeholder="NIT/CI o razón social" autocomplete="off" data-buscar-cliente />
+                    <div class="invalid-feedback" data-error-cliente></div>
+                    <div class="list-group mt-2 d-none" data-resultados-cliente role="listbox" aria-label="Resultados de clientes" aria-live="polite"></div>
+
+                    <div class="cliente-seleccionado mt-2 p-2 rounded border d-none" data-cliente-seleccionado>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div class="text-break">
+                                <strong class="d-block" data-cliente-nombre></strong>
+                                <span class="small text-secondary" data-cliente-nit></span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-limpiar-cliente>Cambiar</button>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <div class="p-3">
+                <section class="p-3" aria-labelledby="resumenTitulo">
+                    <h2 class="h5" id="resumenTitulo">Resumen</h2>
                     <dl class="row mb-3">
                         <dt class="col-6 text-secondary">Ítems</dt>
                         <dd class="col-6 text-end" data-resumen-items>0 unidades en 0 productos</dd>
@@ -138,12 +105,20 @@
                         <dt class="col-6 text-secondary">Subtotal</dt>
                         <dd class="col-6 text-end fw-semibold" data-resumen-subtotal>Bs. 0,00</dd>
 
-                        <dt class="col-6 text-secondary">Descuento estimado</dt>
-                        <dd class="col-6 text-end text-secondary" data-resumen-descuento>Seleccione un cliente</dd>
+                        <dt class="col-7 text-secondary" data-resumen-etiqueta-descuento>Descuento: seleccione un cliente</dt>
+                        <dd class="col-5 text-end" data-resumen-descuento>Bs. 0,00</dd>
 
-                        <dt class="col-6 fs-5">Total</dt>
-                        <dd class="col-6 text-end fs-5 fw-bold" data-resumen-total>Bs. 0,00</dd>
+                        <dt class="col-5 fs-5">Total</dt>
+                        <dd class="col-7 text-end fs-4 fw-bold" data-resumen-total>Bs. 0,00</dd>
                     </dl>
+
+                    <label for="montoPago" class="form-label small text-secondary">Con cuánto paga (opcional)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">Bs.</span>
+                        <input id="montoPago" type="number" class="form-control" min="0" step="0.01" inputmode="decimal"
+                               placeholder="Ej. 100" data-monto-pago />
+                    </div>
+                    <p class="small mb-3 mt-1" role="status" aria-live="polite" data-cambio></p>
 
                     <div class="d-grid gap-2">
                         <button type="button" class="btn btn-primary btn-lg" data-btn-registrar>
@@ -166,7 +141,7 @@
                             Iniciar una nueva venta
                         </button>
                     </div>
-                </div>
+                </section>
             </aside>
         </div>
     </div>
@@ -187,8 +162,8 @@
                         <dt class="col-5 text-secondary">Cantidad de ítems</dt>
                         <dd class="col-7 text-end" data-confirmar-items></dd>
 
-                        <dt class="col-5 text-secondary">Descuento</dt>
-                        <dd class="col-7 text-end" data-confirmar-descuento></dd>
+                        <dt class="col-7 text-secondary" data-confirmar-etiqueta-descuento></dt>
+                        <dd class="col-5 text-end" data-confirmar-descuento></dd>
 
                         <dt class="col-5 fs-5">Total</dt>
                         <dd class="col-7 text-end fs-5 fw-bold" data-confirmar-total></dd>
