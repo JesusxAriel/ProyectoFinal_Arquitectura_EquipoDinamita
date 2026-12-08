@@ -38,9 +38,15 @@ export function prepararFormularioCliente(form) {
     if (input.name === "Form.RazonSocial") input.value = normalizarRazonSocial(input.value);
     else if (["Form.NitCi", "Form.Correo", "Form.Telefono"].includes(input.name)) input.value = input.value.trim();
   }
+  const tocados = new Set();
   inputs.forEach(i => {
-    i.addEventListener("input", () => validar(i));
-    if (i.name === "Form.RazonSocial") i.addEventListener("blur", () => { normalizar(i); validar(i); });
+    i.addEventListener("input", () => { if (tocados.has(i) || i.classList.contains?.("is-invalid")) validar(i); });
+    i.addEventListener("blur", e => {
+      if (e?.relatedTarget?.closest?.("[data-bs-dismiss]")) return;
+      tocados.add(i);
+      if (i.name === "Form.RazonSocial") normalizar(i);
+      validar(i);
+    });
   });
   form.addEventListener("submit", e => {
     if (enviando) { e.preventDefault(); return; }

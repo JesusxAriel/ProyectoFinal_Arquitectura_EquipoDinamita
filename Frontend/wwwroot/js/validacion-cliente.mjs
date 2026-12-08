@@ -105,8 +105,14 @@ export function iniciarValidacionCliente({ doc = document } = {}) {
     formulario.addEventListener('focusout', evento => {
       const campo = evento.target;
       if (!campo || campo.dataset?.val !== 'true' || saleHaciaCancelar(evento)) return;
+      campo.dataset.tocado = 'true';
       normalizarCampo(campo);
       validarCampo(formulario, campo);
+    });
+
+    formulario.addEventListener('input', evento => {
+      const campo = evento.target;
+      if (campo?.dataset?.val === 'true' && campo.dataset.tocado === 'true') validarCampo(formulario, campo);
     });
 
     formulario.addEventListener('change', evento => {

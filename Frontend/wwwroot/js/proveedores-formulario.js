@@ -30,7 +30,15 @@ document.addEventListener("DOMContentLoaded", () => {
   if (formulario) {
     formulario.noValidate = true;
     const campos = [...formulario.querySelectorAll("input:not([type=hidden]):not([type=checkbox])")];
-    campos.forEach(input => input.addEventListener("input", () => validarProveedor(input)));
+    const tocados = new Set();
+    campos.forEach(input => {
+      input.addEventListener("input", () => { if (tocados.has(input) || input.classList.contains("is-invalid")) validarProveedor(input); });
+      input.addEventListener("blur", event => {
+        if (event.relatedTarget?.closest?.("[data-bs-dismiss]")) return;
+        tocados.add(input);
+        validarProveedor(input);
+      });
+    });
     formulario.addEventListener("submit", event => {
       const validos = campos.map(validarProveedor);
       if (validos.some(v => !v) || !formulario.checkValidity()) {

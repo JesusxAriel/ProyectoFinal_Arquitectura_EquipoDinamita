@@ -412,12 +412,12 @@ public sealed class UsersPaginaTests : IAsyncLifetime
 
         var html = await cliente.GetStringAsync("/Users");
 
-        Assert.Matches("<div class=\"alert alert-success[^\"]*alert-dismissible[^\"]*fade show[^\"]*\" role=\"status\" data-aviso-ms=\"6000\">", html);
+        Assert.Matches("<div class=\"alert alert-success[^\"]*alert-dismissible[^\"]*fade show[^\"]*\" role=\"status\" data-aviso-ms=\"5000\">", html);
         Assert.Matches("data-bs-dismiss=\"alert\" aria-label=\"Cerrar aviso\"", html);
     }
 
     [Fact]
-    public async Task Los_avisos_de_advertencia_y_de_error_duran_10_segundos_y_conservan_su_rol()
+    public async Task Los_avisos_de_advertencia_y_de_error_duran_5_segundos_y_conservan_su_rol()
     {
         correoEnviadoRespuesta = false;
         using var cliente = await IniciarSesion("admin");
@@ -428,8 +428,8 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         var advertencia = await cliente.GetStringAsync("/Users");
         var error = await (await Publicar(cliente, "/Users?handler=ReenviarAcceso", new() { ["id"] = "1" })).Content.ReadAsStringAsync();
 
-        Assert.Matches("<div class=\"alert alert-warning[^\"]*alert-dismissible[^\"]*fade show[^\"]*\" role=\"status\" data-aviso-ms=\"10000\">", advertencia);
-        Assert.Matches("<div class=\"alert alert-danger[^\"]*alert-dismissible[^\"]*fade show[^\"]*\" role=\"alert\" data-aviso-ms=\"10000\">", error);
+        Assert.Matches("<div class=\"alert alert-warning[^\"]*alert-dismissible[^\"]*fade show[^\"]*\" role=\"status\" data-aviso-ms=\"5000\">", advertencia);
+        Assert.Matches("<div class=\"alert alert-danger[^\"]*alert-dismissible[^\"]*fade show[^\"]*\" role=\"alert\" data-aviso-ms=\"5000\">", error);
         Assert.Contains("data-bs-dismiss=\"alert\"", advertencia);
         Assert.Contains("data-bs-dismiss=\"alert\"", error);
     }
@@ -570,8 +570,7 @@ public sealed class UsersPaginaTests : IAsyncLifetime
         var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
 
         AfirmarModalAbierto(html, "Crear usuario", "Crear");
-        Assert.Matches(@"id=""usuarioModal""[\s\S]*<div class=""alert alert-danger"" role=""alert"">Ya existe un usuario con ese correo\.</div>", html);
-        Assert.DoesNotContain("data-aviso-ms=\"10000\"", html);
+        Assert.Matches(@"id=""usuarioModal""[\s\S]*<div class=""alert alert-danger[^""]*"" role=""alert"" data-aviso-ms=""5000"">\s*Ya existe un usuario con ese correo\.\s*<button", html);
         Assert.Matches(ValorDelCampo("Nombres", "Luis"), html);
         Assert.Matches(ValorDelCampo("ApellidoPaterno", "Mamani"), html);
         Assert.Matches(OpcionElegida("1", "Administrador"), html);
