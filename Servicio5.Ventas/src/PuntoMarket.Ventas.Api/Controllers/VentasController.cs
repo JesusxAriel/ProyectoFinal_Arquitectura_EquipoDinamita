@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PuntoMarket.Ventas.Api.Contracts;
+using PuntoMarket.Ventas.Api.Http;
 using PuntoMarket.Ventas.Api.Security;
 using PuntoMarket.Ventas.Application.Dtos;
 using PuntoMarket.Ventas.Application.Ports.Comunes;
@@ -12,6 +13,9 @@ namespace PuntoMarket.Ventas.Api.Controllers;
 [Route("api/ventas")]
 [TypeFilter(typeof(VentasHttpFilter), Order = -3000)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public sealed class VentasController : ControllerBase
 {
@@ -45,7 +49,7 @@ public sealed class VentasController : ControllerBase
             return SolicitudInvalida("Indique un cliente y al menos una línea con producto, descripción, cantidad positiva y precio no negativo.");
 
         var resultado = await crearVenta.EjecutarAsync(comando, usuarioActual.Username, ct);
-        return resultado.IsOk && resultado.Value is not null ? Accepted(resultado.Value) : FalloSinClasificar();
+        return resultado.IsOk && resultado.Value is not null ? Accepted(resultado.Value) : this.ToProblem(resultado);
     }
 
     [HttpGet]
@@ -61,7 +65,7 @@ public sealed class VentasController : ControllerBase
 
         var resultado = await consultarVentas.ListarAsync(consulta with { Estado = estado }, ct);
         // El caso de uso y el repositorio deben ordenar globalmente por fecha descendente antes de paginar.
-        return resultado.IsOk && resultado.Value is not null ? Ok(resultado.Value) : FalloSinClasificar();
+        return resultado.IsOk && resultado.Value is not null ? Ok(resultado.Value) : this.ToProblem(resultado);
     }
 
     [HttpGet("{id:int}")]
@@ -73,7 +77,7 @@ public sealed class VentasController : ControllerBase
         if (id <= 0) return SolicitudInvalida("El identificador de la venta debe ser positivo.");
 
         var resultado = await consultarVentas.ObtenerAsync(id, ct);
-        return resultado.IsOk && resultado.Value is not null ? Ok(resultado.Value) : FalloSinClasificar();
+        return resultado.IsOk && resultado.Value is not null ? Ok(resultado.Value) : this.ToProblem(resultado);
     }
 
     [HttpPost("{id:int}/anular")]
@@ -86,14 +90,10 @@ public sealed class VentasController : ControllerBase
             return SolicitudInvalida("Indique un identificador de venta positivo y el motivo de anulación.");
 
         var resultado = await anularVenta.EjecutarAsync(id, solicitud.Motivo, usuarioActual.Username, ct);
-        return resultado.IsOk ? Accepted(new { ventaId = id, estado = "Anulada" }) : FalloSinClasificar();
+        return resultado.IsOk ? Accepted(new { ventaId = id, estado = "Anulada" }) : this.ToProblem(resultado);
     }
 
     private ObjectResult SolicitudInvalida(string detalle) =>
         Problem(statusCode: StatusCodes.Status400BadRequest, title: "Solicitud no válida.", detail: detalle);
 
-    private ObjectResult FalloSinClasificar() =>
-        // Result solo ofrece Error como texto: no permite distinguir 404, 409, 422 o 503 de forma fiable.
-        Problem(statusCode: StatusCodes.Status500InternalServerError, title: "No se pudo completar la operación.",
-            detail: "El caso de uso no pudo completar la solicitud de Ventas.");
 }
