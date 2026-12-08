@@ -152,15 +152,28 @@
 }
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/lib/chart.js/dist/chart.umd.js"></script>
     <script>
         (() => {
             const ctxProd = document.getElementById("graficoPorProducto");
             const ctxDia = document.getElementById("graficoPorDia");
-            if (typeof Chart === "undefined") return;
+            const avisarSinGrafico = canvas => {
+                const aviso = document.createElement("p");
+                aviso.className = "alert alert-warning m-3";
+                aviso.setAttribute("role", "alert");
+                aviso.textContent = "No se pudo mostrar el gráfico. Los datos están disponibles en las tablas de esta página.";
+                canvas.replaceWith(aviso);
+            };
+            const crearGrafico = (canvas, configuracion) => {
+                try {
+                    new Chart(canvas, configuracion);
+                } catch {
+                    avisarSinGrafico(canvas);
+                }
+            };
 
             if (ctxProd) {
-                new Chart(ctxProd, {
+                crearGrafico(ctxProd, {
                     type: "bar",
                     data: {
                         labels: @Html.Raw(Model.EtiquetasProductosJson),
@@ -180,7 +193,7 @@
             }
 
             if (ctxDia) {
-                new Chart(ctxDia, {
+                crearGrafico(ctxDia, {
                     type: "line",
                     data: {
                         labels: @Html.Raw(Model.FechasDiasJson),
