@@ -74,6 +74,8 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
             }
         }
         NormalizarFiltros();
+        // El código no se escribe: al crear lo genera el servidor y al editar se muestra el guardado.
+        ModelState.Remove("Form.Codigo"); Form.Codigo=null;
         foreach(var entry in ModelState.Where(e=>e.Value?.Errors.Count>0).ToArray()) {
             entry.Value!.Errors.Clear();
             ModelState.AddModelError(entry.Key,entry.Key.Equals("Form.StockInicial",StringComparison.OrdinalIgnoreCase)
@@ -81,7 +83,7 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         }
         if(EditarId is {} actual) {
             var anterior=await api.ObtenerAsync(actual,ct);
-            if(anterior.Ok && anterior.Data is {} producto) {PrecioOriginal=producto.PrecioVenta;StockActual=producto.Stock;}
+            if(anterior.Ok && anterior.Data is {} producto) {PrecioOriginal=producto.PrecioVenta;StockActual=producto.Stock;Form.Codigo=producto.Codigo;}
         }
         if(ModelState.IsValid) {
             var r=await api.GuardarAsync(EditarId,Form,ct);

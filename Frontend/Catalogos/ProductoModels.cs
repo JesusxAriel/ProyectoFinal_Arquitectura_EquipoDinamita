@@ -13,7 +13,7 @@ public sealed class ProductoFormVm
     private string? codigo;
     private string? nombre;
     private string? motivoCambioPrecio;
-    [Required(ErrorMessage="Ingrese un código."),StringLength(50,ErrorMessage="El código admite hasta 50 caracteres.")]
+    [StringLength(50,ErrorMessage="El código admite hasta 50 caracteres.")]
     public string? Codigo {get=>codigo;set=>codigo=value?.Trim();}
     [Required(ErrorMessage="Ingrese el nombre."),StringLength(150,ErrorMessage="El nombre admite hasta 150 caracteres.")]
     public string? Nombre {get=>nombre;set=>nombre=value is null ? null : Regex.Replace(value.Trim(), " {2,}", " ");}

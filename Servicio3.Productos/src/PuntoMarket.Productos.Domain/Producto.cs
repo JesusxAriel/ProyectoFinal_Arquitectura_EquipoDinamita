@@ -12,10 +12,11 @@ public sealed record DatosProducto(string? Codigo, string? Nombre, decimal Costo
 }
 public static class ProductoReglas
 {
-    public static Result Validar(DatosProducto datos, decimal? precioAnterior = null)
+    public static Result Validar(DatosProducto datos, decimal? precioAnterior = null, bool codigoOpcional = false)
     {
         var d = datos.Normalizar();
-        if (!Regex.IsMatch(d.Codigo ?? "", "^[A-Z0-9][A-Z0-9._-]{0,49}$"))
+        // Sin código lo genera el servidor al crear y se conserva el actual al editar.
+        if (!(codigoOpcional && string.IsNullOrEmpty(d.Codigo)) && !Regex.IsMatch(d.Codigo ?? "", "^[A-Z0-9][A-Z0-9._-]{0,49}$"))
             return Invalido("Codigo", "El código es obligatorio: hasta 50 letras ASCII, números, puntos, guiones o guiones bajos.");
         if (string.IsNullOrWhiteSpace(d.Nombre) || d.Nombre.Length > 150 || d.Nombre.Any(c => char.IsControl(c) || c is '<' or '>'))
             return Invalido("Nombre", "El nombre es obligatorio, admite hasta 150 caracteres sin caracteres de control ni HTML.");

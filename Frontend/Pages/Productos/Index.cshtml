@@ -191,8 +191,9 @@
                         <input type="hidden" asp-for="EditarId" />
                         <div class="producto-campos">
                             <div class="producto-campo">
-                                <label class="form-label mt-3" asp-for="Form.Codigo">Código *</label>
-                                <input asp-for="Form.Codigo" required class="form-control" maxlength="50" aria-describedby="producto-Codigo-error" />
+                                <label class="form-label mt-3" asp-for="Form.Codigo">Código</label>
+                                <input asp-for="Form.Codigo" readonly class="form-control bg-body-secondary" placeholder="Se genera automáticamente" aria-describedby="producto-Codigo-ayuda producto-Codigo-error" />
+                                <div id="producto-Codigo-ayuda" class="form-text">@(Model.EditarId.HasValue ? "El código no se puede cambiar." : "Se genera automáticamente al guardar.")</div>
                                 <span id="producto-Codigo-error" asp-validation-for="Form.Codigo" class="text-danger" aria-live="polite"></span>
                             </div>
                             <div class="producto-campo">
