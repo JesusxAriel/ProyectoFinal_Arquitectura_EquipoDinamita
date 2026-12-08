@@ -43,14 +43,13 @@
             <div class="toolbar-options">
                 <div class="client-filter">
                     <label for="Estado">Estado</label>
-                    <select id="Estado" name="Estado" class="form-select">
+                    <select id="Estado" name="Estado" class="form-select" data-filtro-automatico>
                         @foreach (var estado in HistorialModel.EstadosDisponibles)
                         {
                             <option value="@estado" selected="@(Model.Estado == estado)">@estado</option>
                         }
                     </select>
                 </div>
-                <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
                 <a class="btn btn-outline-secondary btn-sm" asp-page="/Ventas/Historial"
                    asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina">
                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar
@@ -95,6 +94,14 @@
                                             <i class="bi bi-eye" aria-hidden="true"></i>
                                         </button>
                                     </form>
+                                    @if (venta.Estado is "Confirmada" or "Anulada")
+                                    {
+                                        <a class="icon-button" target="_blank" rel="noopener noreferrer"
+                                           asp-page="/Reportes/Comprobante" asp-route-ventaId="@venta.Id"
+                                           title="Ver comprobante" aria-label="Ver comprobante de @venta.NroComprobante">
+                                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                        </a>
+                                    }
                                     @if (Model.EsAdministrador && venta.Estado == "Confirmada")
                                     {
                                         <form method="post" asp-page-handler="PrepararAnulacion"

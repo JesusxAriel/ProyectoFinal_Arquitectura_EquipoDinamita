@@ -14,10 +14,17 @@ export function protegerDobleEnvioAnulacion(formulario) {
   });
 }
 
+export function filtrarAlElegir(selector) {
+  selector.addEventListener("change", () => selector.form.requestSubmit());
+}
+
 export function iniciarProteccionDobleEnvio(documento) {
   documento.querySelectorAll("[data-anular-form]").forEach(protegerDobleEnvioAnulacion);
 }
 
 if (typeof document !== "undefined") {
-  document.addEventListener("DOMContentLoaded", () => iniciarProteccionDobleEnvio(document));
+  document.addEventListener("DOMContentLoaded", () => {
+    iniciarProteccionDobleEnvio(document);
+    document.querySelectorAll("[data-filtro-automatico]").forEach(filtrarAlElegir);
+  });
 }

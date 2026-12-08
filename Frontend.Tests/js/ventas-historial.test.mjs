@@ -38,3 +38,12 @@ test('inicia la protección en cada formulario de anulación', () => {
     assert.equal(formulario.eventos.has('submit'), true);
   }
 });
+
+test('el filtro de estado se envía al elegir una opción', async () => {
+  const { filtrarAlElegir } = await import('../../Frontend/wwwroot/js/ventas-historial.mjs');
+  let envios = 0;
+  let alCambiar;
+  filtrarAlElegir({ addEventListener: (_, accion) => { alCambiar = accion; }, form: { requestSubmit: () => envios++ } });
+  alCambiar();
+  assert.equal(envios, 1);
+});
