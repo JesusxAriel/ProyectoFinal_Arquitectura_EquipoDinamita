@@ -1,0 +1,228 @@
+@page "/Ventas/Historial"
+@model PuntoMarket.Frontend.Pages.Ventas.HistorialModel
+@{
+    ViewData["Title"] = "Historial de ventas";
+}
+
+<div class="catalogo ventas-historial">
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="eyebrow">PUNTOMARKET · VENTAS</span>
+            <h1>Historial de ventas</h1>
+            <p class="text-secondary">Consulte las ventas registradas, filtre por estado y revise el detalle.</p>
+        </div>
+        <a class="btn btn-primary" asp-page="/Ventas/Nueva">Nueva venta</a>
+    </div>
+
+    @if (Model.Mensaje is not null)
+    {
+        <div class="alert alert-success" role="status">@Model.Mensaje</div>
+    }
+    @if (Model.MensajeError is not null)
+    {
+        <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+    }
+
+    <section class="directory-card" aria-label="Historial de ventas">
+        <div class="directory-top">
+            <div class="directory-title">
+                <span class="directory-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                <div>
+                    <h2>Ventas registradas</h2>
+                    <p>Consulte comprobantes, estados y detalles de las ventas.</p>
+                </div>
+            </div>
+            @if (Model.Resultado is { } conteo)
+            {
+                <span class="directory-count">@(conteo.Total == 1 ? "1 venta" : $"{conteo.Total} ventas")</span>
+            }
+        </div>
+
+        <form method="get" class="search-toolbar">
+            <div class="toolbar-options">
+                <div class="client-filter">
+                    <label for="Estado">Estado</label>
+                    <select id="Estado" name="Estado" class="form-select">
+                        @foreach (var estado in HistorialModel.EstadosDisponibles)
+                        {
+                            <option value="@estado" selected="@(Model.Estado == estado)">@estado</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table provider-table table-hover align-middle mb-0">
+                <caption class="visually-hidden">Historial paginado de ventas</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Comprobante</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col" class="text-end">Total</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Usuario</th>
+                        <th scope="col" class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Resultado is { } resultado && resultado.Items.Count > 0)
+                    {
+                        @foreach (var venta in resultado.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@venta.NroComprobante</td>
+                                <td class="text-nowrap">@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@venta.RazonSocialCliente</td>
+                                <td class="text-end fw-semibold">@HistorialModel.FormatearMoneda(venta.Total)</td>
+                                <td>@venta.Estado</td>
+                                <td>@venta.Usuario</td>
+                                <td class="text-end">
+                                    <form method="post" asp-page-handler="Detalle"
+                                          asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina"
+                                          class="catalogo-action">
+                                        <input type="hidden" name="id" value="@venta.Id" />
+                                        <button type="submit" class="icon-button"
+                                                title="Ver detalles de @venta.NroComprobante"
+                                                aria-label="Ver detalles de @venta.NroComprobante">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else if (Model.Resultado is not null)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <h3>No hay ventas para mostrar.</h3>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <h3>No se pudo cargar el historial de ventas.</h3>
+                                    <p class="mb-0">Inténtelo de nuevo.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Resultado is { } pagina && pagina.TotalPaginas > 0)
+        {
+            var totalPaginas = Math.Max(1, pagina.TotalPaginas);
+            <div class="table-footer">
+                <span>@(pagina.Total == 1 ? "1 venta" : $"{pagina.Total} ventas") · Página @Model.Pagina de @totalPaginas</span>
+                <nav aria-label="Paginación del historial de ventas">
+                    <ul class="pagination mb-0">
+                        <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-page="/Ventas/Historial"
+                               asp-route-Estado="@Model.Estado" asp-route-Pagina="@Math.Max(1, Model.Pagina - 1)"
+                               aria-label="Página anterior" aria-disabled="@(Model.Pagina <= 1)"
+                               tabindex="@(Model.Pagina <= 1 ? "-1" : "0")">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                        @foreach (var numero in Model.PaginasVisibles)
+                        {
+                            <li class="page-item @(numero == Model.Pagina ? "active" : "")">
+                                <a class="page-link" asp-page="/Ventas/Historial"
+                                   asp-route-Estado="@Model.Estado" asp-route-Pagina="@numero"
+                                   aria-current="@(numero == Model.Pagina ? "page" : null)">@numero</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.Pagina >= totalPaginas ? "disabled" : "")">
+                            <a class="page-link" asp-page="/Ventas/Historial"
+                               asp-route-Estado="@Model.Estado" asp-route-Pagina="@Math.Min(totalPaginas, Model.Pagina + 1)"
+                               aria-label="Página siguiente" aria-disabled="@(Model.Pagina >= totalPaginas)"
+                               tabindex="@(Model.Pagina >= totalPaginas ? "-1" : "0")">
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </section>
+</div>
+
+@if (Model.Detalle is { } detalle)
+{
+    <div class="modal fade" id="ventaDetalleModal" tabindex="-1" aria-labelledby="ventaDetalleTitulo"
+         aria-hidden="true" data-auto-open="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <span class="eyebrow">PUNTOMARKET · VENTAS</span>
+                        <h2 class="modal-title" id="ventaDetalleTitulo">Detalle de la venta @detalle.NroComprobante</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar detalles"></button>
+                </div>
+                <div class="modal-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Cliente</dt><dd class="col-sm-8">@detalle.RazonSocialCliente</dd>
+                        <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@detalle.Fecha.ToString("dd/MM/yyyy HH:mm")</dd>
+                        <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">@detalle.Estado</dd>
+                        <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">@detalle.Usuario</dd>
+                    </dl>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <caption class="visually-hidden">Productos de la venta</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Producto</th>
+                                    <th scope="col" class="text-end">Cantidad</th>
+                                    <th scope="col" class="text-end">Precio unitario</th>
+                                    <th scope="col" class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var linea in detalle.Lineas)
+                                {
+                                    <tr>
+                                        <td>@linea.Descripcion</td>
+                                        <td class="text-end">@linea.Cantidad</td>
+                                        <td class="text-end">@HistorialModel.FormatearMoneda(linea.PrecioUnitario)</td>
+                                        <td class="text-end">@HistorialModel.FormatearMoneda(linea.Subtotal)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-8">Subtotal</dt><dd class="col-sm-4 text-end">@HistorialModel.FormatearMoneda(detalle.Subtotal)</dd>
+                        <dt class="col-sm-8">Descuento</dt><dd class="col-sm-4 text-end">@HistorialModel.FormatearMoneda(detalle.Descuento)</dd>
+                        <dt class="col-sm-8 fs-5">Total</dt><dd class="col-sm-4 text-end fw-bold fs-5">@HistorialModel.FormatearMoneda(detalle.Total)</dd>
+                        @if (!string.IsNullOrWhiteSpace(detalle.MotivoAnulacion))
+                        {
+                            <dt class="col-sm-4">Motivo de anulación</dt><dd class="col-sm-8">@detalle.MotivoAnulacion</dd>
+                        }
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script type="module" src="~/js/catalogos-modales.mjs" asp-append-version="true"></script>
+}
