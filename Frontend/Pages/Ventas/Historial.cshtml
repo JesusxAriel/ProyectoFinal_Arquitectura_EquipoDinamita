@@ -95,6 +95,16 @@
                                             <i class="bi bi-eye" aria-hidden="true"></i>
                                         </button>
                                     </form>
+                                    @if (Model.EsAdministrador && venta.Estado == "Confirmada")
+                                    {
+                                        <form method="post" asp-page-handler="PrepararAnulacion"
+                                              asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina"
+                                              class="catalogo-action">
+                                            <input type="hidden" name="id" value="@venta.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Anular la venta @venta.NroComprobante">Anular</button>
+                                        </form>
+                                    }
                                 </td>
                             </tr>
                         }
@@ -177,6 +187,7 @@
                 <div class="modal-body">
                     <dl class="row">
                         <dt class="col-sm-4">Cliente</dt><dd class="col-sm-8">@detalle.RazonSocialCliente</dd>
+                        <dt class="col-sm-4">NIT/CI</dt><dd class="col-sm-8">@(detalle.NitCiCliente ?? "—")</dd>
                         <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@FormatoBolivia.FechaHora(detalle.Fecha)</dd>
                         <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">@detalle.Estado</dd>
                         <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">@detalle.Usuario</dd>
@@ -213,35 +224,57 @@
                         {
                             <dt class="col-sm-4">@(detalle.Estado == "Cancelada" ? "Motivo de cancelación" : "Motivo de anulación")</dt><dd class="col-sm-8">@detalle.MotivoAnulacion</dd>
                         }
-                    </dl>
-                    @if (Model.EsAdministrador && detalle.Estado == "Confirmada")
-                    {
-                        <hr />
-                        @if (Model.MensajeMotivoError is not null)
+                        @if (detalle.Estado == "Anulada")
                         {
-                            <div class="alert alert-danger" role="alert">@Model.MensajeMotivoError</div>
+                            <dt class="col-sm-4">Anulada por</dt><dd class="col-sm-8">@(detalle.UsuarioAnulacion ?? "—")</dd>
+                            <dt class="col-sm-4">Fecha de anulación</dt>
+                            <dd class="col-sm-8">@(detalle.FechaAnulacion is { } anuladaEn ? FormatoBolivia.FechaHora(anuladaEn) : "—")</dd>
                         }
-                        <form method="post" asp-page-handler="Anular"
-                              asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina"
-                              data-anular-form>
-                            <input type="hidden" name="id" value="@detalle.Id" />
-                            <p>¿Desea anular la venta @detalle.NroComprobante? Esta acción devolverá el stock.</p>
-                            <div class="mb-3">
-                                <label asp-for="Motivo" class="form-label">Motivo de anulación *</label>
-                                <textarea asp-for="Motivo" class="form-control" rows="3" maxlength="255"
-                                          required aria-describedby="motivo-anulacion-ayuda"></textarea>
-                                <small id="motivo-anulacion-ayuda" class="text-secondary">El motivo admite hasta 255 caracteres.</small>
-                            </div>
-                            <div class="d-flex justify-content-end">
-                                <button type="submit" class="btn btn-danger" data-anular-submit>Confirmar anulación</button>
-                            </div>
-                        </form>
-                    }
+                    </dl>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
+        </div>
+    </div>
+}
+
+@if (Model.Anulacion is { } anulacion)
+{
+    <div class="modal fade" id="anularVentaModal" tabindex="-1" aria-labelledby="anularVentaTitulo"
+         aria-hidden="true" data-auto-open="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" asp-page-handler="Anular" class="modal-content"
+                  asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina" data-anular-form>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="anularVentaTitulo">Anular la venta @anulacion.NroComprobante</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    @if (Model.MensajeMotivoError is not null)
+                    {
+                        <div class="alert alert-danger" role="alert">@Model.MensajeMotivoError</div>
+                    }
+                    @if (Model.MensajeError is not null)
+                    {
+                        <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+                    }
+                    <input type="hidden" name="id" value="@anulacion.Id" />
+                    <p>
+                        ¿Desea anular la venta de @anulacion.RazonSocialCliente por
+                        @HistorialModel.FormatearMoneda(anulacion.Total)? Esta acción devolverá el stock.
+                    </p>
+                    <label asp-for="Motivo" class="form-label">Motivo de anulación *</label>
+                    <textarea asp-for="Motivo" class="form-control" rows="3" maxlength="255"
+                              required aria-describedby="motivo-anulacion-ayuda"></textarea>
+                    <small id="motivo-anulacion-ayuda" class="text-secondary">El motivo admite hasta 255 caracteres.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger" data-anular-submit>Confirmar anulación</button>
+                </div>
+            </form>
         </div>
     </div>
 }

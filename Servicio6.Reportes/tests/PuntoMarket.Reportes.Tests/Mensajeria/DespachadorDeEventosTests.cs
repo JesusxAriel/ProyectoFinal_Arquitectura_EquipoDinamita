@@ -138,6 +138,7 @@ public class DespachadorDeEventosTests
     {
         public Task GuardarAsync(Comprobante comprobante, CancellationToken ct) => throw new InvalidOperationException("MySQL no responde.");
         public Task<Comprobante?> ObtenerAsync(int ventaId, CancellationToken ct) => throw new InvalidOperationException("MySQL no responde.");
-        public Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, CancellationToken ct) => throw new InvalidOperationException("MySQL no responde.");
+        public Task RegistrarGeneracionAsync(int ventaId, string usuario, DateTime momento, CancellationToken ct) => throw new InvalidOperationException("MySQL no responde.");
+        public Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, string usuario, DateTime momento, CancellationToken ct) => throw new InvalidOperationException("MySQL no responde.");
     }
 }

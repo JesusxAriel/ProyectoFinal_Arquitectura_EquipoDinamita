@@ -20,9 +20,11 @@ public interface IManejadorEventosVenta
     Task<ResultadoMensaje> ManejarAsync(VentaAnuladaEvento evento, CancellationToken ct);
 }
 
-public sealed class ManejadorEventosVenta(IComprobanteRepository comprobantes, IMensajesProcesadosRepository procesados)
-    : IManejadorEventosVenta
+public sealed class ManejadorEventosVenta(IComprobanteRepository comprobantes, IMensajesProcesadosRepository procesados,
+    TimeProvider? reloj = null) : IManejadorEventosVenta
 {
+    private readonly TimeProvider reloj = reloj ?? TimeProvider.System;
+
     public async Task<ResultadoMensaje> ManejarAsync(VentaConfirmadaEvento evento, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(evento.MensajeId)) return ResultadoMensaje.Invalido;
@@ -34,6 +36,7 @@ public sealed class ManejadorEventosVenta(IComprobanteRepository comprobantes, I
             lineas, evento.Subtotal, evento.Descuento, evento.Total);
         if (creado.IsFail) return ResultadoMensaje.Invalido;
 
+        creado.Value.RegistrarGeneracion(creado.Value.Usuario, reloj.GetUtcNow().UtcDateTime);
         await comprobantes.GuardarAsync(creado.Value, ct);
         await procesados.MarcarAsync(evento.MensajeId, ct);
         return ResultadoMensaje.Procesado;
@@ -44,7 +47,8 @@ public sealed class ManejadorEventosVenta(IComprobanteRepository comprobantes, I
         if (string.IsNullOrWhiteSpace(evento.MensajeId) || string.IsNullOrWhiteSpace(evento.Motivo)) return ResultadoMensaje.Invalido;
         if (await procesados.YaProcesadoAsync(evento.MensajeId, ct)) return ResultadoMensaje.Duplicado;
 
-        if (!await comprobantes.MarcarAnuladoAsync(evento.VentaId, evento.Motivo.Trim(), ct))
+        if (!await comprobantes.MarcarAnuladoAsync(evento.VentaId, evento.Motivo.Trim(), evento.Usuario ?? string.Empty,
+                reloj.GetUtcNow().UtcDateTime, ct))
             return ResultadoMensaje.Pendiente;
 
         await procesados.MarcarAsync(evento.MensajeId, ct);

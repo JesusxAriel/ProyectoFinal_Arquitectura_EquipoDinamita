@@ -8,5 +8,7 @@ public interface IComprobanteRepository
 
     Task<Comprobante?> ObtenerAsync(int ventaId, CancellationToken ct);
 
-    Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, CancellationToken ct);
+    Task RegistrarGeneracionAsync(int ventaId, string usuario, DateTime momento, CancellationToken ct);
+
+    Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, string usuario, DateTime momento, CancellationToken ct);
 }

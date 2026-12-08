@@ -8,10 +8,23 @@ namespace PuntoMarket.Ventas.Infrastructure.Outbox;
 public sealed class OutboxDispatcher(
     IOutboxRepository repositorio,
     IEventPublisher publicadorReal,
-    ILogger<OutboxDispatcher> logger) : BackgroundService
+    ILogger<OutboxDispatcher> logger,
+    TimeProvider? reloj = null) : BackgroundService
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan EsperaMaxima = TimeSpan.FromSeconds(60);
     private const int TamanoLote = 100;
+    private readonly TimeProvider reloj = reloj ?? TimeProvider.System;
+    private readonly Dictionary<long, DateTimeOffset> proximosIntentos = [];
+
+    public static TimeSpan EsperaTras(int fallos)
+    {
+        var espera = Intervalo;
+        for (var fallo = 1; fallo < fallos && espera < EsperaMaxima; fallo++)
+            espera *= 2;
+
+        return espera < EsperaMaxima ? espera : EsperaMaxima;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -40,6 +53,9 @@ public sealed class OutboxDispatcher(
         foreach (var mensaje in mensajes)
         {
             ct.ThrowIfCancellationRequested();
+            if (proximosIntentos.TryGetValue(mensaje.Id, out var proximo) && reloj.GetUtcNow() < proximo)
+                continue;
+
             try
             {
                 using var documento = JsonDocument.Parse(mensaje.Payload);
@@ -51,12 +67,16 @@ public sealed class OutboxDispatcher(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "No se pudo publicar el mensaje de Outbox {MensajeId}.", mensaje.MensajeId);
-                await repositorio.MarcarFallidoAsync(mensaje.Id, ct);
+                var espera = EsperaTras(mensaje.Intentos + 1);
+                proximosIntentos[mensaje.Id] = reloj.GetUtcNow() + espera;
+                logger.LogWarning(ex, "No se pudo publicar el mensaje de Outbox {MensajeId}. Se reintentará en {Segundos} segundos.",
+                    mensaje.MensajeId, espera.TotalSeconds);
+                await repositorio.RegistrarFalloAsync(mensaje.Id, ct);
                 continue;
             }
 
             await repositorio.MarcarConfirmadoAsync(mensaje.Id, ct);
+            proximosIntentos.Remove(mensaje.Id);
         }
     }
 }

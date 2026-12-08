@@ -50,42 +50,64 @@ public class OutboxTests
     }
 
     [Fact]
-    public async Task Dispatcher_QuintoFalloMarcaTerminalYNoReintenta()
+    public async Task Dispatcher_TrasVariosMinutosDeCaidaSiguePendienteYSePublicaSolo()
     {
         var repositorio = await RepositorioConPendienteAsync();
-        var publicador = new PublicadorFalso { FallosRestantes = 5 };
-        var dispatcher = CrearDispatcher(repositorio, publicador);
+        var publicador = new PublicadorFalso { FallosRestantes = 20 };
+        var reloj = new RelojManual();
+        var dispatcher = CrearDispatcher(repositorio, publicador, reloj);
 
-        for (var intento = 0; intento < 5; intento++)
+        for (var intento = 0; intento < 20; intento++)
+        {
             await dispatcher.ProcesarPendientesAsync();
+            reloj.Avanzar(TimeSpan.FromSeconds(60));
+        }
 
-        Assert.Equal(5, publicador.Intentos);
-        Assert.Equal(5, repositorio.Intentos(1));
-        Assert.Equal("FALLIDO", repositorio.Estado(1));
+        Assert.Equal("PENDIENTE", repositorio.Estado(1));
+        Assert.Equal(20, repositorio.Intentos(1));
 
         await dispatcher.ProcesarPendientesAsync();
 
-        Assert.Equal(5, publicador.Intentos);
+        Assert.Equal("CONFIRMADO", repositorio.Estado(1));
+        Assert.Single(publicador.Publicados);
     }
 
     [Fact]
-    public async Task Dispatcher_RecuperaPublicadorAntesDelQuintoFallo()
+    public async Task Dispatcher_NoReintentaAntesDeQueVenzaLaEspera()
     {
         var repositorio = await RepositorioConPendienteAsync();
         var publicador = new PublicadorFalso { FallosRestantes = 2 };
-        var dispatcher = CrearDispatcher(repositorio, publicador);
+        var reloj = new RelojManual();
+        var dispatcher = CrearDispatcher(repositorio, publicador, reloj);
 
         await dispatcher.ProcesarPendientesAsync();
+        reloj.Avanzar(TimeSpan.FromSeconds(1));
         await dispatcher.ProcesarPendientesAsync();
-        Assert.Equal("PENDIENTE", repositorio.Estado(1));
-        Assert.Equal(2, repositorio.Intentos(1));
+        Assert.Equal(1, publicador.Intentos);
 
-        publicador.FallosRestantes = 0;
+        reloj.Avanzar(TimeSpan.FromSeconds(1));
         await dispatcher.ProcesarPendientesAsync();
+        Assert.Equal(2, publicador.Intentos);
 
+        reloj.Avanzar(TimeSpan.FromSeconds(3));
+        await dispatcher.ProcesarPendientesAsync();
+        Assert.Equal(2, publicador.Intentos);
+
+        reloj.Avanzar(TimeSpan.FromSeconds(1));
+        await dispatcher.ProcesarPendientesAsync();
         Assert.Equal(3, publicador.Intentos);
         Assert.Equal("CONFIRMADO", repositorio.Estado(1));
     }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 4)]
+    [InlineData(3, 8)]
+    [InlineData(5, 32)]
+    [InlineData(6, 60)]
+    [InlineData(10_000, 60)]
+    public void EsperaTras_CreceElDobleHastaSesentaSegundos(int fallos, int segundos) =>
+        Assert.Equal(TimeSpan.FromSeconds(segundos), OutboxDispatcher.EsperaTras(fallos));
 
     [Fact]
     public async Task Dispatcher_UnErrorAlLeerLaBaseNoLoDetieneYReintentaEnElSiguienteCiclo()
@@ -128,11 +150,19 @@ public class OutboxTests
             Confirmado.TrySetResult();
         }
 
-        public Task MarcarFallidoAsync(long id, CancellationToken ct = default) => interno.MarcarFallidoAsync(id, ct);
+        public Task RegistrarFalloAsync(long id, CancellationToken ct = default) => interno.RegistrarFalloAsync(id, ct);
     }
 
-    private static OutboxDispatcher CrearDispatcher(IOutboxRepository repositorio, IEventPublisher publicador) =>
-        new(repositorio, publicador, NullLogger<OutboxDispatcher>.Instance);
+    private static OutboxDispatcher CrearDispatcher(
+        IOutboxRepository repositorio, IEventPublisher publicador, TimeProvider? reloj = null) =>
+        new(repositorio, publicador, NullLogger<OutboxDispatcher>.Instance, reloj);
+
+    private sealed class RelojManual : TimeProvider
+    {
+        private DateTimeOffset ahora = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => ahora;
+        public void Avanzar(TimeSpan tiempo) => ahora += tiempo;
+    }
 
     private static async Task<RepositorioOutboxFalso> RepositorioConPendienteAsync()
     {
@@ -201,12 +231,10 @@ public class OutboxTests
             return Task.CompletedTask;
         }
 
-        public Task MarcarFallidoAsync(long id, CancellationToken ct = default)
+        public Task RegistrarFalloAsync(long id, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
-            var fila = ObtenerFila(id);
-            fila.Intentos++;
-            if (fila.Intentos >= 5) fila.Estado = "FALLIDO";
+            ObtenerFila(id).Intentos++;
             return Task.CompletedTask;
         }
 

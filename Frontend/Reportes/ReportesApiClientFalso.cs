@@ -48,7 +48,8 @@ public sealed class ReportesApiClientFalso : IReportesApiClient
         return Task.FromResult(new ResultadoOperacion<string>(true, 200, html, null));
     }
 
-    public Task<ResultadoOperacion<ListaVentasReporteVm>> ListarVentasAsync(int pagina, int tamanoPagina, CancellationToken ct)
+    public Task<ResultadoOperacion<ListaVentasReporteVm>> ListarVentasAsync(
+        int pagina, int tamanoPagina, string ordenarPor, bool descendente, CancellationToken ct)
     {
         var baseFecha = DateTime.UtcNow;
         var todas = new List<VentaResumenVm>

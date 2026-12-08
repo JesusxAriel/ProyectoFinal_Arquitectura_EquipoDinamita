@@ -14,8 +14,9 @@ public sealed class PostgresStockRepository : IStockRepository
         this.source = source;
     }
 
-    public async Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
+    public async Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(usuario);
         ct.ThrowIfCancellationRequested();
         var preparadas = Preparar(lineas, ct);
         if (preparadas.IsFailure) return Result.Failure(preparadas.Error);
@@ -25,29 +26,23 @@ public sealed class PostgresStockRepository : IStockRepository
         foreach (var linea in preparadas.Value)
         {
             await using var descontar = new NpgsqlCommand("""
-                UPDATE producto SET stock=stock-@cantidad,fecha_actualizacion=now()
+                UPDATE producto SET stock=stock-@cantidad,id_usuario_actualizacion=@usuario,fecha_actualizacion=now()
                 WHERE id=@id AND esta_activo AND stock>=@cantidad
                 """, conexion, transaccion);
             descontar.Parameters.AddWithValue("id", linea.ProductoId);
             descontar.Parameters.AddWithValue("cantidad", linea.Cantidad);
+            descontar.Parameters.AddWithValue("usuario", usuario);
             if (await descontar.ExecuteNonQueryAsync(ct) == 1) continue;
 
-            await using var consultar = new NpgsqlCommand("SELECT esta_activo FROM producto WHERE id=@id FOR UPDATE", conexion, transaccion);
-            consultar.Parameters.AddWithValue("id", linea.ProductoId);
-            var activo = await consultar.ExecuteScalarAsync(ct);
-            var error = activo is null
-                ? Error.NotFound("Stock.ProductoNoEncontrado", $"El producto {linea.ProductoId} no existe.")
-                : !(bool)activo
-                    ? Error.Conflict("Stock.ProductoInactivo", $"El producto {linea.ProductoId} está desactivado.")
-                    : Error.Conflict("Stock.Insuficiente", $"Stock insuficiente del producto {linea.ProductoId}.");
-            return Result.Failure(error);
+            return Result.Failure(await ExplicarRechazoAsync(conexion, transaccion, linea.ProductoId, ct));
         }
         await transaccion.CommitAsync(ct);
         return Result.Success();
     }
 
-    public async Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
+    public async Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(usuario);
         ct.ThrowIfCancellationRequested();
         var preparadas = Preparar(lineas, ct);
         if (preparadas.IsFailure) throw new ArgumentException(preparadas.Error.Message, nameof(lineas));
@@ -57,11 +52,12 @@ public sealed class PostgresStockRepository : IStockRepository
         foreach (var linea in preparadas.Value)
         {
             await using var restaurar = new NpgsqlCommand("""
-                UPDATE producto SET stock=stock+@cantidad,fecha_actualizacion=now()
+                UPDATE producto SET stock=stock+@cantidad,id_usuario_actualizacion=@usuario,fecha_actualizacion=now()
                 WHERE id=@id AND stock<=@maximo
                 """, conexion, transaccion);
             restaurar.Parameters.AddWithValue("id", linea.ProductoId);
             restaurar.Parameters.AddWithValue("cantidad", linea.Cantidad);
+            restaurar.Parameters.AddWithValue("usuario", usuario);
             restaurar.Parameters.AddWithValue("maximo", int.MaxValue - linea.Cantidad);
             if (await restaurar.ExecuteNonQueryAsync(ct) == 1) continue;
 
@@ -72,6 +68,22 @@ public sealed class PostgresStockRepository : IStockRepository
             throw new OverflowException($"La restauración del producto {linea.ProductoId} excede el stock entero máximo permitido.");
         }
         await transaccion.CommitAsync(ct);
+    }
+
+    private static async Task<Error> ExplicarRechazoAsync(
+        NpgsqlConnection conexion, NpgsqlTransaction transaccion, int productoId, CancellationToken ct)
+    {
+        await using var consultar = new NpgsqlCommand(
+            "SELECT nombre,esta_activo,stock FROM producto WHERE id=@id FOR UPDATE", conexion, transaccion);
+        consultar.Parameters.AddWithValue("id", productoId);
+        await using var lector = await consultar.ExecuteReaderAsync(ct);
+        if (!await lector.ReadAsync(ct))
+            return Error.NotFound("Stock.ProductoNoEncontrado", $"El producto {productoId} no existe.");
+
+        var nombre = lector.GetString(0);
+        return lector.GetBoolean(1)
+            ? Error.Conflict("Stock.Insuficiente", $"Stock insuficiente de «{nombre}»: quedan {lector.GetInt32(2)}.")
+            : Error.Conflict("Stock.ProductoInactivo", $"El producto «{nombre}» está desactivado.");
     }
 
     private static Result<IReadOnlyList<LineaStock>> Preparar(IReadOnlyList<LineaStock>? lineas, CancellationToken ct)

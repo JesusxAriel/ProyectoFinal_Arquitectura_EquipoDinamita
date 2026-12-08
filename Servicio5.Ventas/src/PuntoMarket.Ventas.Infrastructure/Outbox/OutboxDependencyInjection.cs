@@ -29,7 +29,8 @@ public static class OutboxDependencyInjection
         services.AddSingleton(proveedor => new OutboxDispatcher(
             proveedor.GetRequiredService<IOutboxRepository>(),
             CrearPublicadorReal(proveedor, publicadorReal),
-            proveedor.GetRequiredService<ILogger<OutboxDispatcher>>()));
+            proveedor.GetRequiredService<ILogger<OutboxDispatcher>>(),
+            proveedor.GetService<TimeProvider>()));
         services.AddHostedService(proveedor => proveedor.GetRequiredService<OutboxDispatcher>());
         return services;
     }

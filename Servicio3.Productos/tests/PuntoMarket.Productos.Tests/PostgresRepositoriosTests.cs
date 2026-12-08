@@ -14,16 +14,18 @@ public sealed class PostgresRepositoriosTests
         await using var e = await Entorno.CrearAsync();
         var id = await CrearAsync(e, "DESCUENTO", 5);
         var repo = new PostgresStockRepository(e.Source);
-        Assert.True((await repo.DescontarAsync([new(id, 3)], default)).IsSuccess);
+        Assert.True((await repo.DescontarAsync([new(id, 3)], "caja", default)).IsSuccess);
         var actualizado = (await e.Repo.ObtenerAsync(id, default)).Value;
         Assert.Equal(2, actualizado.Stock);
         Assert.NotNull(actualizado.FechaActualizacion);
-        var insuficiente = await repo.DescontarAsync([new(id, 3)], default);
+        Assert.Equal("caja", actualizado.IdUsuarioActualizacion);
+        var insuficiente = await repo.DescontarAsync([new(id, 3)], "caja", default);
         Assert.Equal("Stock.Insuficiente", insuficiente.Error.Code);
+        Assert.Equal($"Stock insuficiente de «{actualizado.Nombre}»: quedan 2.", insuficiente.Error.Message);
         var conservado = (await e.Repo.ObtenerAsync(id, default)).Value;
         Assert.Equal(2, conservado.Stock);
         Assert.Equal(actualizado.FechaActualizacion, conservado.FechaActualizacion);
-        Assert.True((await repo.DescontarAsync([new(id, 2)], default)).IsSuccess);
+        Assert.True((await repo.DescontarAsync([new(id, 2)], "caja", default)).IsSuccess);
         Assert.Equal(0, await StockAsync(e, id));
     }
 
@@ -34,10 +36,10 @@ public sealed class PostgresRepositoriosTests
         var id = await CrearAsync(e, "INACTIVO", 5);
         Assert.True((await e.Repo.DesactivarAsync(id, "usuario-fixture", default)).IsSuccess);
         var repo = new PostgresStockRepository(e.Source);
-        var ausente = await repo.DescontarAsync([new(int.MaxValue, 1)], default);
+        var ausente = await repo.DescontarAsync([new(int.MaxValue, 1)], "caja", default);
         Assert.Equal(ErrorType.NotFound, ausente.Error.Type);
         Assert.Equal("Stock.ProductoNoEncontrado", ausente.Error.Code);
-        var inactivo = await repo.DescontarAsync([new(id, 1)], default);
+        var inactivo = await repo.DescontarAsync([new(id, 1)], "caja", default);
         Assert.Equal("Stock.ProductoInactivo", inactivo.Error.Code);
         Assert.Equal(5, await StockAsync(e, id));
     }
@@ -48,13 +50,13 @@ public sealed class PostgresRepositoriosTests
         await using var e = await Entorno.CrearAsync();
         var id = await CrearAsync(e, "REPETIDOS", 5);
         var repo = new PostgresStockRepository(e.Source);
-        var exceso = await repo.DescontarAsync([new(id, int.MaxValue), new(id, 1)], default);
+        var exceso = await repo.DescontarAsync([new(id, int.MaxValue), new(id, 1)], "caja", default);
         Assert.Equal(ErrorType.Validation, exceso.Error.Type);
         Assert.Equal(5, await StockAsync(e, id));
-        var insuficiente = await repo.DescontarAsync([new(id, 3), new(id, 3)], default);
+        var insuficiente = await repo.DescontarAsync([new(id, 3), new(id, 3)], "caja", default);
         Assert.Equal("Stock.Insuficiente", insuficiente.Error.Code);
         Assert.Equal(5, await StockAsync(e, id));
-        Assert.True((await repo.DescontarAsync([new(id, 2), new(id, 3)], default)).IsSuccess);
+        Assert.True((await repo.DescontarAsync([new(id, 2), new(id, 3)], "caja", default)).IsSuccess);
         Assert.Equal(0, await StockAsync(e, id));
     }
 
@@ -64,7 +66,7 @@ public sealed class PostgresRepositoriosTests
         await using var e = await Entorno.CrearAsync();
         var primero = await CrearAsync(e, "VARIOS-1", 10);
         var segundo = await CrearAsync(e, "VARIOS-2", 8);
-        Assert.True((await new PostgresStockRepository(e.Source).DescontarAsync([new(segundo, 2), new(primero, 3)], default)).IsSuccess);
+        Assert.True((await new PostgresStockRepository(e.Source).DescontarAsync([new(segundo, 2), new(primero, 3)], "caja", default)).IsSuccess);
         Assert.Equal(7, await StockAsync(e, primero));
         Assert.Equal(6, await StockAsync(e, segundo));
     }
@@ -76,13 +78,13 @@ public sealed class PostgresRepositoriosTests
         var primero = await CrearAsync(e, "ROLLBACK-1", 5);
         var segundo = await CrearAsync(e, "ROLLBACK-2", 1);
         var repo = new PostgresStockRepository(e.Source);
-        Assert.Equal("Stock.Insuficiente", (await repo.DescontarAsync([new(primero, 2), new(segundo, 3)], default)).Error.Code);
+        Assert.Equal("Stock.Insuficiente", (await repo.DescontarAsync([new(primero, 2), new(segundo, 3)], "caja", default)).Error.Code);
         Assert.Equal(5, await StockAsync(e, primero));
         Assert.Equal(1, await StockAsync(e, segundo));
-        Assert.Equal("Stock.ProductoNoEncontrado", (await repo.DescontarAsync([new(primero, 2), new(int.MaxValue, 1)], default)).Error.Code);
+        Assert.Equal("Stock.ProductoNoEncontrado", (await repo.DescontarAsync([new(primero, 2), new(int.MaxValue, 1)], "caja", default)).Error.Code);
         Assert.Equal(5, await StockAsync(e, primero));
         Assert.True((await e.Repo.DesactivarAsync(segundo, "usuario-fixture", default)).IsSuccess);
-        Assert.Equal("Stock.ProductoInactivo", (await repo.DescontarAsync([new(primero, 2), new(segundo, 1)], default)).Error.Code);
+        Assert.Equal("Stock.ProductoInactivo", (await repo.DescontarAsync([new(primero, 2), new(segundo, 1)], "caja", default)).Error.Code);
         Assert.Equal(5, await StockAsync(e, primero));
         Assert.Null((await e.Repo.ObtenerAsync(primero, default)).Value.FechaActualizacion);
     }
@@ -93,7 +95,7 @@ public sealed class PostgresRepositoriosTests
         await using var e = await Entorno.CrearAsync();
         var id = await CrearAsync(e, "COMPETENCIA", 5);
         var iniciar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        async Task<Result> DescontarAsync() { await iniciar.Task; return await new PostgresStockRepository(e.Source).DescontarAsync([new(id, 3)], default); }
+        async Task<Result> DescontarAsync() { await iniciar.Task; return await new PostgresStockRepository(e.Source).DescontarAsync([new(id, 3)], "caja", default); }
         var a = DescontarAsync();
         var b = DescontarAsync();
         iniciar.SetResult();
@@ -110,7 +112,7 @@ public sealed class PostgresRepositoriosTests
         var primero = await CrearAsync(e, "RESTAURAR-1", 2);
         var segundo = await CrearAsync(e, "RESTAURAR-2", 0);
         Assert.True((await e.Repo.DesactivarAsync(primero, "usuario-fixture", default)).IsSuccess);
-        await new PostgresStockRepository(e.Source).RestaurarAsync([new(segundo, 4), new(primero, 2), new(primero, 3)], default);
+        await new PostgresStockRepository(e.Source).RestaurarAsync([new(segundo, 4), new(primero, 2), new(primero, 3)], "caja", default);
         Assert.Equal(7, await StockAsync(e, primero));
         Assert.Equal(4, await StockAsync(e, segundo));
         Assert.False((await e.Repo.ObtenerAsync(primero, default)).Value.EstaActivo);
@@ -124,9 +126,9 @@ public sealed class PostgresRepositoriosTests
         var primero = await CrearAsync(e, "RESTAURAR-ROLLBACK-1", 5);
         var segundo = await CrearAsync(e, "RESTAURAR-ROLLBACK-2", int.MaxValue);
         var repo = new PostgresStockRepository(e.Source);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.RestaurarAsync([new(primero, 2), new(int.MaxValue, 1)], default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.RestaurarAsync([new(primero, 2), new(int.MaxValue, 1)], "caja", default));
         Assert.Equal(5, await StockAsync(e, primero));
-        await Assert.ThrowsAsync<OverflowException>(() => repo.RestaurarAsync([new(primero, 2), new(segundo, 1)], default));
+        await Assert.ThrowsAsync<OverflowException>(() => repo.RestaurarAsync([new(primero, 2), new(segundo, 1)], "caja", default));
         Assert.Equal(5, await StockAsync(e, primero));
         Assert.Equal(int.MaxValue, await StockAsync(e, segundo));
         Assert.Null((await e.Repo.ObtenerAsync(primero, default)).Value.FechaActualizacion);
@@ -138,12 +140,12 @@ public sealed class PostgresRepositoriosTests
         await using var e = await Entorno.CrearAsync();
         var id = await CrearAsync(e, "RESTAURAR-CONCURRENTE", 1);
         var repo = new PostgresStockRepository(e.Source);
-        await Task.WhenAll(repo.RestaurarAsync([new(id, 2)], default), repo.RestaurarAsync([new(id, 2)], default));
+        await Task.WhenAll(repo.RestaurarAsync([new(id, 2)], "caja", default), repo.RestaurarAsync([new(id, 2)], "caja", default));
         Assert.Equal(5, await StockAsync(e, id));
         var limite = await CrearAsync(e, "RESTAURAR-LIMITE", int.MaxValue - 1);
         async Task<bool> IntentarAsync()
         {
-            try { await repo.RestaurarAsync([new(limite, 1)], default); return true; }
+            try { await repo.RestaurarAsync([new(limite, 1)], "caja", default); return true; }
             catch (OverflowException) { return false; }
         }
         var resultados = await Task.WhenAll(IntentarAsync(), IntentarAsync());
@@ -165,9 +167,9 @@ public sealed class PostgresRepositoriosTests
             """);
         await trigger.ExecuteNonQueryAsync();
         var repo = new PostgresStockRepository(e.Source);
-        await Assert.ThrowsAsync<PostgresException>(() => repo.DescontarAsync([new(primero, 1), new(segundo, 1)], default));
+        await Assert.ThrowsAsync<PostgresException>(() => repo.DescontarAsync([new(primero, 1), new(segundo, 1)], "caja", default));
         Assert.Equal(5, await StockAsync(e, primero));
-        await Assert.ThrowsAsync<PostgresException>(() => repo.RestaurarAsync([new(primero, 1), new(segundo, 1)], default));
+        await Assert.ThrowsAsync<PostgresException>(() => repo.RestaurarAsync([new(primero, 1), new(segundo, 1)], "caja", default));
         Assert.Equal(5, await StockAsync(e, primero));
         Assert.Equal(5, await StockAsync(e, segundo));
     }
@@ -184,7 +186,7 @@ public sealed class PostgresRepositoriosTests
         bloqueo.Parameters.AddWithValue("id", segundo);
         var pid = (int)(await bloqueo.ExecuteScalarAsync())!;
         using var cancelar = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        var tarea = new PostgresStockRepository(e.Source).DescontarAsync([new(primero, 1), new(segundo, 1)], cancelar.Token);
+        var tarea = new PostgresStockRepository(e.Source).DescontarAsync([new(primero, 1), new(segundo, 1)], "caja", cancelar.Token);
         try
         {
             await e.EsperarBloqueoAsync(pid, cancelar.Token);

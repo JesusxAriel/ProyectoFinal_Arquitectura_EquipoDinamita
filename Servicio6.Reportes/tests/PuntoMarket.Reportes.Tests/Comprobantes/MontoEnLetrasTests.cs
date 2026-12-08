@@ -9,75 +9,75 @@ public class MontoEnLetrasTests
         decimal.Parse(texto, System.Globalization.CultureInfo.InvariantCulture);
 
     [Theory]
-    [InlineData("0", "Son Cero 00/100 Bolivianos")]
-    [InlineData("1", "Son Un 00/100 Bolivianos")]
-    [InlineData("2", "Son Dos 00/100 Bolivianos")]
-    [InlineData("10", "Son Diez 00/100 Bolivianos")]
-    [InlineData("15", "Son Quince 00/100 Bolivianos")]
-    [InlineData("16", "Son Dieciséis 00/100 Bolivianos")]
-    [InlineData("20", "Son Veinte 00/100 Bolivianos")]
-    [InlineData("21", "Son Veintiún 00/100 Bolivianos")]
-    [InlineData("22", "Son Veintidós 00/100 Bolivianos")]
-    [InlineData("23", "Son Veintitrés 00/100 Bolivianos")]
-    [InlineData("26", "Son Veintiséis 00/100 Bolivianos")]
-    [InlineData("30", "Son Treinta 00/100 Bolivianos")]
-    [InlineData("31", "Son Treinta y Un 00/100 Bolivianos")]
-    [InlineData("45", "Son Cuarenta y Cinco 00/100 Bolivianos")]
-    [InlineData("99", "Son Noventa y Nueve 00/100 Bolivianos")]
+    [InlineData("0", "Son cero 00/100 bolivianos")]
+    [InlineData("1", "Son un 00/100 bolivianos")]
+    [InlineData("2", "Son dos 00/100 bolivianos")]
+    [InlineData("10", "Son diez 00/100 bolivianos")]
+    [InlineData("15", "Son quince 00/100 bolivianos")]
+    [InlineData("16", "Son dieciséis 00/100 bolivianos")]
+    [InlineData("20", "Son veinte 00/100 bolivianos")]
+    [InlineData("21", "Son veintiún 00/100 bolivianos")]
+    [InlineData("22", "Son veintidós 00/100 bolivianos")]
+    [InlineData("23", "Son veintitrés 00/100 bolivianos")]
+    [InlineData("26", "Son veintiséis 00/100 bolivianos")]
+    [InlineData("30", "Son treinta 00/100 bolivianos")]
+    [InlineData("31", "Son treinta y un 00/100 bolivianos")]
+    [InlineData("45", "Son cuarenta y cinco 00/100 bolivianos")]
+    [InlineData("99", "Son noventa y nueve 00/100 bolivianos")]
     public void Escribe_los_numeros_menores_a_cien(string monto, string esperado)
     {
         Assert.Equal(esperado, MontoEnLetras.Convertir(Monto(monto)));
     }
 
     [Theory]
-    [InlineData("100", "Son Cien 00/100 Bolivianos")]
-    [InlineData("101", "Son Ciento Un 00/100 Bolivianos")]
-    [InlineData("115", "Son Ciento Quince 00/100 Bolivianos")]
-    [InlineData("200", "Son Doscientos 00/100 Bolivianos")]
-    [InlineData("500", "Son Quinientos 00/100 Bolivianos")]
-    [InlineData("999", "Son Novecientos Noventa y Nueve 00/100 Bolivianos")]
+    [InlineData("100", "Son cien 00/100 bolivianos")]
+    [InlineData("101", "Son ciento un 00/100 bolivianos")]
+    [InlineData("115", "Son ciento quince 00/100 bolivianos")]
+    [InlineData("200", "Son doscientos 00/100 bolivianos")]
+    [InlineData("500", "Son quinientos 00/100 bolivianos")]
+    [InlineData("999", "Son novecientos noventa y nueve 00/100 bolivianos")]
     public void Escribe_los_cientos(string monto, string esperado)
     {
         Assert.Equal(esperado, MontoEnLetras.Convertir(Monto(monto)));
     }
 
     [Theory]
-    [InlineData("1000", "Son Mil 00/100 Bolivianos")]
-    [InlineData("1001", "Son Mil Un 00/100 Bolivianos")]
-    [InlineData("2000", "Son Dos Mil 00/100 Bolivianos")]
-    [InlineData("21000", "Son Veintiún Mil 00/100 Bolivianos")]
-    [InlineData("100000", "Son Cien Mil 00/100 Bolivianos")]
-    [InlineData("123456", "Son Ciento Veintitrés Mil Cuatrocientos Cincuenta y Seis 00/100 Bolivianos")]
+    [InlineData("1000", "Son mil 00/100 bolivianos")]
+    [InlineData("1001", "Son mil un 00/100 bolivianos")]
+    [InlineData("2000", "Son dos mil 00/100 bolivianos")]
+    [InlineData("21000", "Son veintiún mil 00/100 bolivianos")]
+    [InlineData("100000", "Son cien mil 00/100 bolivianos")]
+    [InlineData("123456", "Son ciento veintitrés mil cuatrocientos cincuenta y seis 00/100 bolivianos")]
     public void Escribe_los_miles(string monto, string esperado)
     {
         Assert.Equal(esperado, MontoEnLetras.Convertir(Monto(monto)));
     }
 
     [Theory]
-    [InlineData("1000000", "Son Un Millón 00/100 Bolivianos")]
-    [InlineData("1000001", "Son Un Millón Un 00/100 Bolivianos")]
-    [InlineData("2000000", "Son Dos Millones 00/100 Bolivianos")]
-    [InlineData("12345678", "Son Doce Millones Trescientos Cuarenta y Cinco Mil Seiscientos Setenta y Ocho 00/100 Bolivianos")]
-    [InlineData("99999999.99", "Son Noventa y Nueve Millones Novecientos Noventa y Nueve Mil Novecientos Noventa y Nueve 99/100 Bolivianos")]
+    [InlineData("1000000", "Son un millón 00/100 bolivianos")]
+    [InlineData("1000001", "Son un millón un 00/100 bolivianos")]
+    [InlineData("2000000", "Son dos millones 00/100 bolivianos")]
+    [InlineData("12345678", "Son doce millones trescientos cuarenta y cinco mil seiscientos setenta y ocho 00/100 bolivianos")]
+    [InlineData("99999999.99", "Son noventa y nueve millones novecientos noventa y nueve mil novecientos noventa y nueve 99/100 bolivianos")]
     public void Escribe_los_millones(string monto, string esperado)
     {
         Assert.Equal(esperado, MontoEnLetras.Convertir(Monto(monto)));
     }
 
     [Theory]
-    [InlineData("31.5", "Son Treinta y Un 50/100 Bolivianos")]
-    [InlineData("0.05", "Son Cero 05/100 Bolivianos")]
-    [InlineData("0.99", "Son Cero 99/100 Bolivianos")]
-    [InlineData("1250.75", "Son Mil Doscientos Cincuenta 75/100 Bolivianos")]
+    [InlineData("31.5", "Son treinta y un 50/100 bolivianos")]
+    [InlineData("0.05", "Son cero 05/100 bolivianos")]
+    [InlineData("0.99", "Son cero 99/100 bolivianos")]
+    [InlineData("1250.75", "Son mil doscientos cincuenta 75/100 bolivianos")]
     public void Escribe_los_centavos_en_dos_cifras_sobre_cien(string monto, string esperado)
     {
         Assert.Equal(esperado, MontoEnLetras.Convertir(Monto(monto)));
     }
 
     [Theory]
-    [InlineData("10.994", "Son Diez 99/100 Bolivianos")]
-    [InlineData("10.995", "Son Once 00/100 Bolivianos")]
-    [InlineData("0.999", "Son Un 00/100 Bolivianos")]
+    [InlineData("10.994", "Son diez 99/100 bolivianos")]
+    [InlineData("10.995", "Son once 00/100 bolivianos")]
+    [InlineData("0.999", "Son un 00/100 bolivianos")]
     public void Redondea_a_dos_decimales(string monto, string esperado)
     {
         Assert.Equal(esperado, MontoEnLetras.Convertir(Monto(monto)));

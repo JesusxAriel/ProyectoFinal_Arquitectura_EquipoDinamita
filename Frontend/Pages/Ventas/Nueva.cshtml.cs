@@ -93,7 +93,8 @@ public class NuevaModel(
             id = p.Id,
             codigo = p.Codigo,
             nombre = p.Nombre,
-            precioVenta = p.PrecioVenta
+            precioVenta = p.PrecioVenta,
+            stock = p.Stock
         });
 
         return new JsonResult(new { ok = true, items });

@@ -27,7 +27,7 @@ public sealed class ProcesarVentaAnulada : IProcesarVentaAnulada
         ct.ThrowIfCancellationRequested();
         if (procesado) return Result.Success();
         var lineas = evento.Lineas.Select(linea => new LineaStock(linea.ProductoId, linea.Cantidad)).ToArray();
-        await stock.RestaurarAsync(lineas, ct);
+        await stock.RestaurarAsync(lineas, evento.Usuario, ct);
         ct.ThrowIfCancellationRequested();
         await mensajes.MarcarAsync(evento.MensajeId, ct);
         ct.ThrowIfCancellationRequested();

@@ -34,6 +34,39 @@ export function calcularSubtotalVenta(lineas) {
   return Math.round(total * 100) / 100;
 }
 
+export function superaStock(cantidad, stock) {
+  return Number.isSafeInteger(stock) && Number(cantidad) > stock;
+}
+
+export function mensajeStockInsuficiente(descripcion, stock) {
+  if (stock <= 0) return `"${descripcion}" está agotado.`;
+  const disponibles = stock === 1 ? "solo hay 1 unidad disponible" : `solo hay ${stock} unidades disponibles`;
+  return `De "${descripcion}" ${disponibles}.`;
+}
+
+export const PORCENTAJE_DESCUENTO = 5;
+
+export function estimarTotales(lineas, cliente) {
+  const subtotal = calcularSubtotalVenta(lineas);
+  const centavos = Math.round(subtotal * 100);
+  const aplicaDescuento = Boolean(cliente) && !cliente.esGenerico;
+  const descuentoCentavos = aplicaDescuento ? Math.round((centavos * PORCENTAJE_DESCUENTO) / 100) : 0;
+  const unidades = (lineas ?? []).reduce((total, linea) => total + (Number(linea.cantidad) || 0), 0);
+  return {
+    productos: (lineas ?? []).length,
+    unidades,
+    subtotal,
+    descuento: descuentoCentavos / 100,
+    total: (centavos - descuentoCentavos) / 100
+  };
+}
+
+export function describirItems({ productos, unidades }) {
+  const textoUnidades = unidades === 1 ? "1 unidad" : `${unidades} unidades`;
+  const textoProductos = productos === 1 ? "1 producto" : `${productos} productos`;
+  return `${textoUnidades} en ${textoProductos}`;
+}
+
 export function validarVentaAntesDeEnviar({ cliente, lineas }) {
   if (!cliente || !Number.isSafeInteger(Number(cliente.id)) || Number(cliente.id) <= 0 || Number(cliente.id) > 2147483647) {
     return "Seleccione un cliente antes de registrar la venta.";
@@ -56,24 +89,11 @@ export function validarVentaAntesDeEnviar({ cliente, lineas }) {
     if (!Number.isSafeInteger(linea.cantidad) || linea.cantidad <= 0 || linea.cantidad > 2147483647) {
       return `La cantidad de "${linea.descripcion}" debe ser un número entero mayor que cero.`;
     }
+    if (superaStock(linea.cantidad, linea.stock)) {
+      return mensajeStockInsuficiente(linea.descripcion, linea.stock);
+    }
   }
   return "";
-}
-
-export function resumirVentaParaConfirmar({ cliente, lineas } = {}) {
-  const items = Array.isArray(lineas) ? lineas : [];
-  const unidades = items.reduce(
-    (acc, linea) => acc + (Number.isSafeInteger(linea?.cantidad) && linea.cantidad > 0 ? linea.cantidad : 0),
-    0
-  );
-  const razonSocial = recortarTexto(cliente?.razonSocial);
-
-  return {
-    cliente: razonSocial || "Sin cliente seleccionado",
-    productos: `${items.length} ${items.length === 1 ? "producto" : "productos"}`
-      + ` (${unidades} ${unidades === 1 ? "unidad" : "unidades"})`,
-    subtotal: formatearMoneda(calcularSubtotalVenta(items))
-  };
 }
 
 export function debeMantenerVentaBloqueada(estado) {

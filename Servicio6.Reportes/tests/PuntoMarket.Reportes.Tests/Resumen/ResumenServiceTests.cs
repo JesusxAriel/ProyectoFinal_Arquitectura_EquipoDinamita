@@ -9,9 +9,10 @@ namespace PuntoMarket.Reportes.Tests.Resumen;
 public class ResumenServiceTests
 {
     private readonly FakeConsultasResumen _consultas = new();
+    private readonly FakeProductosClient _catalogo = new();
     private readonly ResumenService _servicio;
 
-    public ResumenServiceTests() => _servicio = new ResumenService(_consultas, _consultas);
+    public ResumenServiceTests() => _servicio = new ResumenService(_consultas, _consultas, _catalogo);
 
     [Fact]
     public async Task Sin_datos_devuelve_listas_vacias()
@@ -23,11 +24,39 @@ public class ResumenServiceTests
     }
 
     [Fact]
-    public async Task Pide_a_la_consulta_los_10_productos_del_contrato()
+    public async Task Pide_todos_los_productos_vendidos_para_agrupar_por_categoria()
     {
         await _servicio.ObtenerAsync(CancellationToken.None);
 
-        Assert.Equal(10, _consultas.LimitePedido);
+        Assert.Equal(int.MaxValue, _consultas.LimitePedido);
+    }
+
+    [Fact]
+    public async Task Agrupa_lo_vendido_por_la_categoria_que_informa_Productos()
+    {
+        _consultas.Productos.Add(new FilaDeProducto(1, "Arroz", 2, 20m));
+        _consultas.Productos.Add(new FilaDeProducto(2, "Fideo", 3, 15m));
+        _consultas.Productos.Add(new FilaDeProducto(3, "Jabón", 1, 5m));
+        _catalogo.Categorias[1] = "Abarrotes";
+        _catalogo.Categorias[2] = "Abarrotes";
+
+        var r = await _servicio.ObtenerAsync(CancellationToken.None);
+
+        Assert.Equal([new CategoriaResumenDto("Abarrotes", 5, 35m), new CategoriaResumenDto("Sin categoría", 1, 5m)], r.PorCategoria);
+        Assert.Null(r.AvisoCategorias);
+    }
+
+    [Fact]
+    public async Task Si_Productos_no_responde_conserva_el_resto_del_resumen_y_avisa()
+    {
+        _consultas.Productos.Add(new FilaDeProducto(1, "Arroz", 2, 20m));
+        _catalogo.Error = "Productos no disponible.";
+
+        var r = await _servicio.ObtenerAsync(CancellationToken.None);
+
+        Assert.Single(r.PorProducto);
+        Assert.Empty(r.PorCategoria);
+        Assert.Equal("Productos no disponible.", r.AvisoCategorias);
     }
 
     [Fact]

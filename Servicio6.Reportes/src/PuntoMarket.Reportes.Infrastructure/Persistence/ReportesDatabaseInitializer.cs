@@ -21,8 +21,11 @@ public sealed class ReportesDatabaseInitializer(
             try
             {
                 await using var conexion = await dataSource.OpenConnectionAsync(cancellationToken);
-                await using var comando = new MySqlCommand(ReportesSql.LeerMigracionInicial(), conexion);
-                await comando.ExecuteNonQueryAsync(cancellationToken);
+                foreach (var migracion in ReportesSql.LeerMigraciones())
+                {
+                    await using var comando = new MySqlCommand(migracion, conexion);
+                    await comando.ExecuteNonQueryAsync(cancellationToken);
+                }
                 logger.LogInformation("Tablas de Reportes verificadas.");
                 return;
             }

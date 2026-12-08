@@ -1,7 +1,5 @@
 # Contrato de eventos (RabbitMQ)
 
-> Contrato congelado. Si algún servicio necesita cambiar algo, se pide a Ari y se actualiza este archivo.
-
 Todos los servicios usan **un solo exchange** llamado `saga.exchange`, de tipo **topic** y durable. El routing key es el nombre del evento. Los mensajes son JSON en **camelCase** (`JsonSerializerDefaults.Web` en todos los servicios) y se publican persistentes (`DeliveryMode = 2`).
 
 ## Eventos
@@ -58,7 +56,7 @@ El `nroComprobante` tiene el formato `V-aaaaMMdd-HHmmss-NNNN`: fecha y hora de B
 
 ## Idempotencia
 
-El consumidor de cada servicio guarda el `mensajeId` en una tabla de mensajes procesados (`ProcessedMessages` en Ventas y Reportes; `mensajes_procesados` en Productos) y, si el mensaje ya se procesó, no hace nada. Es el mismo mecanismo del demo del magíster (`CuentaService.ApplyDepositAsync` y `CuentaRepository.HasProcessedMessageAsync`).
+El consumidor de cada servicio guarda el `mensajeId` en una tabla de mensajes procesados (`ProcessedMessages` en Ventas y Reportes; `mensajes_procesados` en Productos) y, si el mensaje ya se procesó, no hace nada.
 
 ## Configuración de RabbitMQ en los servicios
 

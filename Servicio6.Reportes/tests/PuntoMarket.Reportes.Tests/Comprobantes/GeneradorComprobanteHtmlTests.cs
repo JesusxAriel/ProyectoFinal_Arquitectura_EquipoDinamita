@@ -18,12 +18,19 @@ public class GeneradorComprobanteHtmlTests
         var subtotal = lineas.Sum(l => l.Importe);
         var total = subtotal - descuento;
         return new ComprobanteDto(12, "V-20261208-0012", Momento, "1234567", razonSocial, anulada, motivo, lineas,
-            subtotal, descuento, total, MontoEnLetras.Convertir(total), "jperez");
+            subtotal, descuento, total, MontoEnLetras.Convertir(total), "jperez",
+            "mlopez", new DateTime(2026, 12, 9, 14, 5, 0));
     }
 
     private static string Html(ComprobanteDto dto, string? logo = null) =>
         new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones { LogoUrl = logo }), NullLogger<GeneradorComprobanteHtml>.Instance)
             .GenerarHtml(dto);
+
+    [Fact]
+    public void El_pie_indica_cuando_y_quien_genero_el_comprobante()
+    {
+        Assert.Contains("Generado el 09/12/2026 14:05 (hora de Bolivia) por mlopez", Html(Dto()));
+    }
 
     [Fact]
     public void Comprobante_normal_trae_los_datos_con_ortografia_correcta_y_sin_marca_de_anulado()
@@ -41,8 +48,8 @@ public class GeneradorComprobanteHtmlTests
         Assert.Contains("Juan Pérez", html);
         Assert.Contains("Artículo", html);
         Assert.Contains("Arroz 1 kg", html);
-        Assert.Contains("Total Bs", html);
-        Assert.Contains("Son Diecinueve 00/100 Bolivianos", html);
+        Assert.Contains("Total Bs.", html);
+        Assert.Contains("Son diecinueve 00/100 bolivianos", html);
         Assert.Contains("Atendido por jperez el 08/12/2026 06:30:15", html);
         Assert.Contains("Gracias por su compra", html);
         Assert.Contains("Imprimir comprobante", html);
@@ -74,12 +81,12 @@ public class GeneradorComprobanteHtmlTests
     {
         var html = Html(Dto(descuento: 0.95m));
 
-        Assert.Contains("Subtotal Bs:", html);
+        Assert.Contains("Subtotal Bs.:", html);
         Assert.Contains("19,00", html);
-        Assert.Contains("Descuento Bs:", html);
+        Assert.Contains("Descuento Bs.:", html);
         Assert.Contains("0,95", html);
         Assert.Contains("18,05", html);
-        Assert.Contains("Son Dieciocho 05/100 Bolivianos", html);
+        Assert.Contains("Son dieciocho 05/100 bolivianos", html);
     }
 
     [Fact]

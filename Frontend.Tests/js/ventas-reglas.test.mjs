@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  debeMantenerVentaBloqueada,
-  resumirVentaParaConfirmar
-} from '../../Frontend/wwwroot/js/ventas-reglas.mjs';
+import { debeMantenerVentaBloqueada, describirItems, estimarTotales, mensajeStockInsuficiente, superaStock, validarVentaAntesDeEnviar } from '../../Frontend/wwwroot/js/ventas-reglas.mjs';
 
 test('mantiene bloqueada la venta aceptada salvo que termine Cancelada', () => {
   assert.equal(debeMantenerVentaBloqueada('Pendiente'), true);
@@ -14,46 +11,36 @@ test('mantiene bloqueada la venta aceptada salvo que termine Cancelada', () => {
   assert.equal(debeMantenerVentaBloqueada('Desconocido'), true);
 });
 
-test('resume la venta con el cliente, los productos y el subtotal', () => {
-  const resumen = resumirVentaParaConfirmar({
-    cliente: { id: 4, razonSocial: '  JUAN   PÉREZ  ' },
-    lineas: [
-      { productoId: 3, descripcion: 'Arroz 1 kg', cantidad: 2, precioUnitario: 9.5 },
-      { productoId: 7, descripcion: 'Azúcar 1 kg', cantidad: 1, precioUnitario: 7 }
-    ]
-  });
+const lineas = [
+  { cantidad: 2, precioUnitario: 10 },
+  { cantidad: 1, precioUnitario: 0.1 }
+];
 
-  assert.equal(resumen.cliente, 'JUAN PÉREZ');
-  assert.equal(resumen.productos, '2 productos (3 unidades)');
-  assert.equal(resumen.subtotal, 'Bs. 26,00');
+test('estima descuento del 5 % para un cliente registrado, redondeando como Ventas', () => {
+  assert.deepEqual(estimarTotales(lineas, { esGenerico: false }),
+    { productos: 2, unidades: 3, subtotal: 20.1, descuento: 1.01, total: 19.09 });
 });
 
-test('usa el singular cuando hay un solo producto y una sola unidad', () => {
-  const resumen = resumirVentaParaConfirmar({
-    cliente: { id: 4, razonSocial: 'Cliente genérico' },
-    lineas: [{ productoId: 3, descripcion: 'Arroz 1 kg', cantidad: 1, precioUnitario: 9.5 }]
-  });
-
-  assert.equal(resumen.productos, '1 producto (1 unidad)');
-  assert.equal(resumen.subtotal, 'Bs. 9,50');
+test('no aplica descuento al cliente genérico ni cuando no hay cliente', () => {
+  assert.equal(estimarTotales(lineas, { esGenerico: true }).descuento, 0);
+  assert.equal(estimarTotales(lineas, null).total, 20.1);
 });
 
-test('avisa cuando todavía no hay cliente ni productos', () => {
-  const resumen = resumirVentaParaConfirmar();
-
-  assert.equal(resumen.cliente, 'Sin cliente seleccionado');
-  assert.equal(resumen.productos, '0 productos (0 unidades)');
-  assert.equal(resumen.subtotal, 'Bs. 0,00');
+test('describe la cantidad de ítems en singular y plural', () => {
+  assert.equal(describirItems({ productos: 1, unidades: 1 }), '1 unidad en 1 producto');
+  assert.equal(describirItems({ productos: 2, unidades: 5 }), '5 unidades en 2 productos');
 });
 
-test('no cuenta unidades de líneas con cantidad no válida', () => {
-  const resumen = resumirVentaParaConfirmar({
-    cliente: { id: 4, razonSocial: 'JUAN PÉREZ' },
-    lineas: [
-      { productoId: 3, descripcion: 'Arroz 1 kg', cantidad: 2, precioUnitario: 9.5 },
-      { productoId: 7, descripcion: 'Azúcar 1 kg', cantidad: 0, precioUnitario: 7 }
-    ]
-  });
+test('limita la cantidad al stock disponible', () => {
+  assert.equal(superaStock(3, 3), false);
+  assert.equal(superaStock(4, 3), true);
+  assert.equal(superaStock(4, undefined), false);
+  assert.equal(mensajeStockInsuficiente('Arroz', 0), '"Arroz" está agotado.');
+  assert.equal(mensajeStockInsuficiente('Arroz', 1), 'De "Arroz" solo hay 1 unidad disponible.');
+});
 
-  assert.equal(resumen.productos, '2 productos (2 unidades)');
+test('no deja registrar una línea con más unidades que el stock', () => {
+  const linea = { productoId: 1, descripcion: 'Arroz', cantidad: 3, precioUnitario: 5, stock: 2 };
+  assert.equal(validarVentaAntesDeEnviar({ cliente: { id: 1 }, lineas: [linea] }),
+    'De "Arroz" solo hay 2 unidades disponibles.');
 });

@@ -75,7 +75,10 @@ public sealed class VentasApiClientFalso : IVentasApiClient
         var subtotal = lineas.Sum(l => l.Subtotal);
         _ventas[id] = new RegistroVentaFalsa
         {
-            Detalle = new VentaDetalleVm(id, nro, fecha, idCliente, cliente, subtotal, descuento, subtotal - descuento, estado, usuario, motivo, lineas)
+            Detalle = new VentaDetalleVm(id, nro, fecha, idCliente, cliente, subtotal, descuento, subtotal - descuento, estado, usuario, motivo, lineas,
+                $"{1000000 + idCliente}",
+                estado == "Anulada" ? "admin" : null,
+                estado == "Anulada" ? fecha.AddMinutes(5) : null)
         };
     }
 
@@ -170,7 +173,13 @@ public sealed class VentasApiClientFalso : IVentasApiClient
         if (registro.Detalle.Estado != "Confirmada")
             return Task.FromResult(new ResultadoOperacion<VentaAnuladaVm>(false, 409, null, "Solo se pueden anular ventas confirmadas."));
 
-        registro.Detalle = registro.Detalle with { Estado = "Anulada", MotivoAnulacion = motivoLimpio };
+        registro.Detalle = registro.Detalle with
+        {
+            Estado = "Anulada",
+            MotivoAnulacion = motivoLimpio,
+            UsuarioAnulacion = "usuario.prueba",
+            FechaAnulacion = DateTime.UtcNow
+        };
         return Task.FromResult(new ResultadoOperacion<VentaAnuladaVm>(true, 202, new VentaAnuladaVm(id, "Anulada"), null));
     }
 }

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
 
-namespace PuntoMarket.Reportes.Infrastructure.Ventas;
+namespace PuntoMarket.Reportes.Infrastructure.Http;
 
-public static class ResilienciaVentas
+public static class ResilienciaHttp
 {
     public static void Configurar(HttpStandardResilienceOptions o)
     {

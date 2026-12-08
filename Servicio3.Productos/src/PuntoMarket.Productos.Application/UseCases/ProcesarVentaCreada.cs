@@ -31,7 +31,7 @@ public sealed class ProcesarVentaCreada : IProcesarVentaCreada
         if (procesado) return Result.Success();
 
         var lineas = evento.Lineas.Select(linea => new LineaStock(linea.ProductoId, linea.Cantidad)).ToArray();
-        var descuento = await stock.DescontarAsync(lineas, ct);
+        var descuento = await stock.DescontarAsync(lineas, evento.Usuario, ct);
         ct.ThrowIfCancellationRequested();
         if (descuento.IsFailure && descuento.Error.Type is not (ErrorType.Validation or ErrorType.NotFound or ErrorType.Conflict))
             return descuento;

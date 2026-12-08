@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS ComprobanteLinea (
   CONSTRAINT FK_Linea_Comprobante FOREIGN KEY (ventaId) REFERENCES Comprobante (ventaId)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Idempotencia: el mensajeId de cada evento ya procesado (igual que ProcessedMessages del demo).
+-- Idempotencia: el mensajeId de cada evento ya procesado.
 CREATE TABLE IF NOT EXISTS ProcessedMessages (
   messageId VARCHAR(64) NOT NULL,
   processedAt DATETIME NOT NULL,

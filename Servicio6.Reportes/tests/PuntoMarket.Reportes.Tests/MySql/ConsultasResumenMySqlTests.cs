@@ -23,7 +23,7 @@ public class ConsultasResumenMySqlTests : BaseDeDatosDePrueba
         await repositorio.GuardarAsync(Crear(2, new DateTime(2026, 12, 2, 1, 30, 0), Linea(3, "Arroz 1 kg", 3, 9.5m)), default);
         await repositorio.GuardarAsync(Crear(3, new DateTime(2026, 12, 3, 15, 0, 0), Linea(9, "Leche 1 l", 5, 4m), Linea(3, "Arroz 1 kg", 1, 9.5m)), default);
         await repositorio.GuardarAsync(Crear(4, new DateTime(2026, 12, 3, 16, 0, 0), Linea(7, "Aceite 1 l", 10, 12m)), default);
-        await repositorio.MarcarAnuladoAsync(4, "Error de digitación", default);
+        await repositorio.MarcarAnuladoAsync(4, "Error de digitación", "admin", DateTime.UtcNow, default);
     }
 
     [FactSiHayMySql]
@@ -70,7 +70,7 @@ public class ConsultasResumenMySqlTests : BaseDeDatosDePrueba
     {
         var repositorio = new MySqlComprobanteRepository(DataSource);
         await repositorio.GuardarAsync(Crear(1, new DateTime(2026, 12, 1, 14, 0, 0), Linea(3, "Arroz 1 kg", 1, 9.5m)), default);
-        await repositorio.MarcarAnuladoAsync(1, "Error", default);
+        await repositorio.MarcarAnuladoAsync(1, "Error", "admin", DateTime.UtcNow, default);
 
         Assert.Empty(await new MySqlConsultaProductosMasVendidos(DataSource).ConsultarAsync(10, default));
         Assert.Empty(await new MySqlConsultaTendenciaDeVentas(DataSource).ConsultarAsync(default));

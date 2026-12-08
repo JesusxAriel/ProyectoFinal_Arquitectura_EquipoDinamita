@@ -10,7 +10,7 @@
         <div>
             <span class="eyebrow">PUNTOMARKET · REPORTES</span>
             <h1>Resumen de ventas</h1>
-            <p class="text-secondary mb-0">Ventas confirmadas agrupadas por producto y por día.</p>
+            <p class="text-secondary mb-0">Ventas confirmadas agrupadas por producto, por día y por categoría.</p>
         </div>
         <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver lista de ventas</a>
     </div>
@@ -30,7 +30,7 @@
                             <span class="directory-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
                             <div>
                                 <h2>Ventas por producto</h2>
-                                <p>Monto acumulado en bolivianos.</p>
+                                <p>Monto acumulado en Bs. Fuente: servicio de Ventas.</p>
                             </div>
                         </div>
                     </div>
@@ -47,7 +47,7 @@
                             <span class="directory-icon"><i class="bi bi-graph-up" aria-hidden="true"></i></span>
                             <div>
                                 <h2>Ventas por día</h2>
-                                <p>Evolución diaria confirmada.</p>
+                                <p>Evolución diaria confirmada. Fuente: servicio de Ventas.</p>
                             </div>
                         </div>
                     </div>
@@ -57,6 +57,55 @@
                 </section>
             </div>
         </div>
+
+        <section class="directory-card mb-4" aria-label="Gráfico de ventas por categoría">
+            <div class="directory-top">
+                <div class="directory-title">
+                    <span class="directory-icon"><i class="bi bi-pie-chart" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Ventas por categoría</h2>
+                        <p>Fuentes: servicio de Ventas (productos vendidos) y servicio de Productos (categoría de cada uno).</p>
+                    </div>
+                </div>
+            </div>
+            @if (res.AvisoCategorias is not null)
+            {
+                <p class="alert alert-warning m-3" role="alert">@res.AvisoCategorias</p>
+            }
+            else if (Model.Categorias.Count == 0)
+            {
+                <p class="text-center text-secondary py-4 mb-0">Sin datos por categoría.</p>
+            }
+            else
+            {
+                <div class="row g-3 p-3 align-items-center">
+                    <div class="col-lg-6">
+                        <canvas id="graficoPorCategoria" height="220" role="img" aria-label="Gráfico circular de ventas por categoría"></canvas>
+                    </div>
+                    <div class="col-lg-6 table-responsive">
+                        <table class="table table-hover align-middle mb-0 reportes-tabla">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Categoría</th>
+                                    <th scope="col" class="text-end">Unidades</th>
+                                    <th scope="col" class="text-end">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var categoria in Model.Categorias)
+                                {
+                                    <tr>
+                                        <td>@categoria.Categoria</td>
+                                        <td class="text-end">@categoria.Unidades.ToString("N0")</td>
+                                        <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(categoria.Monto)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </section>
 
         <div class="row g-4">
             <div class="col-lg-6">
@@ -152,15 +201,29 @@
 }
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/lib/chart.js/dist/chart.umd.js"></script>
     <script>
         (() => {
             const ctxProd = document.getElementById("graficoPorProducto");
             const ctxDia = document.getElementById("graficoPorDia");
-            if (typeof Chart === "undefined") return;
+            const ctxCategoria = document.getElementById("graficoPorCategoria");
+            const avisarSinGrafico = canvas => {
+                const aviso = document.createElement("p");
+                aviso.className = "alert alert-warning m-3";
+                aviso.setAttribute("role", "alert");
+                aviso.textContent = "No se pudo mostrar el gráfico. Los datos están disponibles en las tablas de esta página.";
+                canvas.replaceWith(aviso);
+            };
+            const crearGrafico = (canvas, configuracion) => {
+                try {
+                    new Chart(canvas, configuracion);
+                } catch {
+                    avisarSinGrafico(canvas);
+                }
+            };
 
             if (ctxProd) {
-                new Chart(ctxProd, {
+                crearGrafico(ctxProd, {
                     type: "bar",
                     data: {
                         labels: @Html.Raw(Model.EtiquetasProductosJson),
@@ -179,8 +242,27 @@
                 });
             }
 
+            if (ctxCategoria) {
+                crearGrafico(ctxCategoria, {
+                    type: "doughnut",
+                    data: {
+                        labels: @Html.Raw(Model.EtiquetasCategoriasJson),
+                        datasets: [{
+                            label: "Monto (Bs.)",
+                            data: @Html.Raw(Model.MontosCategoriasJson),
+                            backgroundColor: ["#F59E0B", "#1E293B", "#10B981", "#EF4444", "#3B82F6", "#8B5CF6", "#14B8A6", "#64748B"]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: "right" } }
+                    }
+                });
+            }
+
             if (ctxDia) {
-                new Chart(ctxDia, {
+                crearGrafico(ctxDia, {
                     type: "line",
                     data: {
                         labels: @Html.Raw(Model.FechasDiasJson),

@@ -11,6 +11,7 @@ builder.Services.AgregarAutorizacionReportes();
 builder.Services.AddReportesApplication();
 builder.Services.AddReportesInfrastructure(builder.Configuration);
 builder.Services.AddReportesClienteVentas(builder.Configuration);
+builder.Services.AddReportesClientesDeCatalogo(builder.Configuration);
 builder.Services.AddReportesMensajeria(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
