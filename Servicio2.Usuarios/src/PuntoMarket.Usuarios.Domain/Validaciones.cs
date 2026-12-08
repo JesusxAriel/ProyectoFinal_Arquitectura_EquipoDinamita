@@ -27,6 +27,15 @@ public static class Validaciones
             ? Result.Fail($"{campo} contiene caracteres no permitidos.")
             : Result.Ok();
 
+    public static Result SinEspaciosNiCaracteresDeControl(string? valor, string campo)
+    {
+        var texto = valor ?? "";
+        if (texto.Any(char.IsControl) || texto.Trim().Any(char.IsWhiteSpace))
+            return Result.Fail($"{campo} no puede contener espacios ni caracteres no permitidos.");
+
+        return Result.Ok();
+    }
+
     public static Result NombrePersona(string? valor, string campo)
     {
         var control = SinCaracteresDeControl(valor, campo);

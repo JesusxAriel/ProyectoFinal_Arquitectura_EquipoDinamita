@@ -96,7 +96,7 @@ public sealed class Usuario
 
         return Result<Usuario>.Ok(new Usuario(
             SinAsignar,
-            Texto.NormalizarEspacios(username),
+            NormalizarUsername(username),
             NormalizarCorreo(correo),
             Texto.NormalizarEspacios(nombres),
             Texto.NormalizarEspacios(apellidoPaterno),
@@ -225,7 +225,10 @@ public sealed class Usuario
     private static Result ValidarUsername(string? username) =>
         Validaciones.PrimerError(
             Validaciones.NoVacio(username, CampoUsername),
-            Validaciones.LongitudMaxima(username, LongitudMaximaUsername, CampoUsername));
+            Validaciones.SinEspaciosNiCaracteresDeControl(username, CampoUsername),
+            Validaciones.LongitudMaxima(NormalizarUsername(username), LongitudMaximaUsername, CampoUsername));
+
+    private static string NormalizarUsername(string? username) => (username ?? "").Trim();
 
     private static string? NormalizarOpcional(string? valor)
     {

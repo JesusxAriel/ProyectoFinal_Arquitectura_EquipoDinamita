@@ -60,6 +60,62 @@ public class UsuarioTests
     }
 
     [Fact]
+    public void Crear_rechaza_username_con_espacio_interno()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "juan perez", Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal(
+            "El nombre de usuario no puede contener espacios ni caracteres no permitidos.",
+            resultado.Error);
+    }
+
+    [Fact]
+    public void Crear_recorta_espacios_exteriores_del_username()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "  jperez  ", Responsable, Ahora);
+
+        Assert.True(resultado.IsOk);
+        Assert.Equal("jperez", resultado.Value.Username);
+    }
+
+    [Fact]
+    public void Crear_rechaza_username_con_caracter_de_control()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "j\u0001perez", Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal(
+            "El nombre de usuario no puede contener espacios ni caracteres no permitidos.",
+            resultado.Error);
+    }
+
+    [Fact]
+    public void Crear_rechaza_username_mas_largo_que_la_columna()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero,
+            new string('a', Usuario.LongitudMaximaUsername + 1), Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+    }
+
+    [Fact]
+    public void Actualizar_no_cambia_el_username()
+    {
+        var usuario = CrearValido().Value;
+
+        var resultado = usuario.Actualizar(
+            "Juana", "Pérez", "Soto", "juana@correo.com", RolCajero, Responsable, Ahora);
+
+        Assert.True(resultado.IsOk);
+        Assert.Equal("jperez", usuario.Username);
+    }
+
+    [Fact]
     public void Crear_rechaza_nombres_mas_largos_que_la_columna()
     {
         var resultado = Usuario.Crear(
