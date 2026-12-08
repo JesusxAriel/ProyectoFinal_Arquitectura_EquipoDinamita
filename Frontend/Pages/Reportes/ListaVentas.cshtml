@@ -1,5 +1,6 @@
 @page "/Reportes/ListaVentas"
 @model PuntoMarket.Frontend.Pages.Reportes.ListaVentasModel
+@using PuntoMarket.Frontend.Compartido
 @{
     ViewData["Title"] = "Listado de ventas";
 }
@@ -90,7 +91,7 @@
                         {
                             <tr>
                                 <td class="fw-semibold">@v.NroComprobante</td>
-                                <td class="text-nowrap">@v.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-nowrap">@FormatoBolivia.FechaHora(v.Fecha)</td>
                                 <td>@v.RazonSocialCliente</td>
                                 <td>@ListaVentasModel.EstadoVisible(v.Estado)</td>
                                 <td class="text-end fw-semibold">Bs. @v.Total.ToString("N2")</td>
