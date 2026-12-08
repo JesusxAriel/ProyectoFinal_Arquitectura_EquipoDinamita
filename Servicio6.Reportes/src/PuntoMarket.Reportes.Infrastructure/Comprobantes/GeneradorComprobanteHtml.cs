@@ -166,7 +166,7 @@ public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
     private static string RecuadroTotal(ComprobanteDto comprobante) => $"""
         <section class="cierre">
         {Subtotales(comprobante)}<div class="recuadro-total">
-        <span class="total-etiqueta">Total Bs</span>
+        <span class="total-etiqueta">Total Bs.</span>
         <span class="total-monto">{Dinero(comprobante.Total)}</span>
         </div>
         </section>
@@ -175,7 +175,7 @@ public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
 
     private static string Subtotales(ComprobanteDto comprobante) =>
         comprobante.Descuento > 0
-            ? $"<dl class=\"subtotales\"><dt>Subtotal Bs:</dt> <dd>{Dinero(comprobante.Subtotal)}</dd> <dt>Descuento Bs:</dt> <dd>{Dinero(comprobante.Descuento)}</dd></dl>\n"
+            ? $"<dl class=\"subtotales\"><dt>Subtotal Bs.:</dt> <dd>{Dinero(comprobante.Subtotal)}</dd> <dt>Descuento Bs.:</dt> <dd>{Dinero(comprobante.Descuento)}</dd></dl>\n"
             : string.Empty;
 
     private static string EnLetras(ComprobanteDto comprobante) =>

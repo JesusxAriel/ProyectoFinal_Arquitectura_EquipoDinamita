@@ -27,7 +27,7 @@ public class ComprobanteServiceTests
         Assert.Equal(19.00m, dto.Subtotal);
         Assert.Equal(0.95m, dto.Descuento);
         Assert.Equal(18.05m, dto.Total);
-        Assert.Equal("Son Dieciocho 05/100 Bolivianos", dto.TotalEnLetras);
+        Assert.Equal("Son dieciocho 05/100 bolivianos", dto.TotalEnLetras);
         Assert.Equal("jperez", dto.UsuarioVenta);
         Assert.False(dto.EstaAnulada);
         Assert.Null(dto.MotivoAnulacion);

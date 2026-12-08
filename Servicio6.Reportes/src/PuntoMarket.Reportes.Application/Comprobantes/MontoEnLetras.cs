@@ -34,14 +34,14 @@ public static class MontoEnLetras
         var entero = (int)decimal.Truncate(redondeado);
         var centavos = (int)((redondeado - entero) * 100);
 
-        return $"Son {EnPalabras(entero)} {centavos:00}/100 Bolivianos";
+        return $"Son {EnPalabras(entero)} {centavos:00}/100 bolivianos";
     }
 
     private static string EnPalabras(int numero)
     {
         if (numero == 0)
         {
-            return "Cero";
+            return "cero";
         }
 
         var partes = new List<string>();
@@ -64,7 +64,7 @@ public static class MontoEnLetras
             partes.Add(MenorQueMil(resto));
         }
 
-        return ConInicialesMayusculas(string.Join(' ', partes));
+        return string.Join(' ', partes);
     }
 
     private static string MenorQueMil(int numero)
@@ -97,10 +97,4 @@ public static class MontoEnLetras
 
         return string.Join(' ', palabras);
     }
-
-    private static string ConInicialesMayusculas(string texto) =>
-        string.Join(
-            ' ',
-            texto.Split(' ').Select(palabra =>
-                palabra == "y" ? palabra : char.ToUpperInvariant(palabra[0]) + palabra[1..]));
 }
