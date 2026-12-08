@@ -16,13 +16,13 @@ public static class ProveedorSeeder
     // El número SQL solo identifica la marca de seed existente; no sustituye al ObjectId.
     public static IReadOnlyList<(int N, DatosProveedor Datos)> Datos { get; } = Array.AsReadOnly(new (int, DatosProveedor)[]
     {
-        (1, new("PIL Andina S.A.", "44112233", "ventas.cbba@pilandina.com.bo", false)),
-        (2, new("EMBOL S.A. (Coca-Cola)", "44556677", "pedidos.cbba@embol.com.bo", false)),
-        (3, new("Sofía SHE S.A.", "44889900", "contacto.cbba@sofia.com.bo", true)),
-        (4, new("CBN (Cervecería Boliviana Nacional)", "44224466", "distribucion@cbn.com.bo", false)),
-        (5, new("Unilever Bolivia", "44335577", "atencion@unilever.com", false)),
-        (6, new("Industrias Venado S.A. (Kris)", "44118899", "ventas@venado.com.bo", false)),
-        (7, new("Arcor Bolivia", "44778811", "pedidos@arcor.com.bo", false))
+        (1, new("PIL Andina S.A.", "74112233", "ventas.cbba@pilandina.com.bo", false)),
+        (2, new("EMBOL S.A. (Coca-Cola)", "74556677", "pedidos.cbba@embol.com.bo", false)),
+        (3, new("Sofía SHE S.A.", "74889900", "contacto.cbba@sofia.com.bo", true)),
+        (4, new("CBN (Cervecería Boliviana Nacional)", "74224466", "distribucion@cbn.com.bo", false)),
+        (5, new("Unilever Bolivia", "74335577", "atencion@unilever.com", false)),
+        (6, new("Industrias Venado S.A. (Kris)", "74118899", "ventas@venado.com.bo", false)),
+        (7, new("Arcor Bolivia", "74778811", "pedidos@arcor.com.bo", false))
     });
 
     internal static async Task SembrarAsync(IMongoCollection<ProveedorDocument> coleccion, ILogger logger, CancellationToken ct)

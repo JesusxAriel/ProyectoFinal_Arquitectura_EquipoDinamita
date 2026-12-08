@@ -5,7 +5,6 @@ namespace Proveedores.Tests;
 public class ProveedorValidacionesTests
 {
     [Theory]
-    [InlineData("44112233")]
     [InlineData("71234567")]
     [InlineData("61234567")]
     [InlineData(" 71234567 ")]
@@ -17,6 +16,8 @@ public class ProveedorValidacionesTests
     }
 
     [Theory]
+    [InlineData("44112233")]
+    [InlineData("40000001")]
     [InlineData("+59144112233")]
     [InlineData("+59171234567")]
     [InlineData("+59161234567")]

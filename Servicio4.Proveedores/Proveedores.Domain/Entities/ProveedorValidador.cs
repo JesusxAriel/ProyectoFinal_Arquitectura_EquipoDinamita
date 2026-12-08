@@ -11,7 +11,7 @@ namespace Proveedores.Domain.Entities;
 //   Factory Method y Actualizar reutilizan estas reglas y devuelven Result, no excepciones de negocio.
 public static class ProveedorValidador
 {
-    private static readonly Regex FormatoNumero = new(@"\A[467][0-9]{7}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private static readonly Regex FormatoNumero = new(@"\A[67][0-9]{7}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex FormatoLocal = new(@"\A[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex EtiquetaDominio = new(@"\A[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private static readonly Regex LlamadaEjecutable = new(@"\b(?:alert|eval|prompt|confirm|setTimeout|setInterval|Function)\s*\(", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);

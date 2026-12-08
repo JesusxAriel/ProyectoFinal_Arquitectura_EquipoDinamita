@@ -137,7 +137,7 @@ public class MongoPersistenceTests
             var desactivador = await _repo.ObtenerPorIdAsync(creado.Id, default);
             desactivador!.Desactivar("admin-b", DateTime.UtcNow);
             Assert.True((await _repo.ActualizarAsync(desactivador, default)).IsSuccess);
-            editor!.Actualizar(new DatosProveedor("Edicion obsoleta", "40000002", null, false), "admin-a", DateTime.UtcNow);
+            editor!.Actualizar(new DatosProveedor("Edicion obsoleta", "70000002", null, false), "admin-a", DateTime.UtcNow);
             var r = await _repo.ActualizarAsync(editor, default);
             Assert.Equal(ProveedorErrors.CambioConcurrente, r.Error);
             var final = await _repo.ObtenerPorIdAsync(creado.Id, default);
@@ -160,7 +160,7 @@ public class MongoPersistenceTests
                 _coleccion!, NullLogger<MongoProveedorRepository>.Instance)).ToArray();
             var copias = await Task.WhenAll(repos.Select(r => r.ObtenerPorIdAsync(creado.Id, default)));
             for (var i = 0; i < copias.Length; i++)
-                copias[i]!.Actualizar(new DatosProveedor($"Cambio {i}", "40000001", null, false), $"admin-{i}", DateTime.UtcNow);
+                copias[i]!.Actualizar(new DatosProveedor($"Cambio {i}", "70000001", null, false), $"admin-{i}", DateTime.UtcNow);
             var resultados = await Task.WhenAll(repos.Select((r, i) => r.ActualizarAsync(copias[i]!, default)));
             Assert.Equal(1, resultados.Count(r => r.IsSuccess));
             Assert.Equal(7, resultados.Count(r => r.Error == ProveedorErrors.CambioConcurrente));
@@ -229,7 +229,7 @@ public class MongoPersistenceTests
         if (_cliente is not null) await _cliente.DropDatabaseAsync(_nombreBd);
     }
 
-    private static Proveedor Nuevo(string nombre, string numero = "40000001") =>
+    private static Proveedor Nuevo(string nombre, string numero = "70000001") =>
         ProveedorCreatorSelector.Para(false).Crear(new DatosProveedor(nombre, numero, null, false), "sub-test", DateTime.UtcNow).Value;
 
     [MongoFact]
@@ -303,7 +303,7 @@ public class MongoPersistenceTests
         await PrepararAsync();
         try
         {
-            foreach (var (n, num) in new[] { ("Café Sur", "40000003"), ("Azúcar Norte", "40000001"), ("Bebidas Este", "40000002") })
+            foreach (var (n, num) in new[] { ("Café Sur", "70000003"), ("Azúcar Norte", "70000001"), ("Bebidas Este", "70000002") })
                 await _repo!.AgregarAsync(Nuevo(n, num), default);
 
             var porNombre = await _repo!.ListarAsync(new ListarProveedoresQuery { Pagina = 1, TamanoPagina = 10 }, default);
@@ -328,13 +328,13 @@ public class MongoPersistenceTests
             Assert.Equal(7, await _coleccion!.CountDocumentsAsync(_ => true));
             var esperados = new[]
             {
-                ("PIL Andina S.A.", "44112233", "ventas.cbba@pilandina.com.bo", false),
-                ("EMBOL S.A. (Coca-Cola)", "44556677", "pedidos.cbba@embol.com.bo", false),
-                ("Sofía SHE S.A.", "44889900", "contacto.cbba@sofia.com.bo", true),
-                ("CBN (Cervecería Boliviana Nacional)", "44224466", "distribucion@cbn.com.bo", false),
-                ("Unilever Bolivia", "44335577", "atencion@unilever.com", false),
-                ("Industrias Venado S.A. (Kris)", "44118899", "ventas@venado.com.bo", false),
-                ("Arcor Bolivia", "44778811", "pedidos@arcor.com.bo", false)
+                ("PIL Andina S.A.", "74112233", "ventas.cbba@pilandina.com.bo", false),
+                ("EMBOL S.A. (Coca-Cola)", "74556677", "pedidos.cbba@embol.com.bo", false),
+                ("Sofía SHE S.A.", "74889900", "contacto.cbba@sofia.com.bo", true),
+                ("CBN (Cervecería Boliviana Nacional)", "74224466", "distribucion@cbn.com.bo", false),
+                ("Unilever Bolivia", "74335577", "atencion@unilever.com", false),
+                ("Industrias Venado S.A. (Kris)", "74118899", "ventas@venado.com.bo", false),
+                ("Arcor Bolivia", "74778811", "pedidos@arcor.com.bo", false)
             };
             for (var i = 0; i < esperados.Length; i++)
             {

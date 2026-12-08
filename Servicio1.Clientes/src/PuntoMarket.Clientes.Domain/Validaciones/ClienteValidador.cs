@@ -17,7 +17,7 @@ public static partial class ClienteValidador
     public const int CorreoMaximo = 150;
 
     [GeneratedRegex("^[0-9]+$")] private static partial Regex SoloDigitos();
-    [GeneratedRegex("^[467][0-9]{7}$")] private static partial Regex TelefonoBoliviano();
+    [GeneratedRegex("^[67][0-9]{7}$")] private static partial Regex TelefonoBoliviano();
     [GeneratedRegex(@"\s+")] private static partial Regex EspaciosRepetidos();
     [GeneratedRegex("""^[\p{L}\p{M}\p{Nd}\p{Zs}&.,\-'"()/°]+$""")]
     private static partial Regex RazonSocialCaracteresPermitidos();
@@ -42,7 +42,7 @@ public static partial class ClienteValidador
             Agregar(errores, "correo", "El correo electrónico no es válido.");
 
         if (telefono is not null && !TelefonoBoliviano().IsMatch(telefono))
-            Agregar(errores, "telefono", "El teléfono debe tener 8 dígitos y comenzar con 4, 6 o 7.");
+            Agregar(errores, "telefono", "El teléfono debe tener 8 dígitos y comenzar con 6 o 7.");
 
         if (errores.Count > 0)
             return Result.Failure<DatosCliente>(ClienteErrors.DatosInvalidos(

@@ -43,7 +43,7 @@ Errores: `ProblemDetails` con `code` y, en validación, `errors` por campo (400)
 
 - NIT/CI: 5–15 dígitos, único **entre clientes activos** (columna virtual `nitCiActivo` + índice único). El NIT `0` está reservado al cliente genérico "Sin Nombre".
 - El cliente genérico no se edita ni se da de baja. No se edita un cliente inactivo. No se reactiva si otro activo usa el mismo NIT/CI.
-- Razón social obligatoria (≤150), correo opcional válido, teléfono opcional de 8 dígitos que empieza con 4, 6 o 7 (misma política que Proveedores).
+- Razón social obligatoria (≤150), correo opcional válido, teléfono opcional de 8 dígitos que empieza con 6 o 7 (misma política que Proveedores).
 - Baja lógica: nunca se borra la fila. Auditoría (`idUsuarioCreacion`, `idUsuarioActualizacion`, fechas UTC) la fija el servidor con el claim `preferred_username`; no hay FK a la tabla de Usuarios (otra base).
 
 ## Base de datos

@@ -160,11 +160,22 @@ public class ClienteValidadorTests
     [InlineData("12345678")]    // empieza con 1
     [InlineData("7712345")]     // 7 dígitos
     [InlineData("+59177123456")]
+    [InlineData("44123456")]
     public void Telefono_invalido_se_rechaza(string telefono)
     {
         var r = ClienteValidador.Validar(new DatosCliente("12345", "Ana", null, telefono));
         Assert.True(r.IsFailure);
         Assert.Contains("telefono", r.Error.Fields!.Keys);
+    }
+
+    [Theory]
+    [InlineData("61234567")]
+    [InlineData("71234567")]
+    public void Telefono_celular_con_6_o_7_se_acepta(string telefono)
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", "Ana", null, telefono));
+        Assert.True(r.IsSuccess);
+        Assert.Equal(telefono, r.Value.Telefono);
     }
 
     [Fact]

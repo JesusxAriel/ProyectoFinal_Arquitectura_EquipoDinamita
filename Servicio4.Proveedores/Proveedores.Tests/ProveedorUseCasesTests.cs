@@ -90,10 +90,10 @@ public class ProveedorUseCasesTests
     [Fact]
     public async Task Actualizar_ConNombreDeOtroProveedorActivo_Conflicto()
     {
-        await Crear().EjecutarAsync(Datos.Request("Uno", "40000001"), default);
-        var dos = (await Crear().EjecutarAsync(Datos.Request("Dos", "40000002"), default)).Value;
+        await Crear().EjecutarAsync(Datos.Request("Uno", "70000001"), default);
+        var dos = (await Crear().EjecutarAsync(Datos.Request("Dos", "70000002"), default)).Value;
 
-        var r = await Actualizar().EjecutarAsync(dos.Id, Datos.Request("uno", "40000002"), default);
+        var r = await Actualizar().EjecutarAsync(dos.Id, Datos.Request("uno", "70000002"), default);
 
         Assert.Equal(ProveedorErrors.NombreDuplicado, r.Error);
     }
@@ -101,8 +101,8 @@ public class ProveedorUseCasesTests
     [Fact]
     public async Task Actualizar_ConservandoSuPropioNombre_Funciona()
     {
-        var uno = (await Crear().EjecutarAsync(Datos.Request("Uno", "40000001"), default)).Value;
-        var r = await Actualizar().EjecutarAsync(uno.Id, Datos.Request("Uno", "40000005"), default);
+        var uno = (await Crear().EjecutarAsync(Datos.Request("Uno", "70000001"), default)).Value;
+        var r = await Actualizar().EjecutarAsync(uno.Id, Datos.Request("Uno", "70000005"), default);
         Assert.True(r.IsSuccess);
     }
 
@@ -170,9 +170,9 @@ public class ProveedorUseCasesTests
     [Fact]
     public async Task Reactivar_ConNombreYaTomadoPorOtroActivo_RechazaPorConflicto()
     {
-        var viejo = (await Crear().EjecutarAsync(Datos.Request("Repetido", "40000001"), default)).Value;
+        var viejo = (await Crear().EjecutarAsync(Datos.Request("Repetido", "70000001"), default)).Value;
         await Desactivar().EjecutarAsync(viejo.Id, default);
-        await Crear().EjecutarAsync(Datos.Request("Repetido", "40000002"), default);
+        await Crear().EjecutarAsync(Datos.Request("Repetido", "70000002"), default);
 
         var r = await Reactivar().EjecutarAsync(viejo.Id, default);
 
@@ -190,9 +190,9 @@ public class ProveedorUseCasesTests
     [Fact]
     public async Task Listar_BuscaOrdenaFiltraYPagina()
     {
-        foreach (var (n, num) in new[] { ("Cafe Sur", "40000003"), ("Azucar Norte", "40000001"), ("Bebidas Este", "40000002"), ("Cafe Oeste", "40000004") })
+        foreach (var (n, num) in new[] { ("Cafe Sur", "70000003"), ("Azucar Norte", "70000001"), ("Bebidas Este", "70000002"), ("Cafe Oeste", "70000004") })
             await Crear().EjecutarAsync(Datos.Request(n, num), default);
-        var inactivo = (await Crear().EjecutarAsync(Datos.Request("Zeta Inactivo", "40000009"), default)).Value;
+        var inactivo = (await Crear().EjecutarAsync(Datos.Request("Zeta Inactivo", "70000009"), default)).Value;
         await Desactivar().EjecutarAsync(inactivo.Id, default);
 
         var listar = new ListarProveedores(_repo);

@@ -8,7 +8,7 @@ public static class ProveedorErrors
     public static readonly Error NombreInvalido = Error.Validation("Proveedor.NombreInvalido",
         "El nombre debe contener letras o números y puntuación comercial; no admite HTML, código ni caracteres de control o invisibles.");
     public static readonly Error NumeroInvalido = Error.Validation("Proveedor.NumeroInvalido",
-        "El teléfono debe tener 8 dígitos y comenzar con 4, 6 o 7, sin prefijos ni espacios interiores.");
+        "El teléfono debe tener 8 dígitos y comenzar con 6 o 7, sin prefijos ni espacios interiores.");
     public static readonly Error CambioConcurrente = Error.Conflict(
         "Proveedor.CambioConcurrente", "El proveedor fue modificado por otra solicitud. Actualice los datos e inténtelo de nuevo.");
 
