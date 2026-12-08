@@ -32,6 +32,7 @@ services:
       start_period: 40s
 
   gateway:
+    restart: unless-stopped
     build:
       context: ./Gateway
     environment:
@@ -66,6 +67,7 @@ services:
       - "127.0.0.1:${GATEWAY_PUBLISHED_PORT:-5000}:8080"
 
   frontend:
+    restart: unless-stopped
     build:
       context: ./Frontend
     environment:
@@ -91,6 +93,7 @@ services:
       - "127.0.0.1:${FRONTEND_PUBLISHED_PORT:-5100}:8080"
 
   usuarios-ms:
+    restart: unless-stopped
     build:
       context: ./Servicio2.Usuarios
     environment:
@@ -134,6 +137,7 @@ services:
       - "127.0.0.1:${USUARIOS_PUBLISHED_PORT:-5003}:8080"
 
   clientes-ms:
+    restart: unless-stopped
     build:
       context: ./Servicio1.Clientes
     environment:
@@ -167,6 +171,7 @@ services:
       - "127.0.0.1:${CLIENTES_PUBLISHED_PORT:-5001}:8080"
 
   productos-ms:
+    restart: unless-stopped
     build:
       context: ./Servicio3.Productos
     environment:
@@ -205,6 +210,7 @@ services:
       - "127.0.0.1:${PRODUCTOS_PUBLISHED_PORT:-5004}:8080"
 
   proveedores-ms:
+    restart: unless-stopped
     build:
       context: ./Servicio4.Proveedores
     environment:
@@ -239,6 +245,7 @@ services:
       - "127.0.0.1:${PROVEEDORES_PUBLISHED_PORT:-5005}:8080"
 
   ventas-ms:
+    restart: unless-stopped
     build:
       context: ./Servicio5.Ventas
     environment:
@@ -276,6 +283,7 @@ services:
       - "127.0.0.1:${VENTAS_PUBLISHED_PORT:-5006}:8080"
 
   reportes-ms:
+    restart: unless-stopped
     build:
       context: ./Servicio6.Reportes
     environment:

@@ -9,6 +9,8 @@ namespace PuntoMarket.Ventas.Infrastructure.Messaging;
 public sealed class ConexionRabbitMq : IDisposable
 {
     private const int IntentosMaximos = 3;
+    private const string ColaDeProductos = "productos.queue";
+    private const string ColaDeReportes = "reportes.queue";
     private static readonly TimeSpan PausaEntreIntentos = TimeSpan.FromSeconds(2);
     private readonly object sincronizacion = new();
     private readonly RabbitMqOpciones opciones;
@@ -16,6 +18,7 @@ public sealed class ConexionRabbitMq : IDisposable
     private readonly Action<TimeSpan, CancellationToken> esperar;
     private readonly ILogger<ConexionRabbitMq> logger;
     private IConnection? conexion;
+    private bool colasDeclaradas;
     private bool liberada;
 
     public ConexionRabbitMq(RabbitMqOpciones opciones, ILogger<ConexionRabbitMq> logger)
@@ -37,8 +40,9 @@ public sealed class ConexionRabbitMq : IDisposable
     }
 
     /// <summary>
-    /// Entrega un canal nuevo con el exchange contractual declarado. Disponerlo con using y no
-    /// compartirlo entre operaciones concurrentes. La API 6.6 abre la conexión de forma síncrona.
+    /// Entrega un canal nuevo con el exchange contractual declarado (y, en el primero de cada conexión,
+    /// también las colas de Productos y Reportes). Disponerlo con using y no compartirlo entre operaciones concurrentes.
+    /// La API 6.6 abre la conexión de forma síncrona.
     /// </summary>
     public IModel CrearCanal(CancellationToken ct = default)
     {
@@ -50,6 +54,7 @@ public sealed class ConexionRabbitMq : IDisposable
             {
                 conexion.Dispose();
                 conexion = null;
+                colasDeclaradas = false;
             }
 
             conexion ??= AbrirConReintentos(ct);
@@ -60,6 +65,11 @@ public sealed class ConexionRabbitMq : IDisposable
                 ct.ThrowIfCancellationRequested();
                 canal.ExchangeDeclare(opciones.Exchange, ExchangeType.Topic, durable: true, autoDelete: false, arguments: null);
                 ct.ThrowIfCancellationRequested();
+                if (!colasDeclaradas)
+                {
+                    DeclararColasDeDestino(canal);
+                    colasDeclaradas = true;
+                }
                 return canal;
             }
             catch
@@ -87,6 +97,25 @@ public sealed class ConexionRabbitMq : IDisposable
                 anterior?.Dispose();
             }
         }
+    }
+
+    /// <summary>
+    /// Ventas publica con mandatory: true, así que la publicación falla si ninguna cola recibe el mensaje.
+    /// Se declaran aquí las colas de Productos y Reportes para no depender de que hayan arrancado antes.
+    /// La declaración es idempotente y debe tener los mismos argumentos que la de cada consumidor:
+    /// si difieren, RabbitMQ rechaza la segunda declaración.
+    /// </summary>
+    private void DeclararColasDeDestino(IModel canal)
+    {
+        DeclararCola(canal, ColaDeProductos, "venta.creada", "venta.anulada");
+        DeclararCola(canal, ColaDeReportes, "venta.confirmada", "venta.anulada");
+    }
+
+    private void DeclararCola(IModel canal, string cola, params string[] routingKeys)
+    {
+        canal.QueueDeclare(cola, durable: true, exclusive: false, autoDelete: false, arguments: null);
+        foreach (var routingKey in routingKeys)
+            canal.QueueBind(cola, opciones.Exchange, routingKey, arguments: null);
     }
 
     private IConnection AbrirConReintentos(CancellationToken ct)

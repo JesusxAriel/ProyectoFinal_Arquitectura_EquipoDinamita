@@ -40,7 +40,13 @@
                             <li class="nav-item"><a class="nav-link @(actual.StartsWith("/Productos") ? "active" : "")" asp-page="/Productos/Index">Productos</a></li>
                             <li class="nav-item"><a class="nav-link @(actual.StartsWith("/Clientes") ? "active" : "")" asp-page="/Clientes/Index">Clientes</a></li>
                             <li class="nav-item"><a class="nav-link @(actual.StartsWith("/Proveedores") ? "active" : "")" asp-page="/Proveedores/Index">Proveedores</a></li>
-                            <li class="nav-item"><a class="nav-link @(actual.StartsWith("/Ventas") ? "active" : "")" asp-page="/Ventas/Nueva">Ventas</a></li>
+                            <li class="nav-item dropdown">
+                                <button type="button" class="nav-link btn btn-link dropdown-toggle @(actual.StartsWith("/Ventas") ? "active" : "")" data-bs-toggle="dropdown" aria-expanded="false">Ventas</button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-page="/Ventas/Nueva">Nueva venta</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Ventas/Historial">Historial de ventas</a></li>
+                                </ul>
+                            </li>
                             <li class="nav-item dropdown">
                                 <button type="button" class="nav-link btn btn-link dropdown-toggle @(actual.StartsWith("/Reportes") ? "active" : "")" data-bs-toggle="dropdown" aria-expanded="false">Reportes</button>
                                 <ul class="dropdown-menu">

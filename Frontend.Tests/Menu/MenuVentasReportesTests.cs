@@ -33,6 +33,10 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
                 debeCambiarPassword = false
             });
         });
+        gateway.MapGet("/api/ventas", () => Results.Json(new
+        {
+            items = Array.Empty<object>(), pagina = 1, tamanoPagina = 10, total = 0, totalPaginas = 0
+        }));
         gateway.MapGet("/api/reportes/resumen", () => Results.Json(new { porProducto = Array.Empty<object>(), porDia = Array.Empty<object>() }));
         gateway.MapGet("/api/reportes/lista-ventas", () => Results.Json(new
         {
@@ -82,12 +86,15 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
         var html = await cliente.GetStringAsync("/Reportes/Resumen");
 
         Assert.Contains("href=\"/Ventas/Nueva\"", html);
+        Assert.Contains("href=\"/Ventas/Historial\"", html);
+        Assert.Contains(">Historial de ventas</a>", html);
         Assert.Contains("href=\"/Reportes/ListaVentas\"", html);
         Assert.Contains("href=\"/Reportes/Resumen\"", html);
     }
 
     [Theory]
     [InlineData("/Ventas/Nueva")]
+    [InlineData("/Ventas/Historial")]
     [InlineData("/Reportes/ListaVentas")]
     [InlineData("/Reportes/Resumen")]
     public async Task Las_paginas_del_menu_responden_200(string ruta)
@@ -106,7 +113,7 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
 
         var html = await cliente.GetStringAsync("/Auth/Login");
 
-        Assert.DoesNotContain("/Ventas/Nueva", html);
+        Assert.DoesNotContain("/Ventas/", html);
         Assert.DoesNotContain("/Reportes/", html);
     }
 }

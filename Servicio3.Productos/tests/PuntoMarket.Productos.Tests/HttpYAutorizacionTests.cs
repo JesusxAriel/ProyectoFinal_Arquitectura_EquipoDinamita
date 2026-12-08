@@ -84,7 +84,7 @@ public class HttpYAutorizacionTests
             });
         }
         public string Token(string role,string audience="productos-api",string issuer="https://identity.test") => new JwtSecurityTokenHandler().WriteToken(
-            new JwtSecurityToken(issuer,audience,[new Claim("sub","sub-de-prueba"),new Claim("realm_access","{\"roles\":[\""+role+"\"]}")],
+            new JwtSecurityToken(issuer,audience,[new Claim("sub","sub-de-prueba"),new Claim("preferred_username","usuario-de-prueba"),new Claim("realm_access","{\"roles\":[\""+role+"\"]}")],
                 expires:DateTime.UtcNow.AddMinutes(5),signingCredentials:new SigningCredentials(key,SecurityAlgorithms.HmacSha256)));
     }
 }
