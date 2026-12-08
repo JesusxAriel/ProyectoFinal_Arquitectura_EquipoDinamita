@@ -1,3 +1,9 @@
+// Al escribir se busca desde 2 caracteres o al borrar todo.
+export function convieneBuscar(texto) {
+  const largo = texto.trim().length;
+  return largo === 0 || largo >= 2;
+}
+
 export function crearBusquedaDinamica({ consultar, mostrar, error, ocupado,
   esperar = setTimeout, cancelarEspera = clearTimeout }) {
   let revision = 0, temporizador, controlador;
@@ -87,7 +93,8 @@ if (typeof document !== "undefined") {
     });
     function escribir() {
       limpiar.hidden = input.value.length === 0;
-      if (!componiendo) buscador.programar(input.value);
+      if (componiendo) return;
+      if (convieneBuscar(input.value)) buscador.programar(input.value); else buscador.cancelar();
     }
     input.addEventListener("input", escribir);
     input.addEventListener("compositionstart", () => { componiendo = true; buscador.cancelar(); });

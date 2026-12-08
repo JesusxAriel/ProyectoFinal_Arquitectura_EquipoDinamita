@@ -50,7 +50,14 @@
                     <p>Cuentas registradas y su estado de acceso.</p>
                 </div>
             </div>
-            <span class="directory-count">@Model.Usuarios.Count @(Model.Usuarios.Count == 1 ? "usuario" : "usuarios")</span>
+            <span class="directory-count" data-usuarios-contador role="status">@Model.Usuarios.Count @(Model.Usuarios.Count == 1 ? "usuario" : "usuarios")</span>
+        </div>
+        <div class="search-toolbar">
+            <div class="search-box">
+                <label class="visually-hidden" for="buscarUsuario">Buscar por nombre, correo, usuario o rol</label>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input id="buscarUsuario" type="search" maxlength="150" placeholder="Buscar por nombre, correo, usuario o rol..." autocomplete="off" data-usuarios-search />
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table provider-table table-hover mb-0">
@@ -69,7 +76,7 @@
                     @foreach (var usuario in Model.Usuarios)
                     {
                         var esUsuarioActual = string.Equals(usuarioActual, usuario.Username, StringComparison.OrdinalIgnoreCase);
-                        <tr>
+                        <tr data-usuario-buscable="@usuario.NombreCompleto @usuario.Correo @usuario.Username @usuario.Rol">
                             <td><strong>@usuario.NombreCompleto</strong>@if (esUsuarioActual) { <span class="badge text-bg-secondary ms-1">Usted</span> }</td>
                             <td>@usuario.Correo</td>
                             <td>@usuario.Username</td>
@@ -107,6 +114,14 @@
                             </td>
                         </tr>
                     }
+                    <tr data-usuarios-sin-coincidencias hidden>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <h3>No se encontraron coincidencias</h3>
+                                <p>Pruebe con otro nombre, correo, usuario o rol.</p>
+                            </div>
+                        </td>
+                    </tr>
                     @if (Model.Usuarios.Count == 0)
                     {
                         <tr>
@@ -207,4 +222,5 @@
 @section Scripts {
     <script type="module" src="~/js/catalogos-modales.mjs" asp-append-version="true"></script>
     <script type="module" src="~/js/validacion-cliente.mjs" asp-append-version="true"></script>
+    <script type="module" src="~/js/usuarios-busqueda.mjs" asp-append-version="true"></script>
 }

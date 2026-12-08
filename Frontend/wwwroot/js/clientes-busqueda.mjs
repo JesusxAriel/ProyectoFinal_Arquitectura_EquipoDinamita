@@ -1,4 +1,4 @@
-import { crearBusquedaDinamica } from "./proveedores-busqueda.mjs";
+import { convieneBuscar, crearBusquedaDinamica } from "./proveedores-busqueda.mjs";
 
 export function urlBusquedaClientes(base, datos, texto, pagina = 1) {
   const url = new URL(base);
@@ -57,7 +57,7 @@ export function iniciarBusquedaClientes({ doc = document, win = window, fetcher 
     error(){alerta.textContent="No se pudo actualizar la búsqueda de clientes. Inténtelo de nuevo.";alerta.hidden=false;},
     ocupado(v){card.setAttribute("aria-busy",String(v));}
   });
-  const escribir=()=>{limpiar.hidden=input.value.length===0;if(!componiendo)buscador.programar(input.value);};
+  const escribir=()=>{limpiar.hidden=input.value.length===0;if(componiendo)return;if(convieneBuscar(input.value))buscador.programar(input.value);else buscador.cancelar();};
   input.addEventListener("input",escribir);
   input.addEventListener("compositionstart",()=>{componiendo=true;buscador.cancelar();});
   input.addEventListener("compositionend",()=>{componiendo=false;escribir();});
