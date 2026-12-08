@@ -60,6 +60,22 @@ export function validarVentaAntesDeEnviar({ cliente, lineas }) {
   return "";
 }
 
+export function resumirVentaParaConfirmar({ cliente, lineas } = {}) {
+  const items = Array.isArray(lineas) ? lineas : [];
+  const unidades = items.reduce(
+    (acc, linea) => acc + (Number.isSafeInteger(linea?.cantidad) && linea.cantidad > 0 ? linea.cantidad : 0),
+    0
+  );
+  const razonSocial = recortarTexto(cliente?.razonSocial);
+
+  return {
+    cliente: razonSocial || "Sin cliente seleccionado",
+    productos: `${items.length} ${items.length === 1 ? "producto" : "productos"}`
+      + ` (${unidades} ${unidades === 1 ? "unidad" : "unidades"})`,
+    subtotal: formatearMoneda(calcularSubtotalVenta(items))
+  };
+}
+
 export function debeMantenerVentaBloqueada(estado) {
   return typeof estado !== "string" || estado.trim().toLowerCase() !== "cancelada";
 }
