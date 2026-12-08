@@ -145,6 +145,48 @@ public class UsuarioTests
         Assert.True(resultado.IsFail);
     }
 
+    [Fact]
+    public void Crear_rechaza_nombre_y_apellidos_de_mil_caracteres()
+    {
+        var valor = new string('a', 1000);
+
+        Assert.True(Usuario.Crear(
+            valor, "Pérez", null, "juan@correo.com", RolCajero, "jperez", Responsable, Ahora).IsFail);
+        Assert.True(Usuario.Crear(
+            "Juan", valor, null, "juan@correo.com", RolCajero, "jperez", Responsable, Ahora).IsFail);
+        Assert.True(Usuario.Crear(
+            "Juan", "Pérez", valor, "juan@correo.com", RolCajero, "jperez", Responsable, Ahora).IsFail);
+    }
+
+    [Fact]
+    public void Crear_rechaza_correo_de_mil_caracteres_por_limite_de_columna()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, new string('a', 1000), RolCajero, "jperez", Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal("El correo admite hasta 150 caracteres.", resultado.Error);
+    }
+
+    [Fact]
+    public void Crear_y_actualizar_rechazan_responsable_mas_largo_que_la_columna()
+    {
+        var responsableLargo = new string('a', Usuario.LongitudMaximaResponsable + 1);
+        var creacion = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "jperez", responsableLargo, Ahora);
+
+        Assert.True(creacion.IsFail);
+        Assert.Equal("El usuario responsable del cambio admite hasta 50 caracteres.", creacion.Error);
+
+        var usuario = CrearValido().Value;
+        var actualizacion = usuario.Actualizar(
+            "Juana", "Pérez", "Soto", "juana@correo.com", RolCajero, responsableLargo, Ahora);
+
+        Assert.True(actualizacion.IsFail);
+        Assert.Equal("El usuario responsable del cambio admite hasta 50 caracteres.", actualizacion.Error);
+        Assert.Equal("Juan Carlos Pérez Rojas", usuario.NombreCompleto);
+    }
+
     [Theory]
     [InlineData("<script>")]
     [InlineData("<")]

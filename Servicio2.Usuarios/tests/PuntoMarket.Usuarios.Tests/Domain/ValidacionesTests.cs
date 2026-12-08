@@ -50,6 +50,7 @@ public class ValidacionesTests
     [InlineData("ale.correo.com")]
     [InlineData("ale@@correo.com")]
     [InlineData("ale correo@dominio.com")]
+    [InlineData("ale\u0001@dominio.com")]
     [InlineData(null)]
     public void Correo_rechaza_formatos_invalidos(string? valor)
     {
