@@ -138,6 +138,19 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Solo_el_logo_lleva_al_inicio()
+    {
+        using var cliente = await IniciarSesion("admin");
+
+        var html = await cliente.GetStringAsync("/Ventas/Historial");
+        var menu = Regex.Match(html, "<nav [^>]*aria-label=\"Naveg.*?</nav>", RegexOptions.Singleline).Value;
+
+        Assert.Matches("<a class=\"navbar-brand\" aria-label=\"Ir al inicio\" href=\"/\">", menu);
+        Assert.Single(Regex.Matches(menu, "href=\"/\""));
+        Assert.DoesNotContain(">Inicio</a>", menu);
+    }
+
+    [Fact]
     public async Task Sin_sesion_el_menu_no_ofrece_Ventas_ni_Reportes()
     {
         using var cliente = new HttpClient { BaseAddress = new Uri(Direccion(frontend)) };
