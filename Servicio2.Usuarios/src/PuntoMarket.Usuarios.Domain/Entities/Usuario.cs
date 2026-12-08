@@ -6,6 +6,7 @@ public sealed class Usuario
     public const int LongitudMaximaNombres = 100;
     public const int LongitudMaximaApellido = 60;
     public const int LongitudMaximaCorreo = 150;
+    public const int LongitudMaximaResponsable = 50;
 
     private const int SinAsignar = 0;
     private const string CampoNombres = "El nombre";
@@ -88,7 +89,7 @@ public sealed class Usuario
     {
         var validacion = Validaciones.PrimerError(
             ValidarUsername(username),
-            Validaciones.NoVacio(usuarioCreacion, CampoResponsable),
+            ValidarResponsable(usuarioCreacion),
             ValidarDatos(nombres, apellidoPaterno, apellidoMaterno, correo, rolId));
 
         if (validacion.IsFail)
@@ -96,7 +97,7 @@ public sealed class Usuario
 
         return Result<Usuario>.Ok(new Usuario(
             SinAsignar,
-            Texto.NormalizarEspacios(username),
+            NormalizarUsername(username),
             NormalizarCorreo(correo),
             Texto.NormalizarEspacios(nombres),
             Texto.NormalizarEspacios(apellidoPaterno),
@@ -141,7 +142,7 @@ public sealed class Usuario
         DateTime ahora)
     {
         var validacion = Validaciones.PrimerError(
-            Validaciones.NoVacio(usuarioModificacion, CampoResponsable),
+            ValidarResponsable(usuarioModificacion),
             ValidarDatos(nombres, apellidoPaterno, apellidoMaterno, correo, rolId));
 
         if (validacion.IsFail)
@@ -159,7 +160,7 @@ public sealed class Usuario
 
     public Result CambiarEstado(bool activo, string? usuarioModificacion, DateTime ahora)
     {
-        var validacion = Validaciones.NoVacio(usuarioModificacion, CampoResponsable);
+        var validacion = ValidarResponsable(usuarioModificacion);
         if (validacion.IsFail)
             return validacion;
 
@@ -174,7 +175,7 @@ public sealed class Usuario
 
     public Result PasswordCambiada(string? usuarioModificacion, DateTime ahora)
     {
-        var validacion = Validaciones.NoVacio(usuarioModificacion, CampoResponsable);
+        var validacion = ValidarResponsable(usuarioModificacion);
         if (validacion.IsFail)
             return validacion;
 
@@ -186,7 +187,7 @@ public sealed class Usuario
 
     public Result AccesoRestablecido(string? usuarioModificacion, DateTime ahora)
     {
-        var validacion = Validaciones.NoVacio(usuarioModificacion, CampoResponsable);
+        var validacion = ValidarResponsable(usuarioModificacion);
         if (validacion.IsFail)
             return validacion;
 
@@ -210,12 +211,12 @@ public sealed class Usuario
         int rolId) =>
         Validaciones.PrimerError(
             Validaciones.NoVacio(nombres, CampoNombres),
-            Validaciones.SinCaracteresDeControl(nombres, CampoNombres),
+            Validaciones.NombrePersona(nombres, CampoNombres),
             Validaciones.LongitudMaxima(nombres, LongitudMaximaNombres, CampoNombres),
             Validaciones.NoVacio(apellidoPaterno, CampoApellidoPaterno),
-            Validaciones.SinCaracteresDeControl(apellidoPaterno, CampoApellidoPaterno),
+            Validaciones.NombrePersona(apellidoPaterno, CampoApellidoPaterno),
             Validaciones.LongitudMaxima(apellidoPaterno, LongitudMaximaApellido, CampoApellidoPaterno),
-            Validaciones.SinCaracteresDeControl(apellidoMaterno, CampoApellidoMaterno),
+            Validaciones.NombrePersona(apellidoMaterno, CampoApellidoMaterno),
             Validaciones.LongitudMaxima(apellidoMaterno, LongitudMaximaApellido, CampoApellidoMaterno),
             Validaciones.NoVacio(correo, CampoCorreo),
             Validaciones.LongitudMaxima(correo, LongitudMaximaCorreo, CampoCorreo),
@@ -225,7 +226,15 @@ public sealed class Usuario
     private static Result ValidarUsername(string? username) =>
         Validaciones.PrimerError(
             Validaciones.NoVacio(username, CampoUsername),
-            Validaciones.LongitudMaxima(username, LongitudMaximaUsername, CampoUsername));
+            Validaciones.SinEspaciosNiCaracteresDeControl(username, CampoUsername),
+            Validaciones.LongitudMaxima(NormalizarUsername(username), LongitudMaximaUsername, CampoUsername));
+
+    private static Result ValidarResponsable(string? responsable) =>
+        Validaciones.PrimerError(
+            Validaciones.NoVacio(responsable, CampoResponsable),
+            Validaciones.LongitudMaxima(responsable, LongitudMaximaResponsable, CampoResponsable));
+
+    private static string NormalizarUsername(string? username) => (username ?? "").Trim();
 
     private static string? NormalizarOpcional(string? valor)
     {

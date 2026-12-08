@@ -60,6 +60,62 @@ public class UsuarioTests
     }
 
     [Fact]
+    public void Crear_rechaza_username_con_espacio_interno()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "juan perez", Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal(
+            "El nombre de usuario no puede contener espacios ni caracteres no permitidos.",
+            resultado.Error);
+    }
+
+    [Fact]
+    public void Crear_recorta_espacios_exteriores_del_username()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "  jperez  ", Responsable, Ahora);
+
+        Assert.True(resultado.IsOk);
+        Assert.Equal("jperez", resultado.Value.Username);
+    }
+
+    [Fact]
+    public void Crear_rechaza_username_con_caracter_de_control()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "j\u0001perez", Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal(
+            "El nombre de usuario no puede contener espacios ni caracteres no permitidos.",
+            resultado.Error);
+    }
+
+    [Fact]
+    public void Crear_rechaza_username_mas_largo_que_la_columna()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero,
+            new string('a', Usuario.LongitudMaximaUsername + 1), Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+    }
+
+    [Fact]
+    public void Actualizar_no_cambia_el_username()
+    {
+        var usuario = CrearValido().Value;
+
+        var resultado = usuario.Actualizar(
+            "Juana", "Pérez", "Soto", "juana@correo.com", RolCajero, Responsable, Ahora);
+
+        Assert.True(resultado.IsOk);
+        Assert.Equal("jperez", usuario.Username);
+    }
+
+    [Fact]
     public void Crear_rechaza_nombres_mas_largos_que_la_columna()
     {
         var resultado = Usuario.Crear(
@@ -87,6 +143,85 @@ public class UsuarioTests
             "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
 
         Assert.True(resultado.IsFail);
+    }
+
+    [Fact]
+    public void Crear_rechaza_nombre_y_apellidos_de_mil_caracteres()
+    {
+        var valor = new string('a', 1000);
+
+        Assert.True(Usuario.Crear(
+            valor, "Pérez", null, "juan@correo.com", RolCajero, "jperez", Responsable, Ahora).IsFail);
+        Assert.True(Usuario.Crear(
+            "Juan", valor, null, "juan@correo.com", RolCajero, "jperez", Responsable, Ahora).IsFail);
+        Assert.True(Usuario.Crear(
+            "Juan", "Pérez", valor, "juan@correo.com", RolCajero, "jperez", Responsable, Ahora).IsFail);
+    }
+
+    [Fact]
+    public void Crear_rechaza_correo_de_mil_caracteres_por_limite_de_columna()
+    {
+        var resultado = Usuario.Crear(
+            "Juan", "Pérez", null, new string('a', 1000), RolCajero, "jperez", Responsable, Ahora);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal("El correo admite hasta 150 caracteres.", resultado.Error);
+    }
+
+    [Fact]
+    public void Crear_y_actualizar_rechazan_responsable_mas_largo_que_la_columna()
+    {
+        var responsableLargo = new string('a', Usuario.LongitudMaximaResponsable + 1);
+        var creacion = Usuario.Crear(
+            "Juan", "Pérez", null, "juan@correo.com", RolCajero, "jperez", responsableLargo, Ahora);
+
+        Assert.True(creacion.IsFail);
+        Assert.Equal("El usuario responsable del cambio admite hasta 50 caracteres.", creacion.Error);
+
+        var usuario = CrearValido().Value;
+        var actualizacion = usuario.Actualizar(
+            "Juana", "Pérez", "Soto", "juana@correo.com", RolCajero, responsableLargo, Ahora);
+
+        Assert.True(actualizacion.IsFail);
+        Assert.Equal("El usuario responsable del cambio admite hasta 50 caracteres.", actualizacion.Error);
+        Assert.Equal("Juan Carlos Pérez Rojas", usuario.NombreCompleto);
+    }
+
+    [Theory]
+    [InlineData("<script>")]
+    [InlineData("<")]
+    [InlineData(">")]
+    [InlineData("Ana😀")]
+    [InlineData("Ana1")]
+    [InlineData("Ana\u0001")]
+    public void Crear_y_actualizar_rechazan_caracteres_no_permitidos_en_nombres_y_apellidos(string valor)
+    {
+        foreach (var campo in new[] { "nombres", "paterno", "materno" })
+        {
+            Assert.True(CrearConCampo(campo, valor).IsFail);
+
+            var usuario = CrearValido().Value;
+            Assert.True(ActualizarConCampo(usuario, campo, valor).IsFail);
+            Assert.Equal("Juan Carlos Pérez Rojas", usuario.NombreCompleto);
+        }
+    }
+
+    [Theory]
+    [InlineData("María José")]
+    [InlineData("Ñandú")]
+    [InlineData("D'Angelo")]
+    [InlineData("O’Brien")]
+    [InlineData("Pérez-Gómez")]
+    [InlineData("Jr.")]
+    public void Crear_y_actualizar_aceptan_nombres_y_apellidos_legitimos(string valor)
+    {
+        foreach (var campo in new[] { "nombres", "paterno", "materno" })
+        {
+            Assert.True(CrearConCampo(campo, valor).IsOk);
+
+            var usuario = CrearValido().Value;
+            Assert.True(ActualizarConCampo(usuario, campo, valor).IsOk);
+        }
     }
 
     [Theory]
@@ -119,9 +254,10 @@ public class UsuarioTests
     public void Crear_normaliza_los_espacios_de_cada_campo()
     {
         var resultado = Usuario.Crear(
-            "  Juan   Carlos ", "  Pérez ", "  Rojas  ", "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
+            "  Juan   Pérez  ", "  López ", "  Rojas  ", "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
 
-        Assert.Equal("Juan Carlos Pérez Rojas", resultado.Value.NombreCompleto);
+        Assert.Equal("Juan Pérez", resultado.Value.Nombres);
+        Assert.Equal("Juan Pérez López Rojas", resultado.Value.NombreCompleto);
     }
 
     [Fact]
@@ -264,4 +400,18 @@ public class UsuarioTests
         Assert.Equal("ale", usuario.UsuarioModificacion);
         Assert.Equal(Ahora.AddDays(1), usuario.FechaModificacion);
     }
+
+    private static Result<Usuario> CrearConCampo(string campo, string valor) =>
+        Usuario.Crear(
+            campo == "nombres" ? valor : "Juan",
+            campo == "paterno" ? valor : "Pérez",
+            campo == "materno" ? valor : "Rojas",
+            "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
+
+    private static Result ActualizarConCampo(Usuario usuario, string campo, string valor) =>
+        usuario.Actualizar(
+            campo == "nombres" ? valor : "Juan",
+            campo == "paterno" ? valor : "Pérez",
+            campo == "materno" ? valor : "Rojas",
+            "juan@correo.com", RolCajero, Responsable, Ahora);
 }

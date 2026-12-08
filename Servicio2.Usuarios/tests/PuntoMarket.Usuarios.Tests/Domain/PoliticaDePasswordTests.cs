@@ -34,6 +34,25 @@ public class PoliticaDePasswordTests
     }
 
     [Fact]
+    public void Acepta_contrasena_de_128_caracteres()
+    {
+        var contrasena = "Aa1!" + new string('a', PoliticaDePassword.LongitudMaxima - 4);
+
+        Assert.True(PoliticaDePassword.Validar(contrasena).IsOk);
+    }
+
+    [Fact]
+    public void Rechaza_contrasena_de_129_caracteres()
+    {
+        var contrasena = "Aa1!" + new string('a', PoliticaDePassword.LongitudMaxima - 3);
+
+        var resultado = PoliticaDePassword.Validar(contrasena);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal("La contraseña admite hasta 128 caracteres.", resultado.Error);
+    }
+
+    [Fact]
     public void Explica_en_espanol_el_requisito_que_falta()
     {
         var resultado = PoliticaDePassword.Validar("segura1!");

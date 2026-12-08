@@ -35,6 +35,35 @@ public sealed class ConexionRabbitMqTests
         Assert.Equal(0, broker.Liberaciones);
     }
 
+    [Fact]
+    public void Al_conectar_declara_las_colas_de_Productos_y_Reportes_con_sus_bindings_una_vez_por_conexion()
+    {
+        var primera = new BrokerSimulado();
+        var segunda = new BrokerSimulado();
+        var intentos = 0;
+        using var conexion = Crear(() => ++intentos == 1 ? primera.Abrir() : segunda.Abrir());
+
+        using var uno = conexion.CrearCanal();
+        using var dos = conexion.CrearCanal();
+        primera.Abierta = false;
+        using var tres = conexion.CrearCanal();
+
+        foreach (var broker in new[] { primera, segunda })
+        {
+            // Mismos argumentos que cada consumidor: durable, no exclusiva, sin autodelete ni argumentos.
+            Assert.Collection(broker.Canales[0].Colas,
+                c => Assert.Equal(["productos.queue", true, false, false, null], c),
+                c => Assert.Equal(["reportes.queue", true, false, false, null], c));
+            Assert.Collection(broker.Canales[0].Bindings,
+                b => Assert.Equal(["productos.queue", "saga.exchange", "venta.creada", null], b),
+                b => Assert.Equal(["productos.queue", "saga.exchange", "venta.anulada", null], b),
+                b => Assert.Equal(["reportes.queue", "saga.exchange", "venta.confirmada", null], b),
+                b => Assert.Equal(["reportes.queue", "saga.exchange", "venta.anulada", null], b));
+        }
+        Assert.Empty(primera.Canales[1].Colas);
+        Assert.Empty(primera.Canales[1].Bindings);
+    }
+
     [Theory]
     [InlineData("broker")]
     [InlineData("socket")]
@@ -268,12 +297,16 @@ public sealed class ConexionRabbitMqTests
         public IModel Modelo { get; }
         public int Liberaciones { get; private set; }
         public List<object?[]> Declaraciones { get; } = [];
+        public List<object?[]> Colas { get; } = [];
+        public List<object?[]> Bindings { get; } = [];
 
         public CanalSimulado(Exception? error)
         {
             Modelo = InterfazSimulada.Crear<IModel>((metodo, argumentos) =>
             {
                 if (metodo.Name == "Dispose") { Liberaciones++; return null; }
+                if (metodo.Name == "QueueDeclare") { Colas.Add(argumentos!); return null; }
+                if (metodo.Name == "QueueBind") { Bindings.Add(argumentos!); return null; }
                 if (metodo.Name != "ExchangeDeclare") throw new NotSupportedException(metodo.Name);
                 Declaraciones.Add(argumentos!);
                 if (error is not null) throw error;

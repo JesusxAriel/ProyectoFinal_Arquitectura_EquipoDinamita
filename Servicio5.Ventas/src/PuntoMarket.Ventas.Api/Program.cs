@@ -1,16 +1,24 @@
 using PuntoMarket.Ventas.Api.Security;
+using PuntoMarket.Ventas.Application.Ports.Comunes;
+using PuntoMarket.Ventas.Infrastructure;
+using PuntoMarket.Ventas.Infrastructure.Clientes;
+using PuntoMarket.Ventas.Infrastructure.Outbox;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AgregarAutenticacionKeycloak(builder.Configuration);
-builder.Services.AddAuthorization();
-// PARA INTEGRAR (cada persona entrega un método de extensión con este nombre; Ari descomenta al integrar):
-// builder.Services.AddVentasApplication();                          // Ale
-// builder.Services.AddVentasInfrastructure(builder.Configuration);  // Ori
-// builder.Services.AddVentasMensajeria(builder.Configuration);      // Ori
-// builder.Services.AddVentasClientes(builder.Configuration);        // Felipe
-// builder.Services.AddVentasOutbox();                               // Ariel
+builder.Services.AgregarAutorizacionVentas();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
+builder.Services.AddVentasInfrastructure(builder.Configuration);
+builder.Services.AddVentasMensajeria(builder.Configuration);
+builder.Services.AddVentasClientes(builder.Configuration);
+// Outbox: los eventos se guardan en la base y un despachador los publica. Va después de AddVentasMensajeria.
+builder.Services.AddVentasOutbox();
+// PENDIENTE (Ale): casos de uso. Hasta entonces los endpoints de /api/ventas responden error y no se deben
+// publicar eventos de stock: el consumidor los rechazaría sin reencolar.
+// builder.Services.AddVentasApplication();
 
 var app = builder.Build();
 

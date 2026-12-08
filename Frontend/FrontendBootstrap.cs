@@ -1,6 +1,8 @@
 using PuntoMarket.Frontend.Auth;
 using PuntoMarket.Frontend.Catalogos;
+using PuntoMarket.Frontend.Reportes;
 using PuntoMarket.Frontend.Usuarios;
+using PuntoMarket.Frontend.Ventas;
 
 namespace PuntoMarket.Frontend;
 
@@ -18,6 +20,8 @@ public static class FrontendBootstrap
         builder.Services.AddGatewayAdapter<IProductosApiClient, ProductosApiClient>();
         builder.Services.AddGatewayAdapter<IProveedoresApiClient, ProveedoresApiClient>();
         builder.Services.AddGatewayAdapter<IUsuariosApiAdapter, UsuariosApiAdapter>();
+        builder.Services.AddGatewayAdapter<IVentasApiClient, VentasApiClient>();
+        builder.Services.AddGatewayAdapter<IReportesApiClient, ReportesApiClient>();
 
         var app = builder.Build();
         app.UseExceptionHandler("/Error");

@@ -38,7 +38,7 @@ public static class ValidacionesVenta
 
     public static Result MayorACero(int valor, string campo) =>
         valor <= 0
-            ? Result.Fail($"{campo} debe ser mayor a cero.")
+            ? Result.Fail($"{campo} debe ser mayor que cero.")
             : Result.Ok();
 
     public static Result NoNegativo(decimal valor, string campo) =>

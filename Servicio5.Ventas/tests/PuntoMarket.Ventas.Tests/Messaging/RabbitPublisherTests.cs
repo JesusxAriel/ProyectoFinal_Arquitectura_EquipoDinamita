@@ -442,7 +442,7 @@ public sealed class RabbitPublisherTests
             {
                 switch (metodo.Name)
                 {
-                    case "ExchangeDeclare": return null;
+                    case "ExchangeDeclare" or "QueueDeclare" or "QueueBind": return null;
                     case "ConfirmSelect":
                         if (EtapaConError == "confirmSelect") throw Error!;
                         confirma = true;
