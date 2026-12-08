@@ -34,6 +34,29 @@ export function calcularSubtotalVenta(lineas) {
   return Math.round(total * 100) / 100;
 }
 
+export const PORCENTAJE_DESCUENTO = 5;
+
+export function estimarTotales(lineas, cliente) {
+  const subtotal = calcularSubtotalVenta(lineas);
+  const centavos = Math.round(subtotal * 100);
+  const aplicaDescuento = Boolean(cliente) && !cliente.esGenerico;
+  const descuentoCentavos = aplicaDescuento ? Math.round((centavos * PORCENTAJE_DESCUENTO) / 100) : 0;
+  const unidades = (lineas ?? []).reduce((total, linea) => total + (Number(linea.cantidad) || 0), 0);
+  return {
+    productos: (lineas ?? []).length,
+    unidades,
+    subtotal,
+    descuento: descuentoCentavos / 100,
+    total: (centavos - descuentoCentavos) / 100
+  };
+}
+
+export function describirItems({ productos, unidades }) {
+  const textoUnidades = unidades === 1 ? "1 unidad" : `${unidades} unidades`;
+  const textoProductos = productos === 1 ? "1 producto" : `${productos} productos`;
+  return `${textoUnidades} en ${textoProductos}`;
+}
+
 export function validarVentaAntesDeEnviar({ cliente, lineas }) {
   if (!cliente || !Number.isSafeInteger(Number(cliente.id)) || Number(cliente.id) <= 0 || Number(cliente.id) > 2147483647) {
     return "Seleccione un cliente antes de registrar la venta.";

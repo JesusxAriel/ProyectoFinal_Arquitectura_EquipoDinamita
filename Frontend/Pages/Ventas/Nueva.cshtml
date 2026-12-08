@@ -168,6 +168,37 @@
         </div>
     </div>
 
+    <div class="modal fade" id="confirmarVentaModal" tabindex="-1" aria-labelledby="confirmarVentaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="confirmarVentaTitulo">Confirmar venta</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p>¿Desea registrar esta venta?</p>
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-secondary">Cliente</dt>
+                        <dd class="col-7 text-end" data-confirmar-cliente></dd>
+
+                        <dt class="col-5 text-secondary">Cantidad de ítems</dt>
+                        <dd class="col-7 text-end" data-confirmar-items></dd>
+
+                        <dt class="col-5 text-secondary">Descuento</dt>
+                        <dd class="col-7 text-end" data-confirmar-descuento></dd>
+
+                        <dt class="col-5 fs-5">Total</dt>
+                        <dd class="col-7 text-end fs-5 fw-bold" data-confirmar-total></dd>
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" data-btn-confirmar-venta>Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade" id="clienteRapidoModal" tabindex="-1" aria-labelledby="clienteRapidoTitulo" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
