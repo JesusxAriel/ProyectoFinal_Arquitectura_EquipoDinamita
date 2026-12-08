@@ -510,7 +510,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         VerificarCambioSimpleAsync(EstadoVenta.Confirmada, "CONFIRMADA");
 
     [MySqlFact]
-    public Task Cambio_Pendiente_a_Cancelada_no_utiliza_el_motivo_como_anulacion() =>
+    public Task Cambio_Pendiente_a_Cancelada_guarda_el_motivo_sin_datos_de_anulacion() =>
         VerificarCambioSimpleAsync(EstadoVenta.Cancelada, "CANCELADA");
 
     [MySqlFact]
@@ -770,14 +770,23 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         var detalles = await LeerDetallesPersistidosAsync(bd, id);
         var antes = await HoraUtcServidorAsync(bd);
         const string responsable = "supervisor.o'hara.ñ";
-        await repositorio.CambiarEstadoAsync(id, destino, responsable, "No es un motivo de anulación", bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, destino, responsable, "Stock insuficiente del producto 7.", bd.Ct);
         var despues = await HoraUtcServidorAsync(bd);
         var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
         VerificarReconstruida(original, venta, id);
         Assert.Equal(destino, venta.Estado);
         Assert.Equal(responsable, venta.UsuarioModificacion);
         VerificarFechaModificacion(venta, antes, despues);
-        VerificarSinAnulacion(venta);
+        if (destino == EstadoVenta.Cancelada)
+        {
+            Assert.Equal("Stock insuficiente del producto 7.", venta.MotivoAnulacion);
+            Assert.Null(venta.UsuarioAnulacion);
+            Assert.Null(venta.FechaAnulacion);
+        }
+        else
+        {
+            VerificarSinAnulacion(venta);
+        }
         Assert.Equal(detalles, await LeerDetallesPersistidosAsync(bd, id));
         Assert.Equal(estadoSql, await EstadoPersistidoAsync(bd, id));
         var resumen = Assert.Single((await repositorio.ListarAsync(new(1, 10, destino.ToString()), bd.Ct)).Items);

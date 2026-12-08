@@ -209,10 +209,16 @@ public sealed class MySqlVentaRepository : IVentaRepository
             _ => throw new InvalidOperationException("No hay un estado de origen definido para persistir este cambio.")
         };
         var anular = estado == EstadoVenta.Anulada;
+        var guardaMotivo = anular || estado == EstadoVenta.Cancelada;
         var sql = anular ? """
             UPDATE Venta
             SET estado = @estado, usuarioModificacion = @usuario, fechaModificacion = UTC_TIMESTAMP(),
                 motivoAnulacion = @motivo, usuarioAnulacion = @usuario, fechaAnulacion = UTC_TIMESTAMP()
+            WHERE id = @id AND estado = @origen
+            """ : guardaMotivo ? """
+            UPDATE Venta
+            SET estado = @estado, usuarioModificacion = @usuario, fechaModificacion = UTC_TIMESTAMP(),
+                motivoAnulacion = @motivo
             WHERE id = @id AND estado = @origen
             """ : """
             UPDATE Venta
@@ -225,7 +231,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
         Agregar(comando, "@estado", MySqlDbType.VarChar, destino);
         Agregar(comando, "@origen", MySqlDbType.VarChar, origen);
         Agregar(comando, "@usuario", MySqlDbType.VarChar, usuario);
-        if (anular) Agregar(comando, "@motivo", MySqlDbType.VarChar, (object?)motivo ?? DBNull.Value);
+        if (guardaMotivo) Agregar(comando, "@motivo", MySqlDbType.VarChar, (object?)motivo ?? DBNull.Value);
         // Mismo instante UTC para toda la sentencia, con precisión de segundos.
         var filas = await comando.ExecuteNonQueryAsync(ct);
         if (filas != 1)

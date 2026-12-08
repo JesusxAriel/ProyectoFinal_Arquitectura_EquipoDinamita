@@ -1,6 +1,7 @@
 using PuntoMarket.Ventas.Application.Eventos;
 using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Application.Ports.Comunes;
+using PuntoMarket.Ventas.Domain;
 
 namespace PuntoMarket.Ventas.Application.UseCases;
 
@@ -32,7 +33,7 @@ public sealed class ProcesarStockFallido(
             return;
         }
 
-        await repositorio.CambiarEstadoAsync(venta.Id, venta.Estado, evento.Usuario, motivo: null, ct);
+        await repositorio.CambiarEstadoAsync(venta.Id, venta.Estado, evento.Usuario, MotivoDeCancelacion(evento.Motivo), ct);
 
         await bitacora.RegistrarAsync(venta.Id, PasosDeLaSaga.StockFallido, EstadosDelPaso.Fallido,
             evento.Usuario, evento.Motivo, ct);
@@ -40,5 +41,13 @@ public sealed class ProcesarStockFallido(
             evento.Usuario, detalle: null, ct);
 
         await mensajesProcesados.MarcarAsync(evento.MensajeId, ct);
+    }
+
+    private static string MotivoDeCancelacion(string motivo)
+    {
+        var texto = ValidacionesVenta.Normalizar(motivo);
+        return texto.Length > ValidacionesVenta.LongitudMaximaMotivo
+            ? texto[..ValidacionesVenta.LongitudMaximaMotivo]
+            : texto;
     }
 }

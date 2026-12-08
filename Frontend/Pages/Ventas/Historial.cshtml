@@ -211,7 +211,7 @@
                         <dt class="col-sm-8 fs-5">Total</dt><dd class="col-sm-4 text-end fw-bold fs-5">@HistorialModel.FormatearMoneda(detalle.Total)</dd>
                         @if (!string.IsNullOrWhiteSpace(detalle.MotivoAnulacion))
                         {
-                            <dt class="col-sm-4">Motivo de anulación</dt><dd class="col-sm-8">@detalle.MotivoAnulacion</dd>
+                            <dt class="col-sm-4">@(detalle.Estado == "Cancelada" ? "Motivo de cancelación" : "Motivo de anulación")</dt><dd class="col-sm-8">@detalle.MotivoAnulacion</dd>
                         }
                     </dl>
                     @if (Model.EsAdministrador && detalle.Estado == "Confirmada")
