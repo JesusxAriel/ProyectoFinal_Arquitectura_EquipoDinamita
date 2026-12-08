@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
       else if (prohibido.test(input.value) || !nombrePermitido.test(valor) || !/[\p{L}\p{N}]/u.test(valor) || /(?:javascript:|vbscript:|data:text\/|\b(?:alert|eval|prompt|confirm|setTimeout|setInterval|Function)\s*\()/iu.test(valor)) error = "Use un nombre comercial sin HTML, código ni caracteres de control o invisibles.";
     } else if (input.name === "Form.NumeroEmpresa") {
       if (!valor) error = "El número de la empresa es obligatorio.";
-      else if (prohibido.test(input.value) || !/^[467][0-9]{7}$/u.test(valor)) error = "Use 8 dígitos que comiencen por 4, 6 o 7, sin prefijos ni espacios interiores.";
+      else if (prohibido.test(input.value) || !/^[467][0-9]{7}$/u.test(valor)) error = "Use 8 dígitos que comiencen con 4, 6 o 7, sin prefijos ni espacios interiores.";
     } else if (input.name === "Form.CorreoReferencia") {
       const partes = valor.split("@");
       const local = partes[0];

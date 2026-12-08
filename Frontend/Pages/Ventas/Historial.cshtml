@@ -1,5 +1,6 @@
 @page "/Ventas/Historial"
 @model PuntoMarket.Frontend.Pages.Ventas.HistorialModel
+@using PuntoMarket.Frontend.Compartido
 @{
     ViewData["Title"] = "Historial de ventas";
 }
@@ -50,6 +51,10 @@
                     </select>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+                <a class="btn btn-outline-secondary btn-sm" asp-page="/Ventas/Historial"
+                   asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar
+                </a>
             </div>
         </form>
 
@@ -74,7 +79,7 @@
                         {
                             <tr>
                                 <td class="fw-semibold">@venta.NroComprobante</td>
-                                <td class="text-nowrap">@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-nowrap">@FormatoBolivia.FechaHora(venta.Fecha)</td>
                                 <td>@venta.RazonSocialCliente</td>
                                 <td class="text-end fw-semibold">@HistorialModel.FormatearMoneda(venta.Total)</td>
                                 <td>@venta.Estado</td>
@@ -172,7 +177,7 @@
                 <div class="modal-body">
                     <dl class="row">
                         <dt class="col-sm-4">Cliente</dt><dd class="col-sm-8">@detalle.RazonSocialCliente</dd>
-                        <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@detalle.Fecha.ToString("dd/MM/yyyy HH:mm")</dd>
+                        <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@FormatoBolivia.FechaHora(detalle.Fecha)</dd>
                         <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">@detalle.Estado</dd>
                         <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">@detalle.Usuario</dd>
                     </dl>

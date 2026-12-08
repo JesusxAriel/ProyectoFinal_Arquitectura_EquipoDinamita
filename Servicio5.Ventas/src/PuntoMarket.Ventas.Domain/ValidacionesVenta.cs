@@ -17,8 +17,13 @@ public static class ValidacionesVenta
 
     public static Result NoVacio(string? valor, string campo) =>
         string.IsNullOrWhiteSpace(valor)
-            ? Result.Fail($"{campo} es obligatorio.")
+            ? Result.Fail(MensajeObligatorio(campo))
             : Result.Ok();
+
+    private static string MensajeObligatorio(string campo) =>
+        campo.StartsWith("La ", StringComparison.Ordinal)
+            ? $"{campo} es obligatoria."
+            : $"{campo} es obligatorio.";
 
     public static Result LongitudMaxima(string? valor, int maximo, string campo) =>
         Normalizar(valor).Length > maximo
@@ -38,7 +43,7 @@ public static class ValidacionesVenta
 
     public static Result MayorACero(int valor, string campo) =>
         valor <= 0
-            ? Result.Fail($"{campo} debe ser mayor a cero.")
+            ? Result.Fail($"{campo} debe ser mayor que cero.")
             : Result.Ok();
 
     public static Result NoNegativo(decimal valor, string campo) =>

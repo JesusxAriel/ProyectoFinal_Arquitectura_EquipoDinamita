@@ -57,7 +57,7 @@ public class NuevaModel(
 
         var r = await clientesApi.ListarAsync(consulta, ct);
         if (!r.Ok || r.Data is null)
-            return new JsonResult(new { ok = false, mensaje = r.Mensaje ?? "No se pudo buscar clientes." }) { StatusCode = r.Status is >= 400 and < 600 ? r.Status : 502 };
+            return new JsonResult(new { ok = false, mensaje = r.Mensaje ?? "No se pudieron buscar los clientes." }) { StatusCode = r.Status is >= 400 and < 600 ? r.Status : 502 };
 
         var items = r.Data.Items.Select(c => new
         {
@@ -86,7 +86,7 @@ public class NuevaModel(
             ct);
 
         if (!r.Ok || r.Data is null)
-            return new JsonResult(new { ok = false, mensaje = r.Mensaje ?? "No se pudo buscar productos." }) { StatusCode = r.Status is >= 400 and < 600 ? r.Status : 502 };
+            return new JsonResult(new { ok = false, mensaje = r.Mensaje ?? "No se pudieron buscar los productos." }) { StatusCode = r.Status is >= 400 and < 600 ? r.Status : 502 };
 
         var items = r.Data.Items.Select(p => new
         {

@@ -14,7 +14,7 @@ export function validarCampoCliente(nombre, texto) {
       : /^[0-9]{5,15}$/.test(v) ? "" : "El NIT o CI debe tener entre 5 y 15 dígitos. El 0 está reservado.";
     case "RazonSocial": {
       const razon = normalizarRazonSocial(texto);
-      return !razon || razon.length > 150 || contieneCaracteresNoPermitidos(texto) ? "La razón social es obligatoria, admite hasta 150 caracteres y no permite HTML, emojis ni controles." : "";
+      return !razon || razon.length > 150 || contieneCaracteresNoPermitidos(texto) ? "La razón social es obligatoria, admite hasta 150 caracteres y no permite HTML, emojis ni caracteres de control." : "";
     }
     case "Correo": return contieneCaracteresNoPermitidos(texto)
       ? "El campo contiene caracteres de control, HTML o símbolos no permitidos."

@@ -27,7 +27,28 @@ public class ValidacionesVentaTests
         var resultado = ValidacionesVenta.NoVacio(valor, Campo);
 
         Assert.True(resultado.IsFail);
-        Assert.Equal("La descripción del producto es obligatorio.", resultado.Error);
+        Assert.Equal("La descripción del producto es obligatoria.", resultado.Error);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void NoVacio_rechaza_razon_social_sin_contenido(string? valor)
+    {
+        var resultado = ValidacionesVenta.NoVacio(valor, "La razón social del cliente");
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal("La razón social del cliente es obligatoria.", resultado.Error);
+    }
+
+    [Fact]
+    public void NoVacio_conserva_el_masculino_para_campos_masculinos()
+    {
+        var resultado = ValidacionesVenta.NoVacio(null, "El cliente");
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal("El cliente es obligatorio.", resultado.Error);
     }
 
     [Fact]
@@ -59,7 +80,7 @@ public class ValidacionesVentaTests
         var resultado = ValidacionesVenta.MayorACero(valor, "La cantidad");
 
         Assert.True(resultado.IsFail);
-        Assert.Equal("La cantidad debe ser mayor a cero.", resultado.Error);
+        Assert.Equal("La cantidad debe ser mayor que cero.", resultado.Error);
     }
 
     [Fact]

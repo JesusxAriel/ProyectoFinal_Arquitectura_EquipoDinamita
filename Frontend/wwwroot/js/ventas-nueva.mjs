@@ -359,7 +359,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       const resp = await fetch(`?handler=BuscarClientes&q=${encodeURIComponent(q)}`);
       const data = await leerJsonRespuesta(resp);
       if (!resp.ok || !data.ok) {
-        mostrarError(mensajeDeRespuesta(data, "No se pudo buscar clientes."));
+        mostrarError(mensajeDeRespuesta(data, "No se pudieron buscar los clientes."));
         return;
       }
 
@@ -420,7 +420,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       const resp = await fetch(`?handler=BuscarProductos&q=${encodeURIComponent(q)}`);
       const data = await leerJsonRespuesta(resp);
       if (!resp.ok || !data.ok) {
-        mostrarError(mensajeDeRespuesta(data, "No se pudo buscar productos."));
+        mostrarError(mensajeDeRespuesta(data, "No se pudieron buscar los productos."));
         return;
       }
 
@@ -619,7 +619,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       ultimoErrorConsultaEstado = "";
       if (!Number.isSafeInteger(ventaActual.id) || ventaActual.id <= 0 || !ventaActual.nroComprobante) {
         mostrarEstado(
-          "El servidor aceptó la venta, pero no devolvió datos válidos para consultar su estado. Revise el listado de ventas antes de intentar registrar otra.",
+          "El servidor aceptó la venta, pero no devolvió datos válidos para consultar su estado. Revise el historial de ventas antes de intentar registrar otra.",
           "alert-warning");
         return;
       }
