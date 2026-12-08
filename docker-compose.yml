@@ -2,6 +2,7 @@ name: puntomarket-microservicios
 
 services:
   keycloak:
+    restart: unless-stopped
     image: quay.io/keycloak/keycloak:26.0
     command: ["start-dev", "--import-realm"]
     environment:
@@ -321,6 +322,7 @@ services:
       - "127.0.0.1:${REPORTES_PUBLISHED_PORT:-5007}:8080"
 
   usuarios-db:
+    restart: unless-stopped
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${USUARIOS_DB_ROOT_PASSWORD:?Defina USUARIOS_DB_ROOT_PASSWORD en el archivo .env}
@@ -346,6 +348,7 @@ services:
       start_period: 30s
 
   productos-db:
+    restart: unless-stopped
     image: postgres:17
     environment:
       POSTGRES_DB: ${PRODUCTOS_DB_NAME}
@@ -363,6 +366,7 @@ services:
       start_period: 30s
 
   clientes-db:
+    restart: unless-stopped
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${CLIENTES_DB_ROOT_PASSWORD:?Defina CLIENTES_DB_ROOT_PASSWORD en el archivo .env}
@@ -384,6 +388,7 @@ services:
       start_period: 10s
 
   proveedores-db:
+    restart: unless-stopped
     image: mongo:8
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${PROVEEDORES_DB_USER}
@@ -401,6 +406,7 @@ services:
       start_period: 15s
 
   rabbitmq:
+    restart: unless-stopped
     image: rabbitmq:3-management
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Defina RABBITMQ_USER en el archivo .env}
@@ -418,6 +424,7 @@ services:
       start_period: 30s
 
   ventas-db:
+    restart: unless-stopped
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${VENTAS_DB_ROOT_PASSWORD:?Defina VENTAS_DB_ROOT_PASSWORD en el archivo .env}
@@ -439,6 +446,7 @@ services:
       start_period: 10s
 
   reportes-db:
+    restart: unless-stopped
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${REPORTES_DB_ROOT_PASSWORD:?Defina REPORTES_DB_ROOT_PASSWORD en el archivo .env}
