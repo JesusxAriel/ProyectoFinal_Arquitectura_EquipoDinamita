@@ -264,6 +264,19 @@ public sealed class HistorialPageTests
     }
 
     [Fact]
+    public async Task La_consulta_de_estado_devuelve_el_estado_actual_de_la_venta()
+    {
+        var pagina = CrearPagina(new VentasApiEspia());
+
+        var resultado = Assert.IsType<JsonResult>(await pagina.OnGetEstadoVentaAsync(1, default));
+
+        var json = System.Text.Json.JsonSerializer.Serialize(resultado.Value);
+        Assert.Contains("\"ok\":true", json);
+        Assert.Contains("\"estado\":", json);
+        Assert.IsType<BadRequestObjectResult>(await pagina.OnGetEstadoVentaAsync(0, default));
+    }
+
+    [Fact]
     public async Task Cajero_no_puede_abrir_el_modal_de_anulacion()
     {
         var api = new VentasApiEspia();
