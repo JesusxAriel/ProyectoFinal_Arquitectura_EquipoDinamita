@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 namespace PuntoMarket.Productos.Domain;
 
@@ -17,7 +18,9 @@ public static class ProductoReglas
         if (!Regex.IsMatch(d.Codigo ?? "", "^[A-Z0-9][A-Z0-9._-]{0,49}$"))
             return Invalido("Codigo", "El código es obligatorio: hasta 50 letras ASCII, números, puntos, guiones o guiones bajos.");
         if (string.IsNullOrWhiteSpace(d.Nombre) || d.Nombre.Length > 150 || d.Nombre.Any(c => char.IsControl(c) || c is '<' or '>'))
-            return Invalido("Nombre", "El nombre es obligatorio, admite hasta 150 caracteres sin controles ni HTML.");
+            return Invalido("Nombre", "El nombre es obligatorio, admite hasta 150 caracteres sin caracteres de control ni HTML.");
+        if (!d.Nombre.EnumerateRunes().Any(EsLetraODigitoVisible))
+            return Invalido("Nombre", "El nombre debe contener al menos una letra o un dígito.");
         if (d.Costo <= 0 || d.Costo > 9999999999.99m || decimal.Round(d.Costo, 2) != d.Costo)
             return Invalido("Costo", "El costo debe ser positivo, con hasta 10 enteros y 2 decimales.");
         if (d.PrecioVenta < d.Costo || d.PrecioVenta > 9999999999.99m || decimal.Round(d.PrecioVenta, 2) != d.PrecioVenta)
@@ -29,7 +32,7 @@ public static class ProductoReglas
         if (string.IsNullOrWhiteSpace(d.ProveedorId) || d.ProveedorId.Length > 100 || d.ProveedorId.Any(char.IsControl))
             return Invalido("ProveedorId", "Seleccione un proveedor válido.");
         if (d.MotivoCambioPrecio is { Length: > 250 } || d.MotivoCambioPrecio?.Any(c => char.IsControl(c) || c is '<' or '>') == true)
-            return Invalido("MotivoCambioPrecio", "El motivo admite hasta 250 caracteres sin controles ni HTML.");
+            return Invalido("MotivoCambioPrecio", "El motivo admite hasta 250 caracteres sin caracteres de control ni HTML.");
         if (precioAnterior.HasValue && precioAnterior != d.PrecioVenta && string.IsNullOrWhiteSpace(d.MotivoCambioPrecio))
             return Invalido("MotivoCambioPrecio", "Indique el motivo del cambio de precio de venta.");
         return Result.Success();
@@ -40,6 +43,8 @@ public static class ProductoReglas
             ? Result.Failure(Error.Conflict("Producto.StockDesactualizado",
                 "El stock enviado no coincide con el actual. Recargue el producto. Los ajustes de stock requieren una operación específica todavía no habilitada."))
             : Result.Success();
+    private static bool EsLetraODigitoVisible(Rune caracter) =>
+        Rune.IsLetterOrDigit(caracter) && caracter.Value is not (0x115F or 0x1160 or 0x3164 or 0xFFA0);
     private static Result Invalido(string campo, string mensaje) => Result.Failure(
         Error.Validation("Producto." + campo + "Invalido", mensaje) with {
             Fields = new Dictionary<string, string[]> { [char.ToLowerInvariant(campo[0]) + campo[1..]] = [mensaje] }
