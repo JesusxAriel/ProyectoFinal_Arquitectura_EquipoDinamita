@@ -203,7 +203,7 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
         Assert.Equal(2, items.Length);
         Assert.Equal(2, items[1].GetProperty("id").GetInt32());
         foreach (var item in items)
-            Assert.Equal(new[] { "codigo", "id", "nombre", "precioVenta" }, item.EnumerateObject().Select(p => p.Name).OrderBy(n => n));
+            Assert.Equal(new[] { "codigo", "id", "nombre", "precioVenta", "stock" }, item.EnumerateObject().Select(p => p.Name).OrderBy(n => n));
         Assert.Equal("SKU-1", items[0].GetProperty("codigo").GetString());
         Assert.Equal("Arroz de prueba", items[0].GetProperty("nombre").GetString());
         Assert.Equal(1234.5m, items[0].GetProperty("precioVenta").GetDecimal());
