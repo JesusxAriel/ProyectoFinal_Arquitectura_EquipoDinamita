@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PuntoMarket.Reportes.Api.Security;
 using PuntoMarket.Reportes.Application.Comprobantes;
+using PuntoMarket.Reportes.Application.Ports;
 using PuntoMarket.Reportes.Application.Ports.Comunes;
 
 namespace PuntoMarket.Reportes.Api.Controllers;
@@ -18,12 +19,13 @@ public sealed class ComprobantesController(IComprobanteService comprobantes, IGe
 
     [HttpGet]
     [Produces("text/html")]
-    public async Task<IActionResult> Html(int ventaId, CancellationToken ct)
+    public async Task<IActionResult> Html(int ventaId, [FromServices] IVentasClient ventas, CancellationToken ct)
     {
         var comprobante = await comprobantes.ObtenerAsync(ventaId, ct);
-        return comprobante is null
-            ? NoEncontrado(ventaId)
-            : Content(generador.GenerarHtml(comprobante), "text/html; charset=utf-8");
+        if (comprobante is null) return NoEncontrado(ventaId);
+
+        var etiqueta = await ventas.EtiquetaDeDescuentoAsync(ventaId, ct);
+        return Content(generador.GenerarHtml(comprobante with { EtiquetaDescuento = etiqueta }), "text/html; charset=utf-8");
     }
 
     private ObjectResult NoEncontrado(int ventaId) => Problem(

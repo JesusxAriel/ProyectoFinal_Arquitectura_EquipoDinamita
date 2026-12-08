@@ -150,7 +150,7 @@ public sealed class GeneradorReportePdf : IGeneradorReportePdf
                 ("Categorías", reporte.Categorias.Count.ToString(Bolivia)),
                 ("Categoría líder", reporte.CategoriaLider ?? "—")
             ]));
-            contenido.Item().Text("Montos de las ventas confirmadas, antes del descuento por cliente. Datos de Ventas y Productos.")
+            contenido.Item().Text("Montos de las ventas confirmadas, antes del descuento por volumen. Datos de Ventas y Productos.")
                 .FontSize(8).FontColor(Gris);
 
             if (reporte.Categorias.Count == 0)
