@@ -210,6 +210,8 @@ public sealed class VentasOutboxCompatibilityTests
                 if (fallo == "return") { canal.Devolver(); canal.Confirmar(); }
             }
         };
+        var reloj = new RelojManual();
+        entorno.Servicios.AddSingleton<TimeProvider>(reloj);
         using var proveedor = CrearProveedor(entorno.Servicios);
         var publicador = proveedor.GetRequiredService<IEventPublisher>();
         var dispatcher = proveedor.GetRequiredService<OutboxDispatcher>();
@@ -229,6 +231,7 @@ public sealed class VentasOutboxCompatibilityTests
         Assert.Equal(MensajeId, primero.Propiedades.MessageId);
         Assert.Equal(1, Assert.Single(entorno.Repositorio.Mensajes).Intentos);
         entorno.Responder = canal => canal.Confirmar();
+        reloj.Avanzar(OutboxDispatcher.EsperaTras(1));
 
         await dispatcher.ProcesarPendientesAsync();
 
@@ -333,6 +336,13 @@ public sealed class VentasOutboxCompatibilityTests
         public void Dispose() => conexion.Dispose();
     }
 
+    private sealed class RelojManual : TimeProvider
+    {
+        private DateTimeOffset ahora = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => ahora;
+        public void Avanzar(TimeSpan tiempo) => ahora += tiempo;
+    }
+
     private sealed class RepositorioOutboxFalso(List<string> pasos) : IOutboxRepository
     {
         public List<OutboxMensaje> Mensajes { get; } = [];
@@ -350,7 +360,7 @@ public sealed class VentasOutboxCompatibilityTests
         {
             ct.ThrowIfCancellationRequested();
             return Task.FromResult<IReadOnlyList<OutboxMensaje>>(Mensajes
-                .Where(m => !Confirmados.Contains(m.Id) && m.Intentos < 5).OrderBy(m => m.Id).Take(maximo).ToArray());
+                .Where(m => !Confirmados.Contains(m.Id)).OrderBy(m => m.Id).Take(maximo).ToArray());
         }
 
         public Task MarcarConfirmadoAsync(long id, CancellationToken ct = default)
@@ -361,7 +371,7 @@ public sealed class VentasOutboxCompatibilityTests
             return Task.CompletedTask;
         }
 
-        public Task MarcarFallidoAsync(long id, CancellationToken ct = default)
+        public Task RegistrarFalloAsync(long id, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
             pasos.Add("fallido");

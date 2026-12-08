@@ -12,5 +12,5 @@ public interface IOutboxRepository
     Task GuardarAsync(string mensajeId, string routingKey, string payload, CancellationToken ct = default);
     Task<IReadOnlyList<OutboxMensaje>> ObtenerPendientesAsync(int maximo, CancellationToken ct = default);
     Task MarcarConfirmadoAsync(long id, CancellationToken ct = default);
-    Task MarcarFallidoAsync(long id, CancellationToken ct = default);
+    Task RegistrarFalloAsync(long id, CancellationToken ct = default);
 }

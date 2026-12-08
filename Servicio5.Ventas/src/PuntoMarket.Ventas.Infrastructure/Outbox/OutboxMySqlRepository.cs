@@ -5,7 +5,6 @@ namespace PuntoMarket.Ventas.Infrastructure.Outbox;
 
 public sealed class OutboxMySqlRepository : IOutboxRepository
 {
-    private const int MaximoIntentos = 5;
     private readonly string cadenaConexion;
 
     public OutboxMySqlRepository(IConfiguration configuracion)
@@ -78,17 +77,15 @@ public sealed class OutboxMySqlRepository : IOutboxRepository
         await EjecutarCambioPendienteAsync(comando, id, ct);
     }
 
-    public async Task MarcarFallidoAsync(long id, CancellationToken ct = default)
+    public async Task RegistrarFalloAsync(long id, CancellationToken ct = default)
     {
         await using var conexion = await AbrirConexionAsync(ct);
         await using var comando = conexion.CreateCommand();
         comando.CommandText = """
             UPDATE Outbox
-            SET estado = CASE WHEN intentos + 1 >= @maximoIntentos THEN 'FALLIDO' ELSE 'PENDIENTE' END,
-                intentos = intentos + 1
+            SET intentos = intentos + 1
             WHERE id = @id AND estado = 'PENDIENTE';
             """;
-        comando.Parameters.Add("@maximoIntentos", MySqlDbType.Int32).Value = MaximoIntentos;
         comando.Parameters.Add("@id", MySqlDbType.Int64).Value = id;
         await EjecutarCambioPendienteAsync(comando, id, ct);
     }
