@@ -38,9 +38,9 @@ public sealed class ClienteFormVm : IValidatableObject
         var correo = Correo?.Trim() ?? "";
         var telefono = Telefono?.Trim() ?? "";
         if (!Regex.IsMatch(nit, "^[0-9]{5,15}$"))
-            yield return new("El NIT o CI debe tener entre 5 y 15 dígitos. El 0 está reservado a Sin Nombre.", [nameof(NitCi)]);
+            yield return new("El NIT o CI debe tener entre 5 y 15 dígitos. El 0 está reservado para «Sin Nombre».", [nameof(NitCi)]);
         if (razon.Length == 0 || razon.Length > 150 || RazonSocialContieneCaracteresNoPermitidos)
-            yield return new("La razón social es obligatoria, admite hasta 150 caracteres y no permite HTML, emojis ni controles.", [nameof(RazonSocial)]);
+            yield return new("La razón social es obligatoria, admite hasta 150 caracteres y no permite HTML, emojis ni caracteres de control.", [nameof(RazonSocial)]);
         if (correo.Length > 0 && (correo.Length > 150 || !Regex.IsMatch(correo,
             @"^[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$")))
             yield return new("El correo electrónico no es válido (máximo 150 caracteres).", [nameof(Correo)]);

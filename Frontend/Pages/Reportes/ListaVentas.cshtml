@@ -2,14 +2,14 @@
 @model PuntoMarket.Frontend.Pages.Reportes.ListaVentasModel
 @using PuntoMarket.Frontend.Compartido
 @{
-    ViewData["Title"] = "Listado de ventas";
+    ViewData["Title"] = "Lista de ventas";
 }
 
 <div class="catalogo reportes-vista">
     <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <span class="eyebrow">PUNTOMARKET · REPORTES</span>
-            <h1>Listado de ventas</h1>
+            <h1>Lista de ventas</h1>
             <p class="text-secondary mb-0">Ventas registradas ordenadas de la más reciente a la más antigua.</p>
         </div>
         <a class="btn btn-outline-secondary" href="/Reportes/Resumen">Ver resumen</a>
@@ -20,7 +20,7 @@
         <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
     }
 
-    <section class="directory-card" aria-label="Listado paginado de ventas">
+    <section class="directory-card" aria-label="Lista paginada de ventas">
         <div class="directory-top">
             <div class="directory-title">
                 <span class="directory-icon"><i class="bi bi-table" aria-hidden="true"></i></span>

@@ -127,7 +127,7 @@
 </i>
 </button>
 </form>
-            <button type="button" class="icon-button delete-button" data-bs-toggle="modal" data-bs-target="#eliminarModal" data-id="@p.Id" data-nombre="@p.Nombre" title="Eliminar @p.Nombre" aria-label="Eliminar @p.Nombre">
+            <button type="button" class="icon-button delete-button" data-bs-toggle="modal" data-bs-target="#eliminarModal" data-id="@p.Id" data-nombre="@p.Nombre" title="Desactivar @p.Nombre" aria-label="Desactivar @p.Nombre">
 <i class="bi bi-trash" aria-hidden="true">
 </i>
 </button>
@@ -249,7 +249,7 @@
 <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 <div class="modal-content">
 <div class="modal-header">
-<h2 class="modal-title" id="eliminarTitulo">Eliminar producto</h2>
+<h2 class="modal-title" id="eliminarTitulo">Desactivar producto</h2>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar">
 </button>
 </div>
@@ -259,14 +259,14 @@
 <i class="bi bi-trash" aria-hidden="true">
 </i>
 </span>
-<p>¿Desea eliminar el producto <strong data-delete-name>
+<p>¿Desea desactivar el producto <strong data-delete-name>
 </strong>?</p>
 <p>El producto pasará a Inactivos. Sus datos e historial de precios se conservarán.</p>
 <input type="hidden" name="id" data-delete-id />
 </div>
 <div class="modal-footer">
 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-<button type="submit" class="btn btn-danger">Eliminar producto</button>
+<button type="submit" class="btn btn-danger">Desactivar producto</button>
 </div>
 </form>
 </div>

@@ -112,7 +112,7 @@ public class IndexModel(IClientesApiClient api) : PaginaCatalogo
         NormalizarFiltrosOpcionales();
         if (ModelState.Any(e => new[] { "Pagina", "TamanoPagina", "Descendente", "EditarId", "Nuevo" }.Contains(e.Key) && e.Value?.Errors.Count > 0)) { ErrorActual ??= "Revise los parámetros de consulta."; return; }
         Busqueda = Busqueda?.Trim();
-        if (Busqueda?.Length > 150 || Busqueda?.Any(char.IsControl) == true) { ErrorActual ??= "La búsqueda admite hasta 150 caracteres sin controles."; return; }
+        if (Busqueda?.Length > 150 || Busqueda?.Any(char.IsControl) == true) { ErrorActual ??= "La búsqueda admite hasta 150 caracteres, sin caracteres de control."; return; }
         if (Estado is not ("Activos" or "Inactivos" or "Todos") || OrdenarPor is not ("RazonSocial" or "NitCi" or "FechaCreacion" or "FechaActualizacion")) { ErrorActual ??= "El filtro u orden no es válido."; return; }
         TamanoPagina = TamanoPagina is 10 or 25 or 50 or 100 ? TamanoPagina : 10; Pagina = Math.Clamp(Pagina, 1, int.MaxValue / 100);
         var r = await api.ListarAsync(new(Busqueda, Estado, OrdenarPor, Descendente, Pagina, TamanoPagina), ct);
