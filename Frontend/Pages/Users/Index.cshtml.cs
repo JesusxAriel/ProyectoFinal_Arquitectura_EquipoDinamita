@@ -15,11 +15,11 @@ public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
 {
     private const string FormatoCorreo = @"^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$";
     private const string FormatoNombre = @"^[\p{L}\p{M}]+(?:[ '\u2019.-][\p{L}\p{M}]+)*\.?$";
-    private const string MensajeCorreoInvalido = "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+    private const string MensajeCorreoInvalido = "Ingrese un correo válido, por ejemplo, nombre@dominio.com.";
     private const string MensajeNombreInvalido = "Use solo letras, espacios, apóstrofos, guiones y puntos.";
     private const string MensajeCaracteresNoPermitidos = "El campo contiene caracteres de control, HTML o símbolos no permitidos.";
     private const string MensajeSinPermisos = "No tiene permisos para ver esta sección.";
-    private const string MensajeCorreoFallido = "No se pudo enviar el correo. Use Reenviar acceso.";
+    private const string MensajeCorreoFallido = "No se pudo enviar el correo. Utilice la opción «Reenviar acceso».";
     private const string MensajeReenviarPropio = "No puede reenviar el acceso a su propia cuenta.";
 
     public IReadOnlyList<UsuarioResponse> Usuarios { get; private set; } = [];
@@ -122,7 +122,7 @@ public sealed class IndexModel(IUsuariosApiAdapter api) : PageModel
         if (creado.CorreoEnviado)
             AvisoGestion = $"Usuario {creado.Username} creado. Se envió un correo con sus credenciales de acceso a {Correo}.";
         else
-            AdvertenciaGestion = $"Usuario {creado.Username} creado, pero no se pudo enviar el correo. Use Reenviar acceso.";
+            AdvertenciaGestion = $"Usuario {creado.Username} creado, pero no se pudo enviar el correo. Utilice la opción «Reenviar acceso».";
 
         return RedirectToPage();
     }

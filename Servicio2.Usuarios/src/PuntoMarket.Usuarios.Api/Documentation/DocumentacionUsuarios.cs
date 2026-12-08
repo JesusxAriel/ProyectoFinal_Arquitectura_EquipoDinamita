@@ -8,7 +8,7 @@ public static class DocumentacionUsuarios
     {
         servicios.AddEndpointsApiExplorer();
         servicios.AddSwaggerGen(o => {
-            o.SwaggerDoc("v1", new OpenApiInfo { Title = "PuntoMarket.Usuarios", Version = "v1", Description = "Login, contraseñas y gestión de usuarios. Try it out puede modificar datos y enviar correos reales. No introducir claves de firma. La cookie Razor no autentica esta API." });
+            o.SwaggerDoc("v1", new OpenApiInfo { Title = "PuntoMarket.Usuarios", Version = "v1", Description = "Inicio de sesión, contraseñas y gestión de usuarios. La opción «Try it out» puede modificar datos y enviar correos reales. No introduzca claves de firma. La cookie de Razor no autentica esta API." });
             o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" });
             o.AddSecurityRequirement(doc => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", doc)] = [] });
             o.OperationFilter<SeguridadUsuariosFilter>();
