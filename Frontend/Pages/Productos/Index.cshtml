@@ -300,7 +300,7 @@
 <dt>Estado</dt>
 <dd>@(d.EstaActivo ? "Activo" : "Inactivo")</dd>
 <dt>Creación</dt>
-<dd>@d.FechaCreacion.ToString("g")</dd>
+<dd>@FormatoBolivia.FechaHora(d.FechaCreacion)</dd>
 <dt>Creado por</dt>
 <dd>@d.IdUsuarioCreacion</dd>@if(d.FechaActualizacion is {} fecha) { <dt>Actualización</dt>
 <dd>@fecha.ToString("g")</dd>
