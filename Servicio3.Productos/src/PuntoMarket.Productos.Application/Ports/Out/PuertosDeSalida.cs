@@ -8,6 +8,7 @@ public interface IProductoRepository
     Task<Result<PaginaResultado<Producto>>> ListarAsync(ListarProductosQuery query, CancellationToken ct);
     Task<Result<Producto>> ObtenerAsync(int id, CancellationToken ct);
     Task<Result<CatalogosDto>> CatalogosAsync(CancellationToken ct);
+    Task<Result<string>> CodigoSugeridoAsync(string nombre, CancellationToken ct);
     Task<Result<Producto>> CrearAsync(DatosProducto datos, string usuario, CancellationToken ct);
     Task<Result<Producto>> ActualizarAsync(int id, DatosProducto datos, string usuario, CancellationToken ct);
     Task<Result> DesactivarAsync(int id, string usuario, CancellationToken ct);

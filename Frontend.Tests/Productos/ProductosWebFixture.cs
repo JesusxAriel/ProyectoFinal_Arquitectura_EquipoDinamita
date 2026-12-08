@@ -58,6 +58,11 @@ public sealed class ProductosWebFixture : IAsyncLifetime
         });
         gateway.MapGet("/api/productos/catalogos", () => Results.Json(new CatalogosProductosVm(
             [new(1, "Alimentos")], [new(2, "Bolsa")])));
+        gateway.MapGet("/api/productos/codigo-sugerido", (HttpContext context) =>
+        {
+            Registrar(context);
+            return Results.Json(new { codigo = "PLA-001" });
+        });
         gateway.MapGet("/api/productos/{id:int}", (HttpContext context, int id) =>
         {
             Registrar(context);

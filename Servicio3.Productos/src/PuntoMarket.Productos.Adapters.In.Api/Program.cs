@@ -18,6 +18,7 @@ builder.Services.AddScoped<IProductoRepository>(sp => sp.GetRequiredService<Prod
 builder.Services.AddScoped<IListarProductos,ListarProductos>();
 builder.Services.AddScoped<IObtenerProducto,ObtenerProducto>();
 builder.Services.AddScoped<IConsultarCatalogos,ConsultarCatalogos>();
+builder.Services.AddScoped<ISugerirCodigo,SugerirCodigo>();
 builder.Services.AddScoped<ICrearProducto,CrearProducto>();
 builder.Services.AddScoped<IActualizarProducto,ActualizarProducto>();
 builder.Services.AddScoped<IDesactivarProducto,DesactivarProducto>();

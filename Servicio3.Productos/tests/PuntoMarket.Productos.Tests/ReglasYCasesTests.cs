@@ -90,6 +90,7 @@ public class ReglasYCasesTests
         public Task<Result<Producto>> ObtenerAsync(int id,CancellationToken ct)=>Task.FromResult(Result.Success(Producto));
         public Task<Result<PaginaResultado<Producto>>> ListarAsync(ListarProductosQuery q,CancellationToken ct)=>Task.FromResult(Result.Success(new PaginaResultado<Producto>([Producto],1,10,1,1)));
         public Task<Result<CatalogosDto>> CatalogosAsync(CancellationToken ct)=>Task.FromResult(Result.Success(new CatalogosDto([],[])));
+        public Task<Result<string>> CodigoSugeridoAsync(string nombre,CancellationToken ct)=>Task.FromResult(Result.Success(CodigoProducto.Formar(CodigoProducto.Prefijo(nombre),1)));
         public Task<Result<Producto>> CrearAsync(DatosProducto d,string u,CancellationToken ct) {Escrituras++;Actor=u;DatosGuardados=d;Stock=d.Stock??0;return Task.FromResult(Result.Success(Producto));}
         public Task<Result<Producto>> ActualizarAsync(int id,DatosProducto d,string u,CancellationToken ct) {Escrituras++;Actor=u;DatosGuardados=d;return Task.FromResult(Result.Success(Producto));}
         public Task<Result> DesactivarAsync(int id,string u,CancellationToken ct) {Activo=false;Actor=u;return Task.FromResult(Result.Success());}

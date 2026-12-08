@@ -192,8 +192,18 @@
                         <div class="producto-campos">
                             <div class="producto-campo">
                                 <label class="form-label mt-3" asp-for="Form.Codigo">Código</label>
-                                <input asp-for="Form.Codigo" readonly class="form-control bg-body-secondary" placeholder="Se genera automáticamente" aria-describedby="producto-Codigo-ayuda producto-Codigo-error" />
-                                <div id="producto-Codigo-ayuda" class="form-text">@(Model.EditarId.HasValue ? "El código no se puede cambiar." : "Se genera automáticamente al guardar.")</div>
+                                @if (Model.EditarId.HasValue)
+                                {
+                                    <input asp-for="Form.Codigo" readonly class="form-control bg-body-secondary" aria-describedby="producto-Codigo-ayuda producto-Codigo-error" />
+                                    <div id="producto-Codigo-ayuda" class="form-text">El código no se puede cambiar.</div>
+                                }
+                                else
+                                {
+                                    <input asp-for="Form.Codigo" readonly class="form-control bg-body-secondary" placeholder="Se genera al escribir el nombre"
+                                           aria-describedby="producto-Codigo-ayuda producto-Codigo-error"
+                                           data-code-preview-url="@Url.Page("/Productos/Index", "CodigoSugerido")" data-code-preview-source="#Form_Nombre" />
+                                    <div id="producto-Codigo-ayuda" class="form-text">Código sugerido; se confirma al guardar.</div>
+                                }
                                 <span id="producto-Codigo-error" asp-validation-for="Form.Codigo" class="text-danger" aria-live="polite"></span>
                             </div>
                             <div class="producto-campo">
@@ -349,4 +359,6 @@
 <script type="module" src="~/js/productos-validacion.mjs" asp-append-version="true">
 </script>
 <script type="module" src="~/js/catalogos-modales.mjs" asp-append-version="true">
+</script>
+<script type="module" src="~/js/productos-codigo.mjs" asp-append-version="true">
 </script> }

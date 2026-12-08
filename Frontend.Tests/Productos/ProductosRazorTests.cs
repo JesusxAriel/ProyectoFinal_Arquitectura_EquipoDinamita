@@ -115,7 +115,7 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
         Assert.Contains(ProductoFormVm.ErrorStockInicial, html);
-        Assert.Contains("placeholder=\"Se genera automáticamente\"", html);
+        Assert.Contains("placeholder=\"Se genera al escribir el nombre\"", html);
         Assert.Contains("value=\"Arroz de prueba\"", html);
         Assert.Matches(@"<option(?=[^>]*value=""1"")(?=[^>]*selected=""selected"")[^>]*>Alimentos", html);
         Assert.Matches(@"<option(?=[^>]*value=""2"")(?=[^>]*selected=""selected"")[^>]*>Bolsa", html);
@@ -228,6 +228,67 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
         using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", Datos());
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.DoesNotContain(web.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Fact]
+    public async Task ElAltaMuestraElCodigoComoVistaPreviaDeSoloLectura()
+    {
+        using var client = await web.ClienteAsync();
+        using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Nuevo", new());
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        var campo = Regex.Match(html, @"<input[^>]*name=""Form.Codigo""[^>]*>").Value;
+        Assert.Contains("readonly", campo);
+        Assert.Contains("data-code-preview-url=\"/Productos?handler=CodigoSugerido\"", campo);
+        Assert.Contains("data-code-preview-source=\"#Form_Nombre\"", campo);
+        Assert.Contains("Código sugerido; se confirma al guardar.", html);
+        Assert.Contains("/js/productos-codigo.mjs", html);
+    }
+
+    [Fact]
+    public async Task LaEdicionNoPideCodigoSugerido()
+    {
+        using var client = await web.ClienteAsync();
+        using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Editar", new() { ["id"] = "1" });
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Matches(@"<input[^>]*name=""Form.Codigo""[^>]*value=""SKU-1""", html);
+        Assert.DoesNotContain("data-code-preview-url", html);
+    }
+
+    [Fact]
+    public async Task LaConsultaDelCodigoSugeridoPasaPorElGatewayConLaSesion()
+    {
+        using var client = await web.ClienteAsync();
+
+        var json = await client.GetStringAsync("/Productos?handler=CodigoSugerido&nombre=Pl%C3%A1tano");
+
+        Assert.Contains("\"codigo\":\"PLA-001\"", json);
+        var peticion = Assert.Single(web.Peticiones, p => p.Ruta == "/api/productos/codigo-sugerido");
+        Assert.Equal("Plátano", QueryHelpers.ParseQuery(peticion.Query)["nombre"]);
+        Assert.NotNull(peticion.Autorizacion);
+    }
+
+    [Fact]
+    public async Task ElCajeroNoPuedePedirCodigosSugeridos()
+    {
+        using var client = await web.ClienteAsync("cajero1");
+
+        using var response = await client.GetAsync("/Productos?handler=CodigoSugerido&nombre=Arroz");
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain(web.Peticiones, p => p.Ruta == "/api/productos/codigo-sugerido");
+    }
+
+    [Fact]
+    public async Task ElAvisoDeAltaMuestraElCodigoAsignado()
+    {
+        using var client = await web.ClienteAsync();
+        using var alta = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", Datos());
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync(alta.Headers.Location!.OriginalString));
+
+        Assert.Contains("Producto guardado correctamente con el código SKU-1.", html);
     }
 
     private static void ComprobarFiltros(string ruta, string pagina)

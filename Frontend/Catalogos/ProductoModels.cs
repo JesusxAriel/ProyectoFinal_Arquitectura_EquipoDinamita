@@ -27,3 +27,4 @@ public sealed class ProductoFormVm
     [StringLength(250,ErrorMessage="El motivo admite hasta 250 caracteres.")]
     public string? MotivoCambioPrecio {get=>motivoCambioPrecio;set=>motivoCambioPrecio=value?.Trim();}
 }
+public sealed record CodigoSugeridoVm(string? Codigo);

@@ -5,6 +5,7 @@ public interface IProductosApiClient
     Task<ResultadoOperacion<PaginaProductosVm>> ListarAsync(string? busqueda,string estado,string ordenarPor,bool descendente,int pagina,int tamano,CancellationToken ct);
     Task<ResultadoOperacion<ProductoVm>> ObtenerAsync(int id,CancellationToken ct);
     Task<ResultadoOperacion<CatalogosProductosVm>> CatalogosAsync(CancellationToken ct);
+    Task<ResultadoOperacion<CodigoSugeridoVm>> CodigoSugeridoAsync(string nombre,CancellationToken ct);
     Task<ResultadoOperacion<ProductoVm>> GuardarAsync(int? id,ProductoFormVm form,CancellationToken ct);
     Task<ResultadoOperacion<object>> DesactivarAsync(int id,CancellationToken ct);
 }
@@ -14,6 +15,8 @@ public sealed class ProductosApiClient(HttpClient http) : IProductosApiClient
         RespuestaGateway.Enviar<PaginaProductosVm>(http,HttpMethod.Get,$"api/productos?busqueda={Uri.EscapeDataString(b??"")}&estado={Uri.EscapeDataString(e)}&ordenarPor={Uri.EscapeDataString(o)}&descendente={d}&pagina={p}&tamanoPagina={t}",null,ct);
     public Task<ResultadoOperacion<ProductoVm>> ObtenerAsync(int id,CancellationToken ct) => RespuestaGateway.Enviar<ProductoVm>(http,HttpMethod.Get,$"api/productos/{id}",null,ct);
     public Task<ResultadoOperacion<CatalogosProductosVm>> CatalogosAsync(CancellationToken ct) => RespuestaGateway.Enviar<CatalogosProductosVm>(http,HttpMethod.Get,"api/productos/catalogos",null,ct);
+    public Task<ResultadoOperacion<CodigoSugeridoVm>> CodigoSugeridoAsync(string nombre,CancellationToken ct) =>
+        RespuestaGateway.Enviar<CodigoSugeridoVm>(http,HttpMethod.Get,$"api/productos/codigo-sugerido?nombre={Uri.EscapeDataString(nombre)}",null,ct);
     public Task<ResultadoOperacion<ProductoVm>> GuardarAsync(int? id,ProductoFormVm form,CancellationToken ct)
     {
         object cuerpo = id.HasValue

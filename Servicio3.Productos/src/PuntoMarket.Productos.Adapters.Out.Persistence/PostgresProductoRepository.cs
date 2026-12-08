@@ -89,11 +89,7 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
             }
             validacion=ProductoReglas.Validar(d,precioAnterior,codigoOpcional:true);
             if(validacion.IsFailure) return Result.Failure<Producto>(validacion.Error);
-            if(!id.HasValue && string.IsNullOrEmpty(d.Codigo)) {
-                var generado=await GenerarCodigoAsync(conn,tx,d.CategoriaId,ct);
-                if(generado is null) return Result.Failure<Producto>(Error.Validation("Producto.CatalogoInvalido", "La categoría o el empaque no existe."));
-                d=d with { Codigo=generado };
-            }
+            if(!id.HasValue) d=d with { Codigo=await AsignarCodigoAsync(conn,tx,d,ct) };
             var sql=id.HasValue
                 ? $"UPDATE producto SET nombre=@nombre,costo=@costo,precio_venta=@precio,categoria_id=@categoria,empaque_id=@empaque,proveedor_id=@proveedor,id_usuario_actualizacion=@usuario,fecha_actualizacion=now() WHERE id=@id RETURNING {Columnas}"
                 : $"INSERT INTO producto(codigo,nombre,costo,precio_venta,categoria_id,empaque_id,proveedor_id,id_usuario_creacion,stock) VALUES(@codigo,@nombre,@costo,@precio,@categoria,@empaque,@proveedor,@usuario,@stock) RETURNING {Columnas}";
@@ -118,28 +114,33 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
             await tx.CommitAsync(ct); return Result.Success(producto);
         } catch(Exception e) when(Tecnico(e)) { return Result.Failure<Producto>(Traducir(e)); }
     }
-    // Una secuencia por prefijo reparte números distintos a altas simultáneas; los códigos ya usados se saltan.
-    private static async Task<string?> GenerarCodigoAsync(NpgsqlConnection conn,NpgsqlTransaction tx,int categoriaId,CancellationToken ct)
+    public async Task<Result<string>> CodigoSugeridoAsync(string nombre,CancellationToken ct)
     {
-        await using var categoria=new NpgsqlCommand("SELECT nombre FROM categoria WHERE id=@id",conn,tx);
-        categoria.Parameters.AddWithValue("id",categoriaId);
-        if(await categoria.ExecuteScalarAsync(ct) is not string nombre) return null;
-        var prefijo=CodigoProducto.Prefijo(nombre);
-        // El prefijo solo contiene letras A-Z, por eso puede formar parte del nombre de la secuencia.
-        var secuencia=$"producto_codigo_{prefijo.ToLowerInvariant()}_seq";
-        await using var existe=new NpgsqlCommand("SELECT to_regclass(@secuencia) IS NOT NULL",conn,tx);
-        existe.Parameters.AddWithValue("secuencia",secuencia);
-        if(!(bool)(await existe.ExecuteScalarAsync(ct))!) {
-            await using var crear=new NpgsqlCommand($"SELECT pg_advisory_xact_lock(703002); CREATE SEQUENCE IF NOT EXISTS {secuencia}",conn,tx);
-            await crear.ExecuteNonQueryAsync(ct);
-        }
-        while(true) {
-            await using var siguiente=new NpgsqlCommand($"SELECT nextval('{secuencia}')",conn,tx);
-            var codigo=CodigoProducto.Formar(prefijo,(long)(await siguiente.ExecuteScalarAsync(ct))!);
-            await using var usado=new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM producto WHERE codigo=@codigo)",conn,tx);
-            usado.Parameters.AddWithValue("codigo",codigo);
-            if(!(bool)(await usado.ExecuteScalarAsync(ct))!) return codigo;
-        }
+        try {
+            await using var conn=await source.OpenConnectionAsync(ct);
+            return Result.Success(await SiguienteCodigoAsync(conn,null,CodigoProducto.Prefijo(nombre),ct));
+        } catch(Exception e) when(Tecnico(e)) { return Result.Failure<string>(Traducir(e)); }
+    }
+    // El candado por prefijo, vigente hasta el fin de la transacción, ordena las altas simultáneas.
+    // Un código explícito con ese formato también lo toma, para que no choque con uno generado.
+    private static async Task<string> AsignarCodigoAsync(NpgsqlConnection conn,NpgsqlTransaction tx,DatosProducto d,CancellationToken ct)
+    {
+        var explicito=d.Codigo;
+        var generar=string.IsNullOrEmpty(explicito);
+        var prefijo=generar ? CodigoProducto.Prefijo(d.Nombre) : explicito!.Split('-')[0];
+        await using var candado=new NpgsqlCommand("SELECT pg_advisory_xact_lock(703002,hashtext(@prefijo))",conn,tx);
+        candado.Parameters.AddWithValue("prefijo",prefijo);
+        await candado.ExecuteNonQueryAsync(ct);
+        return generar ? await SiguienteCodigoAsync(conn,tx,prefijo,ct) : explicito!;
+    }
+    // Máximo existente del prefijo (activos o no, con cualquier regla anterior) más uno.
+    private static async Task<string> SiguienteCodigoAsync(NpgsqlConnection conn,NpgsqlTransaction? tx,string prefijo,CancellationToken ct)
+    {
+        await using var cmd=new NpgsqlCommand(
+            "SELECT COALESCE(MAX(split_part(codigo,'-',2)::bigint),0) FROM producto WHERE codigo ~ @patron",conn,tx);
+        // El prefijo solo contiene letras A-Z, por eso puede formar parte de la expresión.
+        cmd.Parameters.AddWithValue("patron",$"^{prefijo}-[0-9]{{1,18}}$");
+        return CodigoProducto.Formar(prefijo,(long)(await cmd.ExecuteScalarAsync(ct))!+1);
     }
     public async Task<Result> DesactivarAsync(int id,string usuario,CancellationToken ct)
     {
