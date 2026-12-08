@@ -5,7 +5,6 @@ using RabbitMQ.Client.Exceptions;
 
 namespace PuntoMarket.Productos.Adapters.In.Messaging;
 
-/// <summary>Comparte una conexión por instancia; cada llamador es dueño de su canal.</summary>
 public sealed class ConexionRabbitMq : IDisposable
 {
     private const int IntentosMaximos = 3;
@@ -36,10 +35,6 @@ public sealed class ConexionRabbitMq : IDisposable
         this.logger = logger;
     }
 
-    /// <summary>
-    /// Entrega un canal nuevo con el exchange contractual declarado. Disponerlo con using y no
-    /// compartirlo entre operaciones concurrentes. La API 6.6 abre la conexión de forma síncrona.
-    /// </summary>
     public IModel CrearCanal(CancellationToken ct = default)
     {
         lock (sincronizacion)

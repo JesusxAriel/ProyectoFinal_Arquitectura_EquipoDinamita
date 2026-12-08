@@ -50,7 +50,6 @@ public sealed class ConexionRabbitMqTests
 
         foreach (var broker in new[] { primera, segunda })
         {
-            // Mismos argumentos que cada consumidor: durable, no exclusiva, sin autodelete ni argumentos.
             Assert.Collection(broker.Canales[0].Colas,
                 c => Assert.Equal(["productos.queue", true, false, false, null], c),
                 c => Assert.Equal(["reportes.queue", true, false, false, null], c));

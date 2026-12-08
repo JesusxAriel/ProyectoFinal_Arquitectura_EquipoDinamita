@@ -11,13 +11,6 @@ using RabbitMQ.Client.Events;
 
 namespace PuntoMarket.Productos.Adapters.In.Messaging;
 
-/// <summary>Recibe las ventas y delega cada entrega a un procesador de Application.</summary>
-/// <remarks>
-/// No reintenta el procesamiento: un fallo puede haber dejado efectos parciales en el stock.
-/// Los rechazos no se reencolan; sin DLX configurado, RabbitMQ puede descartar esos mensajes.
-/// Cancelar o perder una confirmación puede provocar redelivery al cerrar el canal.
-/// La consulta y el registro de mensajes procesados no garantizan atomicidad ni efectos únicos.
-/// </remarks>
 public sealed class RabbitConsumerProductos : BackgroundService
 {
     private const string Cola = "productos.queue";
@@ -106,7 +99,6 @@ public sealed class RabbitConsumerProductos : BackgroundService
             AllowSynchronousContinuations = false
         });
         var consumidor = new EventingBasicConsumer(canal);
-        // Body solo es válido durante el callback de RabbitMQ.Client.
         void Recibir(object? sender, BasicDeliverEventArgs args) =>
             pendientes.Writer.TryWrite(new Entrega(args.DeliveryTag, args.RoutingKey, args.Body.ToArray()));
         void Cerrar(object? sender, ShutdownEventArgs args) => pendientes.Writer.TryComplete();
@@ -168,8 +160,6 @@ public sealed class RabbitConsumerProductos : BackgroundService
         try
         {
             ct.ThrowIfCancellationRequested();
-            // La validación contractual y los efectos de negocio pertenecen a Application.
-            // DisposeAsync debe completarse antes de decidir el ACK o NACK.
             await using var alcance = scopes.CreateAsyncScope();
             resultado = evento switch
             {
@@ -180,7 +170,6 @@ public sealed class RabbitConsumerProductos : BackgroundService
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // El cierre del canal puede causar redelivery; no conocemos el resultado de negocio.
             throw;
         }
         catch (Exception ex)
@@ -192,7 +181,6 @@ public sealed class RabbitConsumerProductos : BackgroundService
         }
 
         ct.ThrowIfCancellationRequested();
-        // Fallar al confirmar recupera la suscripción; nunca repite aquí el caso de uso.
         if (resultado.IsSuccess)
         {
             canal.BasicAck(entrega.Etiqueta, multiple: false);

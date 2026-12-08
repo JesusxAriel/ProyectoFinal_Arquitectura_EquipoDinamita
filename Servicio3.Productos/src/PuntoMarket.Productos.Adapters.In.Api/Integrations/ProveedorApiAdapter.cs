@@ -5,8 +5,6 @@ using PuntoMarket.Productos.Application.Ports.Out;
 using PuntoMarket.Productos.Domain;
 namespace PuntoMarket.Productos.Adapters.In.Api.Integrations;
 
-// Adaptador HTTP de salida ubicado en el host para propagar el Bearer de la solicitud.
-// No referencia MongoDB ni las bibliotecas del otro servicio.
 public sealed class ProveedorApiAdapter(HttpClient http, IHttpContextAccessor contexto) : IProveedorApiClient
 {
     public async Task<Result> ValidarActivoAsync(string id,CancellationToken ct)

@@ -64,7 +64,6 @@ public sealed class VentasController : ControllerBase
             return SolicitudInvalida("La página y el tamaño de página deben ser positivos y el estado debe ser uno de los estados contractuales.");
 
         var resultado = await consultarVentas.ListarAsync(consulta with { Estado = estado }, ct);
-        // El caso de uso y el repositorio deben ordenar globalmente por fecha descendente antes de paginar.
         return resultado.IsOk && resultado.Value is not null ? Ok(resultado.Value) : this.ToProblem(resultado);
     }
 

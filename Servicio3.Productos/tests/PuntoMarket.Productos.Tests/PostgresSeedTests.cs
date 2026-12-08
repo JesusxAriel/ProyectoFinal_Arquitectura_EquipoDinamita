@@ -14,7 +14,6 @@ public sealed class PostgresSeedTests
         var existente = await e.Repo.CrearAsync(await e.DatosAsync("DEV-AGUA-1L", 7), "usuario-fixture", default);
         Assert.True(existente.IsSuccess);
 
-        // Proveedor ficticio exclusivo del esquema de prueba; nunca se configura en el host real.
         var opciones = new NpgsqlConnectionStringBuilder(e.Source.ConnectionString) {
             Options = "-c puntomarket.seed_proveedor_id=proveedor-fixture"
         };

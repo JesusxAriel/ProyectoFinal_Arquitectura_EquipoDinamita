@@ -1,8 +1,5 @@
 namespace PuntoMarket.Reportes.Application.Mensajeria;
 
-// Clases de los eventos que consume Reportes (copia propia; no hay biblioteca compartida).
-// Contrato: docs/contratos/eventos.md y docs/contratos/puertos.cs.txt. JSON en camelCase.
-
 public static class RoutingKeys
 {
     public const string VentaConfirmada = "venta.confirmada";

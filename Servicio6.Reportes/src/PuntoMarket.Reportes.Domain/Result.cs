@@ -1,12 +1,9 @@
 namespace PuntoMarket.Reportes.Domain;
 
-/// <summary>Clase de error: permite a la capa de API elegir el código HTTP sin leer el texto del mensaje.</summary>
 public enum TipoError
 {
-    /// <summary>Los datos recibidos no son válidos (400).</summary>
     Validacion,
 
-    /// <summary>Otro servicio no responde (503).</summary>
     NoDisponible
 }
 

@@ -16,7 +16,6 @@ public sealed class ProductosApiClient(HttpClient http) : IProductosApiClient
     public Task<ResultadoOperacion<CatalogosProductosVm>> CatalogosAsync(CancellationToken ct) => RespuestaGateway.Enviar<CatalogosProductosVm>(http,HttpMethod.Get,"api/productos/catalogos",null,ct);
     public Task<ResultadoOperacion<ProductoVm>> GuardarAsync(int? id,ProductoFormVm form,CancellationToken ct)
     {
-        // La edición comercial nunca envía inventario, aunque el formulario haya sido manipulado.
         object cuerpo = id.HasValue
             ? new { form.Codigo,form.Nombre,form.Costo,form.PrecioVenta,form.CategoriaId,form.EmpaqueId,form.ProveedorId,form.MotivoCambioPrecio }
             : new { form.Codigo,form.Nombre,form.Costo,form.PrecioVenta,form.CategoriaId,form.EmpaqueId,form.ProveedorId,form.MotivoCambioPrecio,Stock=form.StockInicial??0 };

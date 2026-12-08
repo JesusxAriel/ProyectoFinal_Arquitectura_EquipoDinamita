@@ -41,7 +41,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
         var host = raiz.GetProperty("Host").GetString();
         var usuario = raiz.GetProperty("User").GetString();
         var clave = raiz.GetProperty("Password").GetString();
-        // El puerto 5672 es interno: el SDK debe compartir la red del broker temporal.
         if (host != "127.0.0.1" || raiz.GetProperty("Broker").GetString() != ConfiguracionRabbitMqPrueba.Broker ||
             usuario is null || !usuario.StartsWith("productos_test_", StringComparison.Ordinal) ||
             !Guid.TryParse(usuario["productos_test_".Length..], out var id) || id == Guid.Empty ||
@@ -141,7 +140,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
     public async Task<string> PrepararConsumidorAsync()
     {
         await ExigirAusenteAsync($"queues/%2F/{ColaProductos}");
-        // Solo tras comprobar la ausencia se autoriza limpiar la cola que creará nuestro consumidor.
         colaProductosPropia = true;
         exchangeRechazos = $"{prefijo}_rechazos";
         Sonda.ExchangeDeclare(exchangeRechazos, ExchangeType.Direct);
@@ -150,7 +148,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
         colasPropias.Add(rechazos);
         Sonda.QueueBind(rechazos, exchangeRechazos, "rechazado");
         politicaPropia = $"{prefijo}_politica";
-        // Instrumentación externa del broker temporal: permite observar BasicNack(requeue:false).
         var politica = new
         {
             pattern = "^productos[.]queue$", priority = 10,
@@ -240,7 +237,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
             if (politicaPropia is not null) await EliminarPropioAsync($"policies/%2F/{politicaPropia}");
             if (exchangeRechazos is not null) await EliminarPropioAsync($"exchanges/%2F/{exchangeRechazos}");
             if (exchangePropio) await EliminarPropioAsync("exchanges/%2F/saga.exchange");
-            // Verificar la eliminación de todos los recursos que esta prueba creó.
             if (colaProductosPropia) await ExigirAusenteAsync($"queues/%2F/{ColaProductos}");
             foreach (var cola in colasPropias) await ExigirAusenteAsync($"queues/%2F/{cola}");
             if (politicaPropia is not null) await ExigirAusenteAsync($"policies/%2F/{politicaPropia}");

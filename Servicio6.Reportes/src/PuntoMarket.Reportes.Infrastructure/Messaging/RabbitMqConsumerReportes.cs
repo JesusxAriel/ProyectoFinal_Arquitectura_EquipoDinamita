@@ -8,13 +8,6 @@ using RabbitMQ.Client.Events;
 
 namespace PuntoMarket.Reportes.Infrastructure.Messaging;
 
-/// <summary>
-/// Consumidor de la saga: declara el exchange topic durable <c>saga.exchange</c>, la cola durable
-/// <c>reportes.queue</c> y la enlaza a <c>venta.confirmada</c> y <c>venta.anulada</c>.
-/// Usa autoAck:false: BasicAck al terminar, BasicNack si falla (reencolando si el fallo es temporal).
-/// Si RabbitMQ aún no responde al arrancar, reintenta sin tumbar el servicio; después la conexión
-/// se recupera sola (AutomaticRecoveryEnabled).
-/// </summary>
 public sealed class RabbitMqConsumerReportes(
     IOptions<RabbitMqOpciones> opciones,
     IServiceScopeFactory scopes,
@@ -76,7 +69,6 @@ public sealed class RabbitMqConsumerReportes(
         _canal.QueueDeclare(_config.Queue, durable: true, exclusive: false, autoDelete: false);
         foreach (var clave in RoutingKeys) _canal.QueueBind(_config.Queue, _config.Exchange, clave);
 
-        // Un mensaje a la vez: conserva el orden (confirmada antes que anulada) y sirve de espera al reintentar.
         _canal.BasicQos(0, 1, false);
 
         var consumidor = new AsyncEventingBasicConsumer(_canal);
@@ -120,15 +112,14 @@ public sealed class RabbitMqConsumerReportes(
         }
         catch (Exception ex)
         {
-            // Canal cerrado (por ejemplo, durante un apagado): RabbitMQ reentrega el mensaje sin Ack.
             logger.LogWarning(ex, "No se pudo confirmar o rechazar el mensaje {Etiqueta}; RabbitMQ lo reentregará.", mensaje.DeliveryTag);
         }
     }
 
     private void Cerrar()
     {
-        try { _canal?.Dispose(); } catch { /* ya cerrado */ }
-        try { _conexion?.Dispose(); } catch { /* ya cerrado */ }
+        try { _canal?.Dispose(); } catch { }
+        try { _conexion?.Dispose(); } catch { }
         _canal = null;
         _conexion = null;
     }

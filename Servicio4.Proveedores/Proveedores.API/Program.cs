@@ -5,18 +5,11 @@ using Proveedores.API.Security;
 using Proveedores.Application;
 using Proveedores.Infrastructure;
 
-// =====================================================
-// RAÍZ DE COMPOSICIÓN DEL MICROSERVICIO PROVEEDORES (definitivo)
-// Aquí se conectan las capas: Application (casos de uso) + Infrastructure (MongoDB, adaptadores)
-// + seguridad JWT. Domain y Application no conocen este proyecto.
-// =====================================================
 var builder = WebApplication.CreateBuilder(args);
 
-// INTEGRACIÓN: Recorrido normal: Controller -> caso de uso (puertos Application) -> Domain y
-//   repositorio Adapter de Infrastructure. Registrar otro CRUD en el Gateway no modifica estas capas.
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);       // MongoClient Singleton, repositorio Mongo, adaptadores
-builder.Services.AddProveedoresAuthentication(builder.Configuration); // JWT + roles (INTEGRACIÓN GRUPO 2 - KEYCLOAK)
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddProveedoresAuthentication(builder.Configuration);
 
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = _ =>
@@ -55,7 +48,6 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-// Swagger habilitado en Development o con Swagger__Enabled=true (el docker-compose de desarrollo lo activa).
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
@@ -70,5 +62,4 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 
-// Necesario para WebApplicationFactory<Program> en Proveedores.Tests.
 public partial class Program { }

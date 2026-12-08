@@ -15,8 +15,6 @@ public sealed class ClienteFormVm : IValidatableObject
     public string? NitCi { get; set; }
     private string? razonSocial;
     internal bool RazonSocialContieneCaracteresNoPermitidos { get; private set; }
-    // El mismo modelo se enlaza en Crear/Editar. Normalizar al asignar garantiza que MVC
-    // valide y serialice el valor definitivo, incluso sin JavaScript.
     public string? RazonSocial
     {
         get => razonSocial;

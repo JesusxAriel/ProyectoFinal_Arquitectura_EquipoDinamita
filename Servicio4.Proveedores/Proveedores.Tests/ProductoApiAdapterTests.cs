@@ -5,7 +5,6 @@ using Proveedores.Infrastructure.Integrations;
 
 namespace Proveedores.Tests;
 
-/// <summary>El adaptador HTTP se prueba con un HttpMessageHandler falso: no hay API de Productos real.</summary>
 public class ProductoApiAdapterTests
 {
     private sealed class HandlerFalso(Func<HttpRequestMessage, HttpResponseMessage> respuesta) : HttpMessageHandler

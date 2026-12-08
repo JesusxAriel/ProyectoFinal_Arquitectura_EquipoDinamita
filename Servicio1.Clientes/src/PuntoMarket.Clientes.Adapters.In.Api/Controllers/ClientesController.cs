@@ -7,17 +7,11 @@ using PuntoMarket.Clientes.Application.Ports.In;
 
 namespace PuntoMarket.Clientes.Adapters.In.Api.Controllers;
 
-/// <summary>
-/// ADAPTADOR DE ENTRADA HTTP del microservicio Clientes. Controlador delgado: delega en los puertos de
-/// entrada (casos de uso) y traduce el Result a HTTP. Los permisos se comprueban AQUÍ (servidor):
-/// lectura y gestión = Administrador o Cajero; baja y reactivación = solo Administrador.
-/// </summary>
 [ApiController]
 [Route("api/clientes")]
 [Produces("application/json")]
 public sealed class ClientesController : ControllerBase
 {
-    /// <summary>Lista clientes con búsqueda, filtro de estado, ordenación y paginación.</summary>
     [HttpGet]
     [Authorize(Policy = Policies.Lectura)]
     [ProducesResponseType(typeof(PaginaResultado<ClienteDto>), StatusCodes.Status200OK)]
@@ -59,7 +53,6 @@ public sealed class ClientesController : ControllerBase
         return r.IsSuccess ? Ok(r.Value) : this.ToProblem(r.Error);
     }
 
-    /// <summary>Baja lógica: estaActivo = false (no se borra la fila).</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Policies.Baja)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

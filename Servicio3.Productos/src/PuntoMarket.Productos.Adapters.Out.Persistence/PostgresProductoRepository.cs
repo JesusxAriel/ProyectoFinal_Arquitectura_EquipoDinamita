@@ -36,7 +36,6 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
         var normal = q.Normalizar();
         if(normal.IsFailure) return Result.Failure<PaginaResultado<Producto>>(normal.Error);
         q=normal.Value;
-        // Lista permitida: nunca interpolar directamente la columna recibida.
         var columna = q.OrdenarPor switch { "Codigo"=>"codigo","Costo"=>"costo","PrecioVenta"=>"precio_venta","FechaCreacion"=>"fecha_creacion",_=>"nombre" };
         const string filtro = " WHERE (@estado='Todos' OR esta_activo=(@estado='Activos')) AND (@busqueda='' OR strpos(lower(nombre),lower(@busqueda))>0 OR strpos(lower(codigo),lower(@busqueda))>0)";
         try {
@@ -84,12 +83,10 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
                 await using var reader=await read.ExecuteReaderAsync(ct);
                 if(!await reader.ReadAsync(ct)) return Result.Failure<Producto>(NoExiste);
                 if(!reader.GetBoolean(1)) return Result.Failure<Producto>(Inactivo);
-                // Se comprueba otra vez bajo bloqueo: pudo cambiar tras la lectura de Application.
                 var stock = ProductoReglas.ValidarStockEnEdicion(d.Stock,reader.GetInt32(2));
                 if(stock.IsFailure) return Result.Failure<Producto>(stock.Error);
                 precioAnterior=reader.GetDecimal(0);
             }
-            // Revalidar con la fila bloqueada para proteger cambios concurrentes de precio.
             validacion=ProductoReglas.Validar(d,precioAnterior);
             if(validacion.IsFailure) return Result.Failure<Producto>(validacion.Error);
             var sql=id.HasValue

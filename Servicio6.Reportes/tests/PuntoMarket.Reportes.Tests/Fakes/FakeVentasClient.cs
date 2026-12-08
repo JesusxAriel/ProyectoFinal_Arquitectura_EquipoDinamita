@@ -4,7 +4,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Tests.Fakes;
 
-/// <summary>Reemplaza a Ventas en las pruebas: devuelve la página configurada o un error.</summary>
 public sealed class FakeVentasClient : IVentasClient
 {
     public Result<PaginaResultado<VentaListadoDto>> Respuesta { get; set; } =

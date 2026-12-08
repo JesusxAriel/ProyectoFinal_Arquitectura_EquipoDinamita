@@ -1,8 +1,5 @@
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
 
-// Presentación común. Validación temprana equivalente al contrato actual de Clientes.
-// No sustituye Domain ni los permisos de la API. No se modifica el JS de Proveedores.
-// Mayúsculas Unicode reales: no se eliminan diacríticos ni se usa text-transform.
 export function normalizarRazonSocial(texto) {
   return (texto ?? "").trim().replace(/\s+/gu, " ").toUpperCase();
 }
@@ -63,7 +60,6 @@ export function iniciarModalesClientes({doc = document, win = window, modales = 
   if (detalle?.dataset.clienteDetalleAutoOpen === "true") modales.getOrCreateInstance(detalle).show();
   for (const [elemento, claves] of [[modal,["EditarId","Nuevo","handler"]],[detalle,["DetalleId"]]]) {
     elemento?.addEventListener("hidden.bs.modal", () => {
-      // Cerrar no altera filtros ni escribe datos; evita reabrir un modal al refrescar la URL.
       const url = new URL(win.location.href);
       claves.forEach(k => url.searchParams.delete(k));
       win.history.replaceState(null,"",url);

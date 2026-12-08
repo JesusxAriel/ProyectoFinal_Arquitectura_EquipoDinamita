@@ -5,7 +5,6 @@ namespace Proveedores.Application;
 
 public static class DependencyInjection
 {
-    /// <summary>Registra los casos de uso. No depende de Infrastructure: los puertos se resuelven en la raíz de composición (API).</summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);

@@ -22,7 +22,6 @@ public sealed class ColeccionRabbitMqPrueba
 
 internal static class ConfiguracionRabbitMqPrueba
 {
-    // JSON solo en el entorno del testhost. Nunca se usan appsettings ni las variables habituales.
     public const string Variable = "PRODUCTOS_TEST_RABBITMQ";
     public const string Broker = "puntomarket-productos-rabbitmq-test";
     public static string? MotivoOmision => string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Variable))

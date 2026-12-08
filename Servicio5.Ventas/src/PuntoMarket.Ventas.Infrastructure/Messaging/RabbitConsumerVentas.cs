@@ -12,11 +12,6 @@ using RabbitMQ.Client.Events;
 
 namespace PuntoMarket.Ventas.Infrastructure.Messaging;
 
-/// <summary>Recibe los resultados de stock y delega su procesamiento a los casos de uso oficiales.</summary>
-/// <remarks>
-/// Los casos de uso deben consultar y registrar la idempotencia junto con sus efectos de negocio.
-/// Este consumidor no marca mensajes ni garantiza procesamiento exactamente una vez.
-/// </remarks>
 public sealed class RabbitConsumerVentas : BackgroundService
 {
     private const string Cola = "ventas.queue";
@@ -106,7 +101,6 @@ public sealed class RabbitConsumerVentas : BackgroundService
             AllowSynchronousContinuations = false
         });
         var consumidor = new EventingBasicConsumer(canal);
-        // La memoria de Body pertenece al cliente y solo es válida durante el callback.
         void Recibir(object? sender, BasicDeliverEventArgs args) =>
             pendientes.Writer.TryWrite(new Entrega(args.DeliveryTag, args.RoutingKey, args.Body.ToArray()));
         void Cerrar(object? sender, ShutdownEventArgs args) => pendientes.Writer.TryComplete();
@@ -205,7 +199,6 @@ public sealed class RabbitConsumerVentas : BackgroundService
             }
 
             ct.ThrowIfCancellationRequested();
-            // Un fallo de ACK debe recuperar el canal, nunca repetir aquí el caso de uso.
             canal.BasicAck(entrega.Etiqueta, multiple: false);
             return;
         }

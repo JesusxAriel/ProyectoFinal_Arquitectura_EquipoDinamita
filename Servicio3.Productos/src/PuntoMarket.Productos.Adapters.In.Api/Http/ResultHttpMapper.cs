@@ -3,11 +3,6 @@ using PuntoMarket.Productos.Domain;
 
 namespace PuntoMarket.Productos.Adapters.In.Api.Http;
 
-/// <summary>
-/// Traduce el Error de un Result a una respuesta HTTP (ProblemDetails con "code" y, si hay, "errors" por campo).
-/// Validation=400, NotFound=404, Conflict=409, Unauthorized=401, Unavailable=503.
-/// El 200/201/204 de éxito lo decide cada acción del controlador.
-/// </summary>
 public static class ResultHttpMapper
 {
     public static IActionResult ToProblem(this ControllerBase controlador, Error error)

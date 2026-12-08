@@ -5,7 +5,6 @@ using RabbitMQ.Client.Exceptions;
 
 namespace PuntoMarket.Ventas.Infrastructure.Messaging;
 
-/// <summary>Comparte una conexión por instancia; cada llamador es dueño de su canal.</summary>
 public sealed class ConexionRabbitMq : IDisposable
 {
     private const int IntentosMaximos = 3;
@@ -39,11 +38,6 @@ public sealed class ConexionRabbitMq : IDisposable
         this.logger = logger;
     }
 
-    /// <summary>
-    /// Entrega un canal nuevo con el exchange contractual declarado (y, en el primero de cada conexión,
-    /// también las colas de Productos y Reportes). Disponerlo con using y no compartirlo entre operaciones concurrentes.
-    /// La API 6.6 abre la conexión de forma síncrona.
-    /// </summary>
     public IModel CrearCanal(CancellationToken ct = default)
     {
         lock (sincronizacion)
@@ -99,12 +93,6 @@ public sealed class ConexionRabbitMq : IDisposable
         }
     }
 
-    /// <summary>
-    /// Ventas publica con mandatory: true, así que la publicación falla si ninguna cola recibe el mensaje.
-    /// Se declaran aquí las colas de Productos y Reportes para no depender de que hayan arrancado antes.
-    /// La declaración es idempotente y debe tener los mismos argumentos que la de cada consumidor:
-    /// si difieren, RabbitMQ rechaza la segunda declaración.
-    /// </summary>
     private void DeclararColasDeDestino(IModel canal)
     {
         DeclararCola(canal, ColaDeProductos, "venta.creada", "venta.anulada");

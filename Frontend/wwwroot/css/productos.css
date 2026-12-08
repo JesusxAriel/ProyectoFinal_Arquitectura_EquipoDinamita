@@ -1,4 +1,3 @@
-/* Product-only adjustments; the catalog and modal palette comes from catalogos.css. */
 .productos .page-heading > form { margin: 0; }
 .productos .provider-table td:last-child { min-width: 150px; }
 .productos .modal-content > form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -10,7 +9,6 @@
   .productos .provider-filter-group { justify-content: flex-start; }
 }
 
-/* Creation uses one scroll container, with header and actions outside it. */
 .productos .producto-creacion .modal-dialog { max-width: 660px; }
 .productos .producto-creacion .modal-header,
 .productos .producto-creacion .modal-footer { flex-shrink: 0; }

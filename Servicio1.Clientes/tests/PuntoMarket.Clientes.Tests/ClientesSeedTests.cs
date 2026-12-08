@@ -34,7 +34,6 @@ public class ClientesSeedTests
         var repo = new RepositorioEnMemoria();
         await Sembrar(repo, incluirGenerico);
         var antes = repo.Todos.Select(c => (c.Id,c.NitCi,c.RazonSocial,c.FechaCreacion,c.FechaActualizacion)).ToArray();
-        // Simula un nuevo arranque con el conteo de la tabla ya poblada, incluso cambiando la opción.
         await Sembrar(repo, !incluirGenerico);
         Assert.Equal(antes, repo.Todos.Select(c => (c.Id,c.NitCi,c.RazonSocial,c.FechaCreacion,c.FechaActualizacion)).ToArray());
     }

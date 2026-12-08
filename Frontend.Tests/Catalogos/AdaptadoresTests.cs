@@ -70,7 +70,6 @@ public class AdaptadoresTests
         Assert.False(c.Ok); Assert.False(p.Ok); Assert.Equal(status,c.Status); Assert.Equal(status,p.Status);
         if(status<500) {Assert.Equal("Validacion.Prueba",c.Codigo);Assert.Equal("Error de campo",c.ErroresCampos!["razonSocial"][0]);}
         else {Assert.Equal("Validacion.Prueba",c.Codigo);Assert.Null(c.ErroresCampos);Assert.DoesNotContain("Revise el campo",c.Mensaje);}
-        // Un 401 cierra la sesión: la segunda llamada ya no lleva token.
         Assert.Equal(status==401 ? null : "jwt-sesion-prueba",gateway.Token);
     }
     [Fact]

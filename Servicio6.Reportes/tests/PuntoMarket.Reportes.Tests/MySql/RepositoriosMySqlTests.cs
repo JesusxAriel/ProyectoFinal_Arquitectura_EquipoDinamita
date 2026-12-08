@@ -4,7 +4,6 @@ using Xunit;
 
 namespace PuntoMarket.Reportes.Tests.MySql;
 
-/// <summary>Los repositorios del Paso 1 contra MySQL real (transacción, upsert, anulación e idempotencia).</summary>
 public class RepositoriosMySqlTests : BaseDeDatosDePrueba
 {
     private static Comprobante Ejemplo(int ventaId = 12, string razon = "Juan Pérez", int lineas = 2)

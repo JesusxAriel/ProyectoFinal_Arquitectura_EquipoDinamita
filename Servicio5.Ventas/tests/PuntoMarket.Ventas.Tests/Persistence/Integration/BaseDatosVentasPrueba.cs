@@ -73,7 +73,6 @@ internal sealed class BaseDatosVentasPrueba : IAsyncDisposable
                 using var limpieza = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                 await using var administrador = new MySqlConnection(cadenaAdministracion);
                 await administrador.OpenAsync(limpieza.Token);
-                // Solo se elimina el nombre aleatorio generado aquí, después de haberlo creado sin IF NOT EXISTS.
                 await using var eliminar = new MySqlCommand($"DROP DATABASE `{nombre}`", administrador);
                 await eliminar.ExecuteNonQueryAsync(limpieza.Token);
                 creada = false;

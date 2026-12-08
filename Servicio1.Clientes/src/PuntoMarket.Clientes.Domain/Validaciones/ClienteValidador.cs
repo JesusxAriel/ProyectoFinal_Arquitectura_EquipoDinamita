@@ -5,10 +5,6 @@ using PuntoMarket.Clientes.Domain.Errors;
 
 namespace PuntoMarket.Clientes.Domain.Validaciones;
 
-/// <summary>
-/// Autoridad de las reglas de validación de un cliente. Devuelve un Result (patrón RESULT):
-/// éxito con los datos ya limpios, o fallo con todos los errores por campo. Nunca lanza excepciones.
-/// </summary>
 public static partial class ClienteValidador
 {
     public const int NitCiMinimo = 5;
@@ -24,7 +20,6 @@ public static partial class ClienteValidador
     [GeneratedRegex(@"^[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$")]
     private static partial Regex CorreoBasico();
 
-    /// <param name="permitirGenerico">Solo el creador del cliente genérico acepta el NIT reservado "0".</param>
     public static Result<DatosCliente> Validar(DatosCliente datos, bool permitirGenerico = false)
     {
         var errores = new Dictionary<string, List<string>>();

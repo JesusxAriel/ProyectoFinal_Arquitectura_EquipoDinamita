@@ -6,9 +6,6 @@ using Proveedores.Domain.Errors;
 
 namespace Proveedores.Domain.Entities;
 
-/// <summary>Reglas de validación del proveedor. Devuelve Result; nunca lanza por datos inválidos.</summary>
-// INTEGRACIÓN: Autoridad de los datos comerciales, sin HTTP ni BSON. El frontend anticipa mensajes;
-//   Factory Method y Actualizar reutilizan estas reglas y devuelven Result, no excepciones de negocio.
 public static class ProveedorValidador
 {
     private static readonly Regex FormatoNumero = new(@"\A[67][0-9]{7}\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
@@ -49,7 +46,6 @@ public static class ProveedorValidador
         if (errores.Count == 1)
             return Result.Failure<DatosProveedorValidados>(errores[0] with { Fields = campos });
 
-        // Varias violaciones: se informan todas juntas en un solo error de validación.
         var mensaje = string.Join(" ", errores.Select(e => e.Message));
         return Result.Failure<DatosProveedorValidados>(
             Error.Validation("Proveedor.DatosInvalidos", mensaje) with { Fields = campos });
@@ -80,7 +76,6 @@ public static class ProveedorValidador
             if (rune.Value is 0x2019 or 0x2018 or 0x201C or 0x201D or 0x00B0 or 0x00BA or 0x00AE or 0x00A9 or 0x2122) continue;
             return false;
         }
-        // La gramática excluye marcado y delimitadores de código; no se elimina contenido.
         return tieneLetraONumero && !LlamadaEjecutable.IsMatch(nombre) && !nombre.Contains("javascript:", StringComparison.OrdinalIgnoreCase)
             && !nombre.Contains("vbscript:", StringComparison.OrdinalIgnoreCase)
             && !nombre.Contains("data:text/", StringComparison.OrdinalIgnoreCase);

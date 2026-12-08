@@ -10,7 +10,6 @@ using PuntoMarket.Productos.Adapters.In.Api.Security;
 using PuntoMarket.Productos.Adapters.In.Api.Http;
 
 var builder = WebApplication.CreateBuilder(args);
-// Singleton: una fuente/pool por proceso; conexiones de vida corta en cada operación.
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("PostgresConnection")
     ?? throw new InvalidOperationException("Configure ConnectionStrings__PostgresConnection.")));
 builder.Services.AddSingleton<ProductosDatabaseInitializer>();
@@ -31,8 +30,6 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidMode
     new BadRequestObjectResult(new ProblemDetails {Status=400,Title="Datos inválidos",Detail="Revise los tipos y formatos de la solicitud.",Extensions={["code"]="Solicitud.Invalida"}}));
 builder.Services.AddProductosStock();
 
-// Consumidor de RabbitMQ (venta.creada y venta.anulada). Solo se registra si ya están sus
-// repositorios: sin ellos no podría procesar nada y RabbitMQ descartaría las ventas recibidas.
 if (builder.Services.Any(s => s.ServiceType == typeof(IStockRepository))
     && builder.Services.Any(s => s.ServiceType == typeof(IMensajesProcesadosRepository)))
     builder.Services.AddProductosMensajeria(builder.Configuration);

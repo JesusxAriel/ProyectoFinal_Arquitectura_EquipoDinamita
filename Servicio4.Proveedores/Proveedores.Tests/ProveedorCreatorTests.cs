@@ -3,7 +3,6 @@ using Proveedores.Domain.Entities;
 
 namespace Proveedores.Tests;
 
-/// <summary>Pruebas del patrón Factory Method combinado con Result.</summary>
 public class ProveedorCreatorTests
 {
     private static readonly DateTime Ahora = new(2026, 11, 17, 12, 0, 0, DateTimeKind.Utc);

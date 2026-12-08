@@ -2,7 +2,6 @@ using MongoDB.Driver;
 
 namespace Proveedores.Infrastructure.Mongo;
 
-/// <summary>Índices de la colección. Se crean de forma idempotente al arrancar (MongoStartupInitializer).</summary>
 public static class ProveedorIndexes
 {
     public const string NombreActivoUnico = "ux_proveedores_nombre_activo";
@@ -14,8 +13,6 @@ public static class ProveedorIndexes
         var keys = Builders<ProveedorDocument>.IndexKeys;
         var filtro = Builders<ProveedorDocument>.Filter;
 
-        // Equivalente al UNIQUE sobre la columna virtual nombreActivo del SQL:
-        // único SOLO entre proveedores activos (índice parcial). Protege también ante concurrencia.
         var unicoActivos = new CreateIndexModel<ProveedorDocument>(
             keys.Ascending(x => x.NombreNormalizado),
             new CreateIndexOptions<ProveedorDocument>

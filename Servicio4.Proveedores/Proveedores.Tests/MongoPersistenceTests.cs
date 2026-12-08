@@ -10,7 +10,6 @@ using Proveedores.Infrastructure.Mongo;
 
 namespace Proveedores.Tests;
 
-/// <summary>[Fact] que solo se ejecuta si PROVEEDORES_TEST_MONGO apunta a un MongoDB real (p. ej. mongodb://localhost:27017).</summary>
 public sealed class MongoFactAttribute : FactAttribute
 {
     public const string Variable = "PROVEEDORES_TEST_MONGO";
@@ -22,10 +21,6 @@ public sealed class MongoFactAttribute : FactAttribute
     }
 }
 
-/// <summary>
-/// Pruebas de integración contra MongoDB real (índices y unicidad). Cada instancia usa una base de datos
-/// aislada con nombre único que se elimina al terminar. Las pruebas unitarias NO dependen de esto.
-/// </summary>
 public class MongoPersistenceTests
 {
     [MongoFact]
@@ -61,7 +56,6 @@ public class MongoPersistenceTests
                     Assert.Equal(6,ids.Distinct().Count());
                 }
             }
-            // Teléfono también es coincidencia de menor prioridad que el nombre.
             await _repo!.AgregarAsync(Nuevo("Zeta 712"), default);
             await _repo.AgregarAsync(Nuevo("712 Empresa"), default);
             var telefonos = await _repo.ListarAsync(new ListarProveedoresQuery { Busqueda = "712", Estado = EstadoFiltro.Activos }, default);
@@ -130,7 +124,6 @@ public class MongoPersistenceTests
         try
         {
             var creado = (await _repo!.AgregarAsync(Nuevo("Estado concurrente"), default)).Value;
-            // Simula un documento existente anterior al control de versiones.
             await _coleccion!.UpdateOneAsync(x => x.Id == MongoDB.Bson.ObjectId.Parse(creado.Id),
                 Builders<ProveedorDocument>.Update.Unset(x => x.Version));
             var editor = await _repo.ObtenerPorIdAsync(creado.Id, default);
@@ -363,14 +356,14 @@ public class MongoPersistenceTests
             var antes = (await _coleccion.Find(_ => true).SortBy(x => x.Id).ToListAsync())
                 .Select(d => d.ToBsonDocument().ToJson()).ToArray();
 
-            await Inicializador(seed: true).StartAsync(default); // "reinicio"
+            await Inicializador(seed: true).StartAsync(default);
 
             Assert.Equal(8, await _coleccion.CountDocumentsAsync(_ => true));
             var uno = await _coleccion.Find(x => x.OrigenSeed == "seed-proveedor-1").FirstAsync();
             Assert.Equal("70009999", uno.NumeroEmpresa);
             var despues = (await _coleccion.Find(_ => true).SortBy(x => x.Id).ToListAsync())
                 .Select(d => d.ToBsonDocument().ToJson()).ToArray();
-            Assert.Equal(antes, despues); // Incluye ObjectId, estado, auditoría, versión y registro manual.
+            Assert.Equal(antes, despues);
         }
         finally { await LimpiarAsync(); }
     }

@@ -1,5 +1,3 @@
-// Desde la raíz: node --test Frontend.Tests/js/*.test.mjs
-// Dobles DOM para la actualización dinámica; no son pruebas de navegador.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { iniciarBusquedaProductos, urlBusquedaProductos } from "../../Frontend/wwwroot/js/productos-busqueda.mjs";

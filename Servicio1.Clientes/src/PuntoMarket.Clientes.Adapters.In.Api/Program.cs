@@ -5,17 +5,11 @@ using PuntoMarket.Clientes.Adapters.In.Api.Security;
 using PuntoMarket.Clientes.Adapters.Out.Persistence;
 using PuntoMarket.Clientes.Application;
 
-// =====================================================
-// RAÍZ DE COMPOSICIÓN DEL MICROSERVICIO CLIENTES (arquitectura hexagonal)
-//   Adaptador de entrada (esta API)  ->  puertos de entrada (casos de uso, Application)
-//   casos de uso -> Domain + puertos de salida  <-  adaptador de salida (MySQL, Persistence)
-// Domain y Application no conocen este proyecto ni MySQL.
-// =====================================================
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddApplication();                                   // casos de uso
-builder.Services.AddPersistence(builder.Configuration);              // MySqlDataSource (Singleton) + repositorio MySQL (Adapter)
-builder.Services.AddClientesAuthentication(builder.Configuration);   // JWT de Keycloak + roles
+builder.Services.AddApplication();
+builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddClientesAuthentication(builder.Configuration);
 
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = _ =>
@@ -55,7 +49,6 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-// Swagger solo en Development o con Swagger__Enabled=true.
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
@@ -67,10 +60,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Salud anónima: la usan el healthcheck de Docker y la ruta /api/clientes/salud del Gateway.
 app.MapGet("/api/salud", () => Results.Ok(new { estado = "activo", servicio = "clientes" })).AllowAnonymous();
 
 app.Run();
 
-// Necesario para WebApplicationFactory<Program> en pruebas de integración.
 public partial class Program { }

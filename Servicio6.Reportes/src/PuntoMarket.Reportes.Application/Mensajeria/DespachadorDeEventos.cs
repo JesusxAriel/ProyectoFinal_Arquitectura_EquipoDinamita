@@ -3,16 +3,12 @@ using Microsoft.Extensions.Logging;
 
 namespace PuntoMarket.Reportes.Application.Mensajeria;
 
-/// <summary>Qué debe hacer el consumidor de RabbitMQ con el mensaje.</summary>
 public enum DecisionMensaje
 {
-    /// <summary>BasicAck: ya se procesó (o era un duplicado).</summary>
     Confirmar,
 
-    /// <summary>BasicNack sin reencolar: el mensaje no se puede procesar nunca (malformado o inválido).</summary>
     Descartar,
 
-    /// <summary>BasicNack reencolando: falló algo temporal; el mensaje no se pierde.</summary>
     Reintentar
 }
 
@@ -21,10 +17,6 @@ public interface IDespachadorDeEventos
     Task<DecisionMensaje> DespacharAsync(string routingKey, ReadOnlyMemory<byte> cuerpo, CancellationToken ct);
 }
 
-/// <summary>
-/// Traduce un mensaje crudo de RabbitMQ (routing key + JSON) en una llamada al manejador y en una decisión
-/// de Ack/Nack. Nunca lanza excepciones: un mensaje malformado o una base caída no deben tumbar el consumidor.
-/// </summary>
 public sealed class DespachadorDeEventos(IManejadorEventosVenta manejador, ILogger<DespachadorDeEventos> logger) : IDespachadorDeEventos
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

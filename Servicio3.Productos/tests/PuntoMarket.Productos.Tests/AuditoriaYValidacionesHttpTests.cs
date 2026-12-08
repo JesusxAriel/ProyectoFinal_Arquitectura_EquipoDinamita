@@ -155,7 +155,6 @@ public sealed class AuditoriaYValidacionesHttpTests
         Assert.True(desactivado.FechaActualizacion >= editado.FechaActualizacion);
         Assert.Equal(creado.FechaCreacion, desactivado.FechaCreacion);
         Assert.Equal(50, desactivado.Stock);
-        // El contrato vigente no ofrece reactivación; no se inventa un endpoint ni una auditoría.
         using var reactivar = await client.PatchAsync($"/api/productos/{creado.Id}/reactivar", JsonContent.Create(new { }));
         Assert.Equal(HttpStatusCode.NotFound, reactivar.StatusCode);
         Assert.False((await e.Repo.ObtenerAsync(creado.Id, default)).Value.EstaActivo);
@@ -210,7 +209,6 @@ public sealed class AuditoriaYValidacionesHttpTests
         var busqueda = await e.Repo.ListarAsync(new(Busqueda: "  %_  "), default);
         Assert.Equal(creado.Value.Id, Assert.Single(busqueda.Value.Items).Id);
         Assert.Equal(2, (await e.Repo.ListarAsync(new(Busqueda: new string(' ', 151)), default)).Value.Total);
-        // numeric(12,2) redondea SQL directo; el dominio impide esa pérdida de precisión en la API.
         await using var redondeo = e.Source.CreateCommand("SELECT CAST(10.001 AS numeric(12,2))");
         Assert.Equal(10.00m, await redondeo.ExecuteScalarAsync());
     }

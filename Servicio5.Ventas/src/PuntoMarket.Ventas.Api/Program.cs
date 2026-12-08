@@ -15,7 +15,6 @@ builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AddVentasInfrastructure(builder.Configuration);
 builder.Services.AddVentasMensajeria(builder.Configuration);
 builder.Services.AddVentasClientes(builder.Configuration);
-// Outbox: los eventos se guardan en la base y un despachador los publica. Va después de AddVentasMensajeria.
 builder.Services.AddVentasOutbox();
 builder.Services.AddVentasApplication();
 
@@ -28,5 +27,4 @@ app.MapGet("/api/ventas/salud", () => Results.Ok(new { estado = "activo" })).All
 
 app.Run();
 
-// Permite a las pruebas de integración crear la aplicación con WebApplicationFactory.
 public partial class Program;

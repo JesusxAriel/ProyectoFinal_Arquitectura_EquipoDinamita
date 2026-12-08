@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Validación temprana de presentación; Domain vuelve a comprobar todos los datos.
   const prohibido = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Zl}\p{Zp}\u034f\u115f\u1160\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
   const nombrePermitido = /^[\p{L}\p{N}\p{Mn}\p{Mc}\p{Zs}\p{Sc}\p{Pd}.\-()'/&,+:#%!?@"’‘“”°º®©™]+$/u;
   function validarProveedor(input) {
@@ -29,7 +28,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const formulario = document.querySelector("#proveedorModal form");
   if (formulario) {
-    // Se recorta exclusivamente después de verificar el texto original.
     formulario.noValidate = true;
     const campos = [...formulario.querySelectorAll("input:not([type=hidden]):not([type=checkbox])")];
     campos.forEach(input => input.addEventListener("input", () => validarProveedor(input)));
@@ -43,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.querySelectorAll("[data-submit-on-change]").forEach(select => select.addEventListener("change", () => select.form.requestSubmit()));
   document.querySelectorAll("form[data-loading]").forEach(form => form.addEventListener("submit", event => {
-    if (form.hasAttribute?.("data-live-search")) return; // El módulo de búsqueda actualiza solo el listado.
+    if (form.hasAttribute?.("data-live-search")) return;
     if (event.defaultPrevented || !form.checkValidity()) return;
     if (form.dataset.submitting === "true") { event.preventDefault(); return; }
     form.dataset.submitting = "true";

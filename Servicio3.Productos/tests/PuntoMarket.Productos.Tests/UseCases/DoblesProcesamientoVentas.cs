@@ -5,7 +5,6 @@ using PuntoMarket.Productos.Domain;
 
 namespace PuntoMarket.Productos.Tests.UseCases;
 
-// Falsos exclusivos de pruebas: no sustituyen persistencia, concurrencia ni transacciones reales.
 internal sealed class DoblesProcesamientoVentas
 {
     public const string MensajeId = "A73CD2D3-8297-4CB4-8DD9-66328EBAD552";

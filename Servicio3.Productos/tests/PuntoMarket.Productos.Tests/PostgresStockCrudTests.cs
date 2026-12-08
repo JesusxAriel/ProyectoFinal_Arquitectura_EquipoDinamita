@@ -4,8 +4,6 @@ using PuntoMarket.Productos.Domain;
 
 namespace PuntoMarket.Productos.Tests;
 
-// Solo PRODUCTOS_TEST_POSTGRES, con la misma omisión explícita de la suite existente.
-// Cada prueba usa y retira exclusivamente su propio esquema generado con un GUID.
 public sealed class PostgresStockCrudTests
 {
     [PostgresFact]
@@ -13,7 +11,6 @@ public sealed class PostgresStockCrudTests
     {
         await using var entorno = await Entorno.CrearAsync(inicializar: false);
         await entorno.EjecutarRecursoAsync("001_productos.sql");
-        // Fixture histórico de esquema 001: el seed actual requiere la migración 002.
         await using var catalogosAnteriores = entorno.Source.CreateCommand("INSERT INTO categoria(nombre) VALUES('Alimentos'); INSERT INTO empaque(nombre) VALUES('Unidad')");
         await catalogosAnteriores.ExecuteNonQueryAsync();
         await using var insertar = entorno.Source.CreateCommand("""
@@ -38,7 +35,7 @@ public sealed class PostgresStockCrudTests
         await using var mensajes = entorno.Source.CreateCommand("SELECT count(*) FROM mensajes_procesados WHERE mensaje_id='mensaje-fixture' AND procesado_en IS NOT NULL");
         Assert.Equal(1L, await mensajes.ExecuteScalarAsync());
         await using var productos = entorno.Source.CreateCommand("SELECT count(*) FROM producto");
-        Assert.Equal(1L, await productos.ExecuteScalarAsync()); // El seed no inventa productos.
+        Assert.Equal(1L, await productos.ExecuteScalarAsync());
     }
 
     [PostgresFact]
@@ -70,7 +67,6 @@ public sealed class PostgresStockCrudTests
         var creado = await entorno.Repo.CrearAsync(datos, "creador-fixture", default);
         Assert.True(creado.IsSuccess);
         var id = creado.Value.Id;
-        // Simula únicamente el efecto SQL de una Saga; no acredita el consumidor ni un repositorio de stock.
         await using var descuento = entorno.Source.CreateCommand("UPDATE producto SET stock=stock-3 WHERE id=@id");
         descuento.Parameters.AddWithValue("id", id);
         await descuento.ExecuteNonQueryAsync();
@@ -112,7 +108,6 @@ public sealed class PostgresStockCrudTests
         var edicion = entorno.Repo.ActualizarAsync(creado.Value.Id, datos, "editor-fixture", limite.Token);
         try
         {
-            // Espera el bloqueo observado por PostgreSQL, sin suponer un tiempo de ejecución.
             await entorno.EsperarBloqueoAsync(bloqueador, limite.Token);
             Assert.False(edicion.IsCompleted);
             await transaccion.CommitAsync(limite.Token);

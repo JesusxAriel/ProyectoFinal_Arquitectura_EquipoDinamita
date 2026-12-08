@@ -4,7 +4,6 @@ using Xunit;
 
 namespace PuntoMarket.Reportes.Tests.MySql;
 
-/// <summary>Crea una base temporal con el script real de Migrations y la borra al terminar.</summary>
 public abstract class BaseDeDatosDePrueba : IAsyncLifetime
 {
     private readonly string? _servidor = Environment.GetEnvironmentVariable(FactSiHayMySqlAttribute.Variable);

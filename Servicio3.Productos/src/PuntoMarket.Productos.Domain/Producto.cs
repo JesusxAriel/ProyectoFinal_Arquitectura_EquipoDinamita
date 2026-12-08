@@ -37,7 +37,6 @@ public static class ProductoReglas
             return Invalido("MotivoCambioPrecio", "Indique el motivo del cambio de precio de venta.");
         return Result.Success();
     }
-    // Omitir stock conserva el inventario. Enviar otro valor no autoriza un ajuste.
     public static Result ValidarStockEnEdicion(int? stockSolicitado, int stockActual) =>
         stockSolicitado.HasValue && stockSolicitado.Value != stockActual
             ? Result.Failure(Error.Conflict("Producto.StockDesactualizado",

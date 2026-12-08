@@ -6,7 +6,6 @@ public enum TipoCliente
     Generico = 1
 }
 
-/// <summary>Elige el creador concreto según el tipo de cliente. Un tipo nuevo exige un creador nuevo y revisar este selector.</summary>
 public static class ClienteCreatorSelector
 {
     private static readonly ClienteEstandarCreator Estandar = new();

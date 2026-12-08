@@ -77,7 +77,7 @@ public sealed class RabbitConsumerProductosTests
         await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var cuerpo = Encoding.UTF8.GetBytes(EventoJson("venta.anulada"));
         canal.Consumidor!.HandleBasicDeliver("productos-tag", 2, false, "saga.exchange", "venta.anulada", null!, cuerpo);
-        Array.Fill(cuerpo, (byte)'!'); // El buffer del cliente deja de ser válido al salir del callback.
+        Array.Fill(cuerpo, (byte)'!');
         Assert.Equal(1, escenario.Estado.Creados);
         Assert.Empty(canal.DecisionesObservadas);
         continuar.TrySetResult();

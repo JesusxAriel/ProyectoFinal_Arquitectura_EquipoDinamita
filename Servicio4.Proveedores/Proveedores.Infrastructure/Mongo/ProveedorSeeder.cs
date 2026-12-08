@@ -4,16 +4,10 @@ using Proveedores.Domain.Entities;
 
 namespace Proveedores.Infrastructure.Mongo;
 
-/// <summary>
-/// Siete proveedores del INSERT de PROVEEDOR de bdMicroMercadoArqui.sql.
-/// IDEMPOTENTE: usa upsert con $setOnInsert sobre la marca "origenSeed". Si el documento ya existe
-/// (aunque el usuario lo haya modificado o desactivado) NO se toca. Se desactiva con Mongo__SeedEnabled=false.
-/// </summary>
 public static class ProveedorSeeder
 {
     public const string UsuarioSistema = "sistema-seed";
 
-    // El número SQL solo identifica la marca de seed existente; no sustituye al ObjectId.
     public static IReadOnlyList<(int N, DatosProveedor Datos)> Datos { get; } = Array.AsReadOnly(new (int, DatosProveedor)[]
     {
         (1, new("PIL Andina S.A.", "74112233", "ventas.cbba@pilandina.com.bo", false)),

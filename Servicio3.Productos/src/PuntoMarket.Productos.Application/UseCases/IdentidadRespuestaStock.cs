@@ -5,8 +5,6 @@ namespace PuntoMarket.Productos.Application.UseCases;
 
 internal static class IdentidadRespuestaStock
 {
-    // Una respuesta lógica conserva su ID incluso si se recrea el procesador. No guarda
-    // decisiones ni sustituye una transacción/outbox: stock y motivo pueden cambiar al reintentar.
     public static string Crear(string mensajeOriginal, string routingKey)
     {
         var original = Guid.Parse(mensajeOriginal);

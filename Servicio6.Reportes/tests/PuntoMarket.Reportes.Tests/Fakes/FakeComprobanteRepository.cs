@@ -3,7 +3,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Tests.Fakes;
 
-/// <summary>Repositorio en memoria: reemplaza a MySQL en las pruebas unitarias.</summary>
 public sealed class FakeComprobanteRepository : IComprobanteRepository
 {
     private readonly Dictionary<int, Comprobante> _datos = new();

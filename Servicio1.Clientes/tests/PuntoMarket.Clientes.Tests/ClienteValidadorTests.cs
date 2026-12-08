@@ -29,10 +29,10 @@ public class ClienteValidadorTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("1234")]               // muy corto
-    [InlineData("1234567890123456")]   // 16 dígitos
-    [InlineData("12A45")]              // letras
-    [InlineData("12 345")]             // espacio interior
+    [InlineData("1234")]
+    [InlineData("1234567890123456")]
+    [InlineData("12A45")]
+    [InlineData("12 345")]
     public void NitCi_invalido_se_rechaza(string nitCi)
     {
         var r = ClienteValidador.Validar(new DatosCliente(nitCi, "Ana", null, null));
@@ -157,8 +157,8 @@ public class ClienteValidadorTests
     }
 
     [Theory]
-    [InlineData("12345678")]    // empieza con 1
-    [InlineData("7712345")]     // 7 dígitos
+    [InlineData("12345678")]
+    [InlineData("7712345")]
     [InlineData("+59177123456")]
     [InlineData("44123456")]
     public void Telefono_invalido_se_rechaza(string telefono)

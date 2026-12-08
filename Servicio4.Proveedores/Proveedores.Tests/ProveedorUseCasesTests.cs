@@ -84,7 +84,7 @@ public class ProveedorUseCasesTests
         Assert.Equal("Nuevo Nombre", r.Value.NombreEmpresa);
         Assert.Equal("sub-admin-2", r.Value.IdUsuarioActualizacion);
         Assert.Equal(_reloj.Ahora.UtcDateTime, r.Value.FechaActualizacion);
-        Assert.Equal("sub-admin-1", r.Value.IdUsuarioAdmin); // el creador original no cambia
+        Assert.Equal("sub-admin-1", r.Value.IdUsuarioAdmin);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class ProveedorUseCasesTests
         var r = await Desactivar().EjecutarAsync(creado.Id, default);
 
         Assert.True(r.IsSuccess);
-        Assert.Single(_repo.Todos); // el documento NO se elimina físicamente
+        Assert.Single(_repo.Todos);
         var guardado = (await Obtener().EjecutarAsync(creado.Id, default)).Value;
         Assert.False(guardado.EstaActivo);
         Assert.Equal("sub-admin-1", guardado.IdUsuarioActualizacion);

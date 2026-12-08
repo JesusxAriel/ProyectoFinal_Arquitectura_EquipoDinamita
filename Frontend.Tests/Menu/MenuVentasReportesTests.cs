@@ -10,7 +10,6 @@ using Xunit;
 
 namespace PuntoMarket.Frontend.Tests.Menu;
 
-/// <summary>El menú muestra Ventas y Reportes según el rol y sus páginas tienen sus clientes registrados.</summary>
 public sealed class MenuVentasReportesTests : IAsyncLifetime
 {
     private WebApplication gateway = null!;

@@ -8,18 +8,6 @@ using Proveedores.Domain.Common;
 
 namespace Proveedores.Infrastructure.Integrations;
 
-// =====================================================
-// PATRÓN DE DISEÑO 2/4: ADAPTER (integración futura con Productos)
-// ESTADO: PREPARADO. NO se invoca desde los casos de uso CRUD de esta entrega.
-//
-// Adapta el contrato HTTP del (futuro) microservicio de Productos al puerto
-// IProductoApiClient de Application. No simula respuestas: si no está configurado
-// o la API falla, devuelve Result.Failure (nunca "false" inventado).
-//
-// QUÉ DEBE HACER QUIEN INTEGRE: activar ProductosApi__Enabled=true y ProductosApi__BaseUrl,
-// confirmar la ruta/forma de la respuesta y llamar al puerto desde DesactivarProveedor.
-// Se prueba sin API real en Proveedores.Tests/ProductoApiAdapterTests.cs con un HttpMessageHandler falso.
-// =====================================================
 public sealed class ProductoApiAdapter(
     HttpClient http,
     IOptions<ProductosApiSettings> opciones,

@@ -2,7 +2,6 @@ using Proveedores.Domain.Common;
 
 namespace Proveedores.Domain.Errors;
 
-/// <summary>Catálogo central de errores de negocio de Proveedores (código estable + mensaje en español).</summary>
 public static class ProveedorErrors
 {
     public static readonly Error NombreInvalido = Error.Validation("Proveedor.NombreInvalido",

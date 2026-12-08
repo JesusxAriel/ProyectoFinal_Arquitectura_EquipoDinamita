@@ -14,8 +14,6 @@ public class CasosDeUsoTests
 
     private CrearCliente Crear(string? usuario = "usuario-1") => new(_repo, new UsuarioFalso(usuario), _reloj);
 
-    // ---------- Crear ----------
-
     [Fact]
     public async Task Crear_guarda_el_cliente_con_el_usuario_del_token()
     {
@@ -61,8 +59,6 @@ public class CasosDeUsoTests
         Assert.Equal(ErrorType.Validation, r.Error.Type);
     }
 
-    // ---------- Obtener / Listar ----------
-
     [Fact]
     public async Task Obtener_inexistente_devuelve_404()
     {
@@ -93,8 +89,6 @@ public class CasosDeUsoTests
         var r = await new ListarClientes(_repo).EjecutarAsync(new ListarClientesQuery { Busqueda = new string('x', 151) }, default);
         Assert.Equal(ErrorType.Validation, r.Error.Type);
     }
-
-    // ---------- Actualizar ----------
 
     [Fact]
     public async Task Actualizar_cambia_los_datos_y_registra_quien_modifico()
@@ -140,8 +134,6 @@ public class CasosDeUsoTests
 
         Assert.Equal("Cliente.GenericoProtegido", r.Error.Code);
     }
-
-    // ---------- Baja y reactivación ----------
 
     [Fact]
     public async Task Desactivar_es_baja_logica_y_el_cliente_se_conserva()

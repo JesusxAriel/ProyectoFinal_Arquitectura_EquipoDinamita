@@ -160,7 +160,7 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
     {
         using var client = await web.ClienteAsync();
         using var abrir = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Editar", new() { ["id"] = "1" });
-        web.StockActual = 47; // Simula un cambio externo; no acredita una Saga real.
+        web.StockActual = 47;
         var datos = Datos(inventarioEnviado);
         datos["EditarId"] = "1";
         datos["Form.Nombre"] = "Nombre comercial actualizado";
@@ -278,7 +278,6 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
     [InlineData(true)]
     public async Task RazorEscapaNombreRemotoEnTextoYEnAtributosAunqueLaApiDevolvieraHtml(bool detalle)
     {
-        // Simula un dato remoto heredado hostil; el dominio actual ya rechaza etiquetas.
         web.NombreProducto = "<img src=x onerror=\"alert('ataque-xss')\">";
         using var client = await web.ClienteAsync();
         string html;

@@ -4,7 +4,6 @@ using Xunit;
 
 namespace PuntoMarket.Reportes.Tests.MySql;
 
-/// <summary>Las consultas del gráfico contra MySQL real: solo CONFIRMADA, día en hora de Bolivia, tope de 10.</summary>
 public class ConsultasResumenMySqlTests : BaseDeDatosDePrueba
 {
     private static Comprobante Crear(int ventaId, DateTime fechaUtc, params LineaComprobante[] lineas)
@@ -20,7 +19,6 @@ public class ConsultasResumenMySqlTests : BaseDeDatosDePrueba
     private async Task SembrarEjemploAsync()
     {
         var repositorio = new MySqlComprobanteRepository(DataSource);
-        // Dos ventas el 1/12 en Bolivia (la segunda ya es 2/12 en UTC), una el 3/12 y una anulada que no debe contar.
         await repositorio.GuardarAsync(Crear(1, new DateTime(2026, 12, 1, 14, 0, 0), Linea(3, "Arroz 1 kg", 2, 9.5m), Linea(7, "Aceite 1 l", 1, 12m)), default);
         await repositorio.GuardarAsync(Crear(2, new DateTime(2026, 12, 2, 1, 30, 0), Linea(3, "Arroz 1 kg", 3, 9.5m)), default);
         await repositorio.GuardarAsync(Crear(3, new DateTime(2026, 12, 3, 15, 0, 0), Linea(9, "Leche 1 l", 5, 4m), Linea(3, "Arroz 1 kg", 1, 9.5m)), default);
@@ -36,10 +34,10 @@ public class ConsultasResumenMySqlTests : BaseDeDatosDePrueba
         var filas = await new MySqlConsultaProductosMasVendidos(DataSource).ConsultarAsync(10, default);
 
         Assert.Equal([3, 9, 7], filas.Select(f => f.IdProducto));
-        Assert.Equal((6L, 57m), (filas[0].UnidadesVendidas, filas[0].MontoVendido));   // Arroz: 2 + 3 + 1 unidades
+        Assert.Equal((6L, 57m), (filas[0].UnidadesVendidas, filas[0].MontoVendido));
         Assert.Equal("Arroz 1 kg", filas[0].NombreProducto);
-        Assert.Equal((5L, 20m), (filas[1].UnidadesVendidas, filas[1].MontoVendido));   // Leche
-        Assert.Equal((1L, 12m), (filas[2].UnidadesVendidas, filas[2].MontoVendido));   // Aceite: la venta anulada (10 unidades) no cuenta
+        Assert.Equal((5L, 20m), (filas[1].UnidadesVendidas, filas[1].MontoVendido));
+        Assert.Equal((1L, 12m), (filas[2].UnidadesVendidas, filas[2].MontoVendido));
     }
 
     [FactSiHayMySql]
@@ -63,8 +61,8 @@ public class ConsultasResumenMySqlTests : BaseDeDatosDePrueba
         var puntos = await new MySqlConsultaTendenciaDeVentas(DataSource).ConsultarAsync(default);
 
         Assert.Equal([new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 3)], puntos.Select(p => p.Fecha));
-        Assert.Equal(59.5m, puntos[0].Monto);   // 31 + 28,5: la segunda venta fue a las 21:30 del 1/12 en Bolivia
-        Assert.Equal(29.5m, puntos[1].Monto);   // 20 + 9,5; la anulada (120) no suma
+        Assert.Equal(59.5m, puntos[0].Monto);
+        Assert.Equal(29.5m, puntos[1].Monto);
     }
 
     [FactSiHayMySql]

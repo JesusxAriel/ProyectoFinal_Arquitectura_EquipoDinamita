@@ -41,7 +41,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
         var host = raiz.GetProperty("Host").GetString();
         var usuario = raiz.GetProperty("User").GetString();
         var clave = raiz.GetProperty("Password").GetString();
-        // El puerto 5672 es interno: el SDK debe compartir la red del broker temporal.
         if (host != "127.0.0.1" || raiz.GetProperty("Broker").GetString() != ConfiguracionRabbitMqPrueba.Broker ||
             usuario is null || !usuario.StartsWith("ventas_test_", StringComparison.Ordinal) ||
             !Guid.TryParse(usuario["ventas_test_".Length..], out var id) || id == Guid.Empty ||
@@ -71,7 +70,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
                 identidad.GetProperty("cluster_name").GetString() != ConfiguracionRabbitMqPrueba.Broker)
                 throw new InvalidOperationException("La identidad real del broker no coincide: no se abrirá AMQP ni se limpiarán recursos ajenos.");
             await entorno.ExigirAusenteAsync($"queues/%2F/{ColaVentas}");
-            // La conexión de Ventas declara también las colas de Productos y Reportes.
             await entorno.ExigirAusenteAsync("queues/%2F/productos.queue");
             await entorno.ExigirAusenteAsync("queues/%2F/reportes.queue");
             await entorno.ExigirAusenteAsync("exchanges/%2F/saga.exchange");
@@ -144,7 +142,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
     public async Task<string> PrepararConsumidorAsync()
     {
         await ExigirAusenteAsync($"queues/%2F/{ColaVentas}");
-        // Solo tras comprobar la ausencia se autoriza limpiar la cola que creará nuestro consumidor.
         colaVentasPropia = true;
         exchangeRechazos = $"{prefijo}_rechazos";
         Sonda.ExchangeDeclare(exchangeRechazos, ExchangeType.Direct);
@@ -153,7 +150,6 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
         colasPropias.Add(rechazos);
         Sonda.QueueBind(rechazos, exchangeRechazos, "rechazado");
         politicaPropia = $"{prefijo}_politica";
-        // Instrumentación externa del broker temporal: permite observar BasicNack(requeue:false).
         var politica = new
         {
             pattern = "^ventas[.]queue$", priority = 10,

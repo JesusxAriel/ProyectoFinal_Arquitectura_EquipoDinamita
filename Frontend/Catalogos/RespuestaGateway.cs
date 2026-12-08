@@ -45,7 +45,7 @@ internal static class RespuestaGateway
                         campos = errors.Deserialize<Dictionary<string, string[]>>();
                 }
             }
-            catch (JsonException) { /* Una respuesta inesperada nunca se presenta como HTML. */ }
+            catch (JsonException) { }
             return new(false, status, default, mensaje, campos, codigo);
         }
         catch (JsonException) { return new(false, 502, default, "El servicio devolvió una respuesta inválida."); }

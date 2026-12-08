@@ -5,7 +5,6 @@ using PuntoMarket.Productos.Domain;
 
 namespace PuntoMarket.Productos.Application.UseCases;
 
-/// <summary>Restaura stock antes de marcar el mensaje; ambas operaciones no son atómicas entre sí.</summary>
 public sealed class ProcesarVentaAnulada : IProcesarVentaAnulada
 {
     private readonly IStockRepository stock;

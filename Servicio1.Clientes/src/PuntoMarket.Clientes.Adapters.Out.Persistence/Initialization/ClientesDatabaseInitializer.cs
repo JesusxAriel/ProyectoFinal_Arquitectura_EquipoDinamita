@@ -9,11 +9,6 @@ using PuntoMarket.Clientes.Domain.Entities;
 
 namespace PuntoMarket.Clientes.Adapters.Out.Persistence.Initialization;
 
-/// <summary>
-/// Prepara la base propia de Clientes al arrancar: crea la tabla (idempotente) y, si está vacía, siembra
-/// opcionalmente el cliente genérico y dos clientes de ejemplo a través del dominio (creadores + validaciones).
-/// Nunca sobrescribe ni borra datos existentes.
-/// </summary>
 public sealed class ClientesDatabaseInitializer(
     MySqlDataSource dataSource,
     IServiceScopeFactory scopeFactory,
@@ -71,13 +66,11 @@ public sealed class ClientesDatabaseInitializer(
             reloj.GetUtcNow().UtcDateTime, logger, ct);
     }
 
-    // La decisión y las inserciones se prueban sin abrir conexiones ni tocar datos persistentes.
     internal static async Task SembrarSiEstaVaciaAsync(IClienteRepository repositorio, long cantidad,
         bool incluirGenerico, DateTime ahora, ILogger logger, CancellationToken ct)
     {
         if (cantidad > 0) return;
 
-        // Se conserva el orden histórico cuando el genérico está habilitado.
         var datos = new (TipoCliente Tipo, DatosCliente Datos)[]
         {
             (TipoCliente.Generico, ClienteGenericoCreator.DatosPorDefecto),

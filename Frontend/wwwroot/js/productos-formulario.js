@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }));
   document.querySelectorAll("[data-submit-on-change]").forEach(select => select.addEventListener("change", () => select.form.requestSubmit()));
   document.querySelectorAll("form[data-loading]").forEach(form => form.addEventListener("submit", event => {
-    if (form.hasAttribute?.("data-live-search")) return; // El módulo de búsqueda actualiza solo el listado.
+    if (form.hasAttribute?.("data-live-search")) return;
     if (event.defaultPrevented || !form.checkValidity()) return;
     if (form.dataset.submitting === "true") { event.preventDefault(); return; }
     form.dataset.submitting = "true";

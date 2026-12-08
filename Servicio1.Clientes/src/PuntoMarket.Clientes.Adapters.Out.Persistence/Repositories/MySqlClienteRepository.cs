@@ -7,12 +7,6 @@ using PuntoMarket.Clientes.Domain.Errors;
 
 namespace PuntoMarket.Clientes.Adapters.Out.Persistence.Repositories;
 
-// =====================================================
-// PATRÓN DE DISEÑO 3/4: ADAPTER
-// IClienteRepository es el PUERTO que define Application (lenguaje del negocio).
-// MySqlClienteRepository lo ADAPTA a MySQL: traduce Cliente <-> filas SQL, filtros, orden y paginación
-// a SQL parametrizado, y el error 1062 de MySQL a un Result.Failure(Conflict). El dominio no conoce MySQL.
-// =====================================================
 public sealed class MySqlClienteRepository(MySqlDataSource dataSource) : IClienteRepository
 {
     private const int ErrorEntradaDuplicada = 1062;
@@ -42,7 +36,6 @@ public sealed class MySqlClienteRepository(MySqlDataSource dataSource) : IClient
             total = Convert.ToInt64(await conteo.ExecuteScalarAsync(cancellationToken));
         }
 
-        // Ordena ANTES de paginar y desempata por id para que la paginación sea estable.
         var sql = $"SELECT {Columnas} FROM CLIENTE{where} ORDER BY {ColumnaDeOrden(consulta.OrdenarPor)} {(consulta.Descendente ? "DESC" : "ASC")}, id ASC LIMIT @limite OFFSET @desplazamiento";
         await using var listado = new MySqlCommand(sql, conexion);
         AgregarParametrosDeFiltro(listado, consulta);
@@ -115,7 +108,6 @@ public sealed class MySqlClienteRepository(MySqlDataSource dataSource) : IClient
             comando.Parameters.AddWithValue("@idUsuarioActualizacion", (object?)cliente.IdUsuarioActualizacion ?? DBNull.Value);
             comando.Parameters.AddWithValue("@fechaActualizacion", (object?)cliente.FechaActualizacion ?? DBNull.Value);
 
-            // MySqlConnector devuelve las filas ENCONTRADAS (no solo las cambiadas): 0 significa que el id ya no existe.
             var filas = await comando.ExecuteNonQueryAsync(cancellationToken);
             return filas == 0 ? Result.Failure(ClienteErrors.NoEncontrado(cliente.Id)) : Result.Success();
         }
@@ -124,8 +116,6 @@ public sealed class MySqlClienteRepository(MySqlDataSource dataSource) : IClient
             return Result.Failure(ClienteErrors.NitCiDuplicado);
         }
     }
-
-    // ---------- Construcción de SQL (siempre parametrizado; las columnas de orden salen de una lista blanca) ----------
 
     private static string ConstruirWhere(ListarClientesQuery consulta)
     {
@@ -146,7 +136,6 @@ public sealed class MySqlClienteRepository(MySqlDataSource dataSource) : IClient
             comando.Parameters.AddWithValue("@busqueda", "%" + EscaparLike(consulta.Busqueda) + "%");
     }
 
-    /// <summary>Los comodines de LIKE (% _ \) escritos por el usuario se tratan como texto literal.</summary>
     private static string EscaparLike(string texto) =>
         texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 

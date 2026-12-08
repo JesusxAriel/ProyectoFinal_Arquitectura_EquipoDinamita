@@ -1,6 +1,5 @@
 namespace PuntoMarket.Frontend.Catalogos;
 
-// HttpClient tipado registrado con AddGatewayAdapter: BearerTokenHandler adjunta el JWT de sesión.
 public sealed class ClientesApiClient(HttpClient http) : IClientesApiClient
 {
     public Task<ResultadoOperacion<PaginaClientesVm>> ListarAsync(ConsultaClientesVm q, CancellationToken ct) =>

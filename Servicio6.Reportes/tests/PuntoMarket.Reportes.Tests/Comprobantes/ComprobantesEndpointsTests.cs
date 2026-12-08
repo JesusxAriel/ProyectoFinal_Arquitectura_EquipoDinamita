@@ -18,7 +18,6 @@ using Xunit;
 
 namespace PuntoMarket.Reportes.Tests.Comprobantes;
 
-/// <summary>Prueba los endpoints con la aplicación real en memoria: sin MySQL, sin RabbitMQ y sin Keycloak.</summary>
 public sealed class ReportesApiFactory : WebApplicationFactory<Program>
 {
     public FakeComprobanteRepository Comprobantes { get; } = new();
@@ -27,7 +26,6 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
 
     public ReportesApiFactory()
     {
-        // Program.cs lee estas variables al construir; no se conecta a nada porque se quitan los servicios en segundo plano.
         Environment.SetEnvironmentVariable("ConnectionStrings__MySqlConnection", "Server=localhost;Database=reportes;User ID=prueba;Password=prueba");
         Environment.SetEnvironmentVariable("Ventas__BaseUrl", "http://ventas-ms:8080");
         Environment.SetEnvironmentVariable("RabbitMQ__Host", "localhost");
@@ -57,7 +55,6 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
             });
         });
 
-    /// <summary>Lee el rol del encabezado X-Rol; sin encabezado no hay sesión (401).</summary>
     private sealed class EsquemaDePrueba(IOptionsMonitor<AuthenticationSchemeOptions> opciones, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(opciones, logger, encoder)
     {
