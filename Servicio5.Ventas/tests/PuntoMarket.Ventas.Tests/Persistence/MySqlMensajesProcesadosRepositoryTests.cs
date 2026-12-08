@@ -211,7 +211,6 @@ public sealed class MySqlMensajesProcesadosRepositoryTests
         Assert.True(conexion.Comando.Liberado);
     }
 
-    // MySql.Data no expone constructores públicos para sus excepciones.
     private static MySqlException ErrorMySql(int numero) => (MySqlException)Activator.CreateInstance(
         typeof(MySqlException), BindingFlags.Instance | BindingFlags.NonPublic, null,
         ["Error de MySQL simulado.", numero], null)!;

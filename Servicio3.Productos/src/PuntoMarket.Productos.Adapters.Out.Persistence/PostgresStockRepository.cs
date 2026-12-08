@@ -40,18 +40,12 @@ public sealed class PostgresStockRepository : IStockRepository
                 : !(bool)activo
                     ? Error.Conflict("Stock.ProductoInactivo", $"El producto {linea.ProductoId} está desactivado.")
                     : Error.Conflict("Stock.Insuficiente", $"Stock insuficiente del producto {linea.ProductoId}.");
-            // DisposeAsync revierte toda la transacción antes de devolver el fallo.
             return Result.Failure(error);
         }
         await transaccion.CommitAsync(ct);
         return Result.Success();
     }
 
-    /// <remarks>
-    /// El puerto no devuelve Result: argumentos inválidos producen ArgumentException,
-    /// un producto ausente InvalidOperationException y un stock fuera de rango OverflowException.
-    /// Todos los fallos revierten la operación completa; infraestructura y cancelación se propagan.
-    /// </remarks>
     public async Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

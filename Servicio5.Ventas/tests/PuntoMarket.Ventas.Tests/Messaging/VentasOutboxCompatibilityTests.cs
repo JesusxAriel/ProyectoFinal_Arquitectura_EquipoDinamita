@@ -89,7 +89,6 @@ public sealed class VentasOutboxCompatibilityTests
         Assert.Null(proveedor.GetRequiredService<OutboxDispatcher>().ExecuteTask);
         Assert.All(servicios.Where(s => s.ServiceType == typeof(IHostedService)),
             s => Assert.Equal(ServiceLifetime.Singleton, s.Lifetime));
-        // Solo se resuelven servicios: no se inicia el host, el inicializador ni los trabajadores.
     }
 
     [Fact]
@@ -156,7 +155,7 @@ public sealed class VentasOutboxCompatibilityTests
         Assert.Equal(fila.MensajeId, canal.Propiedades.MessageId);
         VerificarJson(esperado, System.Text.Encoding.UTF8.GetString(canal.Cuerpo));
         Assert.Equal(fila.Id, Assert.Single(entorno.Repositorio.Confirmados));
-        Assert.Single(entorno.Repositorio.Mensajes); // El dispatcher no vuelve a insertar mediante el decorador.
+        Assert.Single(entorno.Repositorio.Mensajes);
         Assert.Equal(new[] { "publicar", "ack", "confirmado" }, entorno.Pasos);
         Assert.Equal(1, canal.Liberaciones);
         Assert.Equal(0, canal.Suscripciones);
@@ -209,7 +208,6 @@ public sealed class VentasOutboxCompatibilityTests
             {
                 if (fallo == "nack") canal.Rechazar();
                 if (fallo == "return") { canal.Devolver(); canal.Confirmar(); }
-                // Timeout: no se emite respuesta; se usa la espera real del RabbitPublisher (5 s).
             }
         };
         using var proveedor = CrearProveedor(entorno.Servicios);
@@ -335,7 +333,6 @@ public sealed class VentasOutboxCompatibilityTests
         public void Dispose() => conexion.Dispose();
     }
 
-    // Almacenamiento en memoria: no acredita SQL, transacciones ni idempotencia del negocio.
     private sealed class RepositorioOutboxFalso(List<string> pasos) : IOutboxRepository
     {
         public List<OutboxMensaje> Mensajes { get; } = [];

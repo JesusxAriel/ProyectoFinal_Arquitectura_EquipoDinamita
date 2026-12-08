@@ -104,6 +104,7 @@ public class ConsultarVentasTests
         var resultado = await caso.ObtenerAsync(99, CancellationToken.None);
 
         Assert.True(resultado.IsFail);
+        Assert.Equal(ErrorType.NoEncontrado, resultado.ErrorType);
         Assert.Equal(MensajesDeVenta.VentaNoEncontrada, resultado.Error);
         Assert.Null(resultado.Value);
     }

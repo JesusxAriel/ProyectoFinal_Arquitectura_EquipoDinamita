@@ -10,19 +10,12 @@ using Proveedores.Domain.Errors;
 
 namespace Proveedores.Infrastructure.Mongo;
 
-// =====================================================
-// PATRÓN DE DISEÑO 2/4: ADAPTER (persistencia)
-// Adapta la API de MongoDB.Driver (IMongoCollection<ProveedorDocument>) al puerto
-// IProveedorRepository definido por Application. Application nunca ve MongoDB.
-// Diferencia con Repository: el repositorio es el rol (colección de entidades de dominio);
-// el Adapter es la técnica que traduce una interfaz incompatible (la del driver) a la esperada.
-// =====================================================
 public sealed class MongoProveedorRepository(IMongoCollection<ProveedorDocument> coleccion, ILogger<MongoProveedorRepository> logger)
     : IProveedorRepository
 {
     public async Task<Proveedor?> ObtenerPorIdAsync(string id, CancellationToken cancellationToken)
     {
-        if (!ObjectId.TryParse(id, out var objectId)) return null; // id mal formado => "no existe" (404)
+        if (!ObjectId.TryParse(id, out var objectId)) return null;
 
         var documento = await coleccion.Find(x => x.Id == objectId).FirstOrDefaultAsync(cancellationToken);
         return documento is null ? null : ProveedorDocumentMapper.ToDomain(documento);
@@ -63,14 +56,12 @@ public sealed class MongoProveedorRepository(IMongoCollection<ProveedorDocument>
             (_, true) => s.Descending(x => x.NombreNormalizado),
             _ => s.Ascending(x => x.NombreNormalizado)
         };
-        // Desempate estable para que la paginación sea determinista.
         orden = s.Combine(orden, s.Ascending(x => x.Id));
 
         var total = await coleccion.CountDocumentsAsync(filtro, cancellationToken: cancellationToken);
         List<ProveedorDocument> documentos;
         if (!string.IsNullOrWhiteSpace(consulta.Busqueda))
         {
-            // Expresiones de infraestructura con operadores fijos: la entrada solo es un literal escapado.
             var termino = Regex.Escape(NombreNormalizador.Normalizar(consulta.Busqueda));
             BsonDocument Coincide(string regex) => new("$regexMatch", new BsonDocument
             {
@@ -117,7 +108,6 @@ public sealed class MongoProveedorRepository(IMongoCollection<ProveedorDocument>
         }
         catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
         {
-            // Violación ESPERADA del índice único parcial (p. ej. dos solicitudes concurrentes): error de negocio.
             logger.LogInformation("Nombre activo duplicado detectado por el índice único al insertar.");
             return Result.Failure<Proveedor>(ProveedorErrors.NombreDuplicado);
         }
@@ -134,7 +124,6 @@ public sealed class MongoProveedorRepository(IMongoCollection<ProveedorDocument>
         var documento = ProveedorDocumentMapper.ToDocument(proveedor, objectId);
         try
         {
-            // Se conserva origenSeed si existía: se reemplaza campo a campo con $set en lugar de reemplazar el documento.
             var u = Builders<ProveedorDocument>.Update;
             var actualizacion = u.Combine(
                 u.Inc(x => x.Version, 1),
@@ -148,13 +137,9 @@ public sealed class MongoProveedorRepository(IMongoCollection<ProveedorDocument>
                 u.Set(x => x.FechaActualizacion, documento.FechaActualizacion));
 
             var f = Builders<ProveedorDocument>.Filter;
-            // Documentos anteriores sin version equivalen a version 0; no requieren migración.
             var version = proveedor.Version == 0
                 ? f.Or(f.Eq(x => x.Version, 0), f.Exists(x => x.Version, false))
                 : f.Eq(x => x.Version, proveedor.Version);
-            // INTEGRACIÓN: Comparación de versión e incremento ocurren en una escritura atómica.
-            //   Todo escritor debe respetar este protocolo; una actualización manual que no incremente
-            //   version puede eludir la detección de concurrencia. No cambiar esto por ReplaceOne.
             var resultado = await coleccion.UpdateOneAsync(
                 f.And(f.Eq(x => x.Id, objectId), version), actualizacion, cancellationToken: cancellationToken);
             if (resultado.MatchedCount == 0)

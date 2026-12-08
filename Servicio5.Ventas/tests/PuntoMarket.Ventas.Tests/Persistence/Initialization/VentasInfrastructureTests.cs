@@ -113,7 +113,6 @@ public sealed class VentasInfrastructureTests
         }
         Assert.IsType<VentasDatabaseInitializer>(Assert.Single(proveedor.GetServices<IHostedService>()));
         Assert.Equal(1, activaciones);
-        // Sin cadena, crear una conexión fallaría; la resolución anterior no la solicitó.
         Assert.Throws<InvalidOperationException>(() => fabrica.CrearConexion());
     }
 

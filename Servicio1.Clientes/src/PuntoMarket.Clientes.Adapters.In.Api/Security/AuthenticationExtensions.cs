@@ -6,7 +6,6 @@ namespace PuntoMarket.Clientes.Adapters.In.Api.Security;
 
 public static class AuthenticationExtensions
 {
-    /// <summary>Registra JwtBearer (validación) + políticas de autorización por rol. Ver AuthSettings.cs para la configuración.</summary>
     public static IServiceCollection AddClientesAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AuthSettings>(configuration.GetSection(AuthSettings.SectionName));

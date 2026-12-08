@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace PuntoMarket.Frontend.Pages.Clientes;
 
-// Presentación común: sesión del Grupo 2 y permisos por operación en servidor.
 public class IndexModel(IClientesApiClient api) : PaginaCatalogo
 {
     [BindProperty(SupportsGet = true)] public string? Busqueda { get; set; }
@@ -27,7 +26,6 @@ public class IndexModel(IClientesApiClient api) : PaginaCatalogo
 
     public async Task OnGetAsync(CancellationToken ct)
     {
-        // Los campos del formulario no son obligatorios al consultar listados.
         foreach (var k in ModelState.Keys.Where(k => k.StartsWith("Form.")).ToArray()) ModelState.Remove(k);
         await CargarAsync(ct);
         AbrirModal = Nuevo;
@@ -61,8 +59,6 @@ public class IndexModel(IClientesApiClient api) : PaginaCatalogo
     {
         if (!PuedeConsultar) return StatusCode(403);
         NormalizarFiltrosOpcionales();
-        // El setter del modelo ya normalizó antes de validar. Mostrar ese mismo valor
-        // al reabrir el formulario sin eliminar errores ni los demás valores introducidos.
         ModelState.SetModelValue("Form.RazonSocial", Form.RazonSocial, Form.RazonSocial);
         if (EditarId is <= 0) return BadRequest("El identificador no es válido.");
         if (EditarId is { } id)
@@ -103,7 +99,6 @@ public class IndexModel(IClientesApiClient api) : PaginaCatalogo
     public object RutaActual(int? pagina = null) => new { Busqueda, Estado, OrdenarPor, Descendente, TamanoPagina, Pagina = pagina ?? Pagina };
     private void NormalizarFiltrosOpcionales()
     {
-        // Los filtros de navegación son opcionales; no son campos obligatorios del cliente.
         if (string.IsNullOrWhiteSpace(ModelState[nameof(Estado)]?.AttemptedValue)) { Estado = "Activos"; ModelState.Remove(nameof(Estado)); }
         if (string.IsNullOrWhiteSpace(ModelState[nameof(OrdenarPor)]?.AttemptedValue)) { OrdenarPor = "RazonSocial"; ModelState.Remove(nameof(OrdenarPor)); }
     }

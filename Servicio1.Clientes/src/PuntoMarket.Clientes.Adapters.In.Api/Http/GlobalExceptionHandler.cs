@@ -4,10 +4,6 @@ using MySqlConnector;
 
 namespace PuntoMarket.Clientes.Adapters.In.Api.Http;
 
-/// <summary>
-/// Manejo centralizado de errores TÉCNICOS inesperados (no de validación de negocio, que usa Result).
-/// No expone detalles internos al cliente; el detalle queda en el log.
-/// </summary>
 public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)

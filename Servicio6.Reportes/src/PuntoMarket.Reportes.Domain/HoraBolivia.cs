@@ -1,9 +1,5 @@
 namespace PuntoMarket.Reportes.Domain;
 
-/// <summary>
-/// Bolivia está en UTC-4 todo el año (sin horario de verano). Las fechas se guardan en UTC y se
-/// muestran y agrupan por día en hora de Bolivia.
-/// </summary>
 public static class HoraBolivia
 {
     public const int DesfaseHoras = -4;

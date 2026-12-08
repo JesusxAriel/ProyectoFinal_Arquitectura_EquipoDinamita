@@ -10,10 +10,6 @@ using Xunit;
 
 namespace PuntoMarket.Reportes.Tests.ListaVentas;
 
-/// <summary>
-/// Pruebas del cliente HTTP hacia Ventas con la resiliencia REAL (los mismos parámetros de ResilienciaVentas),
-/// solo con las esperas acortadas. En lugar de Ventas hay un HttpMessageHandler falso.
-/// </summary>
 public class VentasHttpClientTests
 {
     private const string Pagina = """
@@ -60,7 +56,6 @@ public class VentasHttpClientTests
         servicios.AddSingleton<IAutorizacionActual>(autorizacion);
         servicios.AddReportesClienteVentas(configuracion, o =>
         {
-            // Solo se acortan las esperas; reintentos, tiempos y circuit breaker son los reales.
             o.Retry.Delay = TimeSpan.Zero;
             o.Retry.UseJitter = false;
             ajustar?.Invoke(o);
@@ -132,7 +127,7 @@ public class VentasHttpClientTests
         Assert.True(r.IsFail);
         Assert.Equal(TipoError.NoDisponible, r.Tipo);
         Assert.Equal("El servicio de ventas no está disponible. Intente de nuevo en unos segundos.", r.Error);
-        Assert.Equal(4, manejador.Llamadas); // 1 intento + 3 reintentos
+        Assert.Equal(4, manejador.Llamadas);
     }
 
     [Fact]
@@ -165,7 +160,7 @@ public class VentasHttpClientTests
                 o.CircuitBreaker.FailureRatio = 0.5;
             });
 
-        var primera = await cliente.ListarAsync(1, 10, CancellationToken.None); // 2 fallos seguidos: el circuito se abre
+        var primera = await cliente.ListarAsync(1, 10, CancellationToken.None);
         var llamadasAntes = manejador.Llamadas;
         var segunda = await cliente.ListarAsync(1, 10, CancellationToken.None);
 
@@ -173,7 +168,7 @@ public class VentasHttpClientTests
         Assert.True(segunda.IsFail);
         Assert.Equal(TipoError.NoDisponible, segunda.Tipo);
         Assert.Equal("El servicio de ventas no está disponible. Intente de nuevo en unos segundos.", segunda.Error);
-        Assert.Equal(llamadasAntes, manejador.Llamadas); // el circuito abierto rechazó la llamada sin tocar a Ventas
+        Assert.Equal(llamadasAntes, manejador.Llamadas);
     }
 
     [Fact]
@@ -226,7 +221,6 @@ public class VentasHttpClientTests
 
         using var proveedor = servicios.BuildServiceProvider();
 
-        // Resolver el cliente construye el pipeline y valida las opciones (por ejemplo, SamplingDuration ≥ 2 × AttemptTimeout).
         Assert.NotNull(proveedor.GetRequiredService<IVentasClient>());
     }
 }

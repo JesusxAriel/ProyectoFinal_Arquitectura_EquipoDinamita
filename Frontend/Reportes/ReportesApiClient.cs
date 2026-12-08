@@ -94,7 +94,6 @@ public sealed class ReportesApiClient(HttpClient http) : IReportesApiClient
         }
         catch (JsonException)
         {
-            // No se expone el cuerpo HTML u otro formato inesperado como mensaje de error.
         }
 
         return new(false, status, null, mensaje, erroresCampos, codigo);

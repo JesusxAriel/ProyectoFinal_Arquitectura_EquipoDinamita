@@ -7,7 +7,6 @@ public enum EstadoFiltro { Todos = 0, Activos = 1, Inactivos = 2 }
 
 public enum CampoOrden { Nombre = 0, Numero = 1, FechaCreacion = 2, FechaActualizacion = 3 }
 
-/// <summary>Parámetros de consulta de GET /api/proveedores (búsqueda, filtro, orden y paginación).</summary>
 public sealed class ListarProveedoresQuery
 {
     public const int TamanoPaginaMaximo = 100;
@@ -31,7 +30,6 @@ public sealed class ListarProveedoresQuery
 
     public int Desplazamiento => checked((Pagina - 1) * TamanoPagina);
 
-    /// <summary>Limita página y tamaño para que el desplazamiento quepa en un entero de 32 bits.</summary>
     public ListarProveedoresQuery Normalizada()
     {
         var tamano = Math.Clamp(TamanoPagina, 1, TamanoPaginaMaximo);

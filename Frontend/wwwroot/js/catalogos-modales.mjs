@@ -1,4 +1,3 @@
-// Los IDs viajan por POST. Cerrar vuelve al GET del listado y evita reutilizar una edición como alta.
 export function iniciarModalesCatalogo({doc=document,win=window,modales=bootstrap.Modal}={}) {
   doc.querySelectorAll('.catalogo .modal').forEach(modal=>{
     if(modal.dataset.autoOpen==='true') modales.getOrCreateInstance(modal).show();

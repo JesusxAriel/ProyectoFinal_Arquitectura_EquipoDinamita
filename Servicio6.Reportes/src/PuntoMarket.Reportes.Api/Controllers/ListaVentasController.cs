@@ -6,7 +6,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Api.Controllers;
 
-/// <summary>Reporte 2: lista de ventas con el nombre del cliente, pedida a Ventas por HTTP.</summary>
 [ApiController, Route("api/reportes/lista-ventas")]
 [Authorize(Policy = PoliticasDeAutorizacion.ConsultarReportes)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

@@ -17,7 +17,6 @@ public class GlobalExceptionHandlerTests(ReportesApiFactory fabrica) : IClassFix
     [Fact]
     public async Task Si_falla_MySql_responde_503_sin_detalles_internos()
     {
-        // Un puerto sin servidor produce la misma MySqlException que una base caída.
         var (estado, cuerpo, problema) = await Consultar(async ct =>
         {
             await using var conexion = new MySqlConnection("Server=127.0.0.1;Port=1;Connection Timeout=2");

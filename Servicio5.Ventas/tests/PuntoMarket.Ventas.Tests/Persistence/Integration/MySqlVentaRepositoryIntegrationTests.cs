@@ -46,7 +46,6 @@ public sealed class MySqlVentaRepositoryIntegrationTests
     public async Task Conserva_el_snapshot_sin_generar_comprobante_normalizar_validar_negocio_ni_recalcular()
     {
         await using var bd = await BaseDatosVentasPrueba.CrearAsync();
-        // Un snapshot histórico puede incumplir las reglas actuales.
         var venta = Snapshot("COMPROBANTE-ORIGINAL-'ñ", 123.45m, 7.89m,
             [DetalleVenta.Reconstruir(7, "  Descripción '); SELECT 1; -- ñ  ", 2, 5m),
              DetalleVenta.Reconstruir(7, "Mismo producto en otra línea histórica", 1, 2m)]);
@@ -510,7 +509,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         VerificarCambioSimpleAsync(EstadoVenta.Confirmada, "CONFIRMADA");
 
     [MySqlFact]
-    public Task Cambio_Pendiente_a_Cancelada_no_utiliza_el_motivo_como_anulacion() =>
+    public Task Cambio_Pendiente_a_Cancelada_guarda_el_motivo_sin_datos_de_anulacion() =>
         VerificarCambioSimpleAsync(EstadoVenta.Cancelada, "CANCELADA");
 
     [MySqlFact]
@@ -752,7 +751,6 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         var repositorio = new MySqlVentaRepository(bd.Fabrica);
         var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
         await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, Usuario, null, bd.Ct);
-        // Application valida el motivo; el puerto y SQL admiten NULL.
         await repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, Usuario, null, bd.Ct);
         var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
         Assert.Equal(EstadoVenta.Anulada, venta.Estado);
@@ -770,14 +768,23 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         var detalles = await LeerDetallesPersistidosAsync(bd, id);
         var antes = await HoraUtcServidorAsync(bd);
         const string responsable = "supervisor.o'hara.ñ";
-        await repositorio.CambiarEstadoAsync(id, destino, responsable, "No es un motivo de anulación", bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, destino, responsable, "Stock insuficiente del producto 7.", bd.Ct);
         var despues = await HoraUtcServidorAsync(bd);
         var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
         VerificarReconstruida(original, venta, id);
         Assert.Equal(destino, venta.Estado);
         Assert.Equal(responsable, venta.UsuarioModificacion);
         VerificarFechaModificacion(venta, antes, despues);
-        VerificarSinAnulacion(venta);
+        if (destino == EstadoVenta.Cancelada)
+        {
+            Assert.Equal("Stock insuficiente del producto 7.", venta.MotivoAnulacion);
+            Assert.Null(venta.UsuarioAnulacion);
+            Assert.Null(venta.FechaAnulacion);
+        }
+        else
+        {
+            VerificarSinAnulacion(venta);
+        }
         Assert.Equal(detalles, await LeerDetallesPersistidosAsync(bd, id));
         Assert.Equal(estadoSql, await EstadoPersistidoAsync(bd, id));
         var resumen = Assert.Single((await repositorio.ListarAsync(new(1, 10, destino.ToString()), bd.Ct)).Items);
@@ -888,7 +895,6 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         public TaskCompletionSource Continuar { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    // Pausa el SELECT sin sustituir sus resultados de MySQL.
     public sealed class PausaListadoInterceptor : BaseCommandInterceptor
     {
         public override bool ExecuteReader(string sql, CommandBehavior behavior, ref MySqlDataReader returnValue)

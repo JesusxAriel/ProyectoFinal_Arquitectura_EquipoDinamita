@@ -4,7 +4,6 @@ using Proveedores.Application.Dtos;
 
 namespace Proveedores.Tests;
 
-/// <summary>Pruebas de autenticación/autorización sobre la API real (pipeline completo, sin MongoDB).</summary>
 public class AuthorizationTests(ApiFactory fabrica) : IClassFixture<ApiFactory>
 {
     private static GuardarProveedorRequest Cuerpo(string nombre) =>

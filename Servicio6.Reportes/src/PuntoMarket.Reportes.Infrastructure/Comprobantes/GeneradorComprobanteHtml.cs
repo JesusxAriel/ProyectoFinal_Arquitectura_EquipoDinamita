@@ -5,10 +5,6 @@ using PuntoMarket.Reportes.Application.Comprobantes;
 
 namespace PuntoMarket.Reportes.Infrastructure.Comprobantes;
 
-/// <summary>
-/// Opciones del comprobante. LogoUrl es opcional: si se configura, reemplaza al logo embebido
-/// (por defecto el comprobante siempre usa el logo incrustado en el ensamblado).
-/// </summary>
 public sealed class ComprobanteHtmlOpciones
 {
     public const string SectionName = "Comprobante";
@@ -34,7 +30,6 @@ public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
     {
     }
 
-    /// <summary>El logo se lee una sola vez y se guarda como data URI (así el HTML no depende de ninguna otra dirección).</summary>
     internal GeneradorComprobanteHtml(IOptions<ComprobanteHtmlOpciones> opciones, ILogger<GeneradorComprobanteHtml> logger,
         Func<byte[]?> leerLogo)
     {
@@ -201,7 +196,6 @@ public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
         </div>
         """;
 
-    // Solo escapa los caracteres peligrosos: HtmlEncode convertiría cada tilde y cada ñ en una entidad numérica.
     private static string Esc(string valor) => valor
         .Replace("&", "&amp;")
         .Replace("<", "&lt;")

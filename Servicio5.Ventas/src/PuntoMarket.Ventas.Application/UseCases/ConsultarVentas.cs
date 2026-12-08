@@ -22,7 +22,7 @@ public sealed class ConsultarVentas(IVentaRepository repositorio) : IConsultarVe
         var venta = await repositorio.ObtenerAsync(ventaId, ct);
 
         return venta is null
-            ? Result<VentaDetalleDto>.Fail(MensajesDeVenta.VentaNoEncontrada)
+            ? Result<VentaDetalleDto>.Fail(MensajesDeVenta.VentaNoEncontrada, ErrorType.NoEncontrado)
             : Result<VentaDetalleDto>.Ok(Detalle(venta));
     }
 

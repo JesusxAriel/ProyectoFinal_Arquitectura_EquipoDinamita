@@ -1,4 +1,3 @@
-/* Solo presentación de Clientes/Proveedores; todos los selectores quedan acotados. */
 .catalogo { --pm-navy:#1e293b; --pm-orange:#f59e0b; --pm-orange-hover:#d97706; --pm-bg:#f8fafc; --pm-muted:#64748b; --pm-border:#f1f5f9; --pm-green:#10b981; --pm-red:#ef4444; --bs-body-font-family:Inter,system-ui,sans-serif; --bs-body-color:#1e293b; --bs-body-bg:#f8fafc; --bs-border-color:#e8edf3; --bs-primary:#f59e0b; --bs-link-color:#475569; --bs-link-hover-color:#b45309 }
 .catalogo * { box-sizing:border-box }
 .catalogo a { text-decoration:none }

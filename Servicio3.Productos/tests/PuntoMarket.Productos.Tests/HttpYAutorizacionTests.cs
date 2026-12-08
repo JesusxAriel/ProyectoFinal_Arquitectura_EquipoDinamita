@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using PuntoMarket.Productos.Adapters.In.Api.Integrations;
@@ -145,6 +147,7 @@ public class HttpYAutorizacionTests
                 ["Authentication:Jwt:Authority"]="https://identity.test",["Authentication:Jwt:Audience"]="productos-api"
             }));
             builder.ConfigureServices(s=>{
+                s.RemoveAll<IHostedService>();
                 s.AddScoped<IProductoRepository>(_=>new ReglasYCasesTests.Repo{Stock=stockInicial});
                 s.AddScoped<IProveedorApiClient,ReglasYCasesTests.Proveedor>();
                 s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme,o=>{

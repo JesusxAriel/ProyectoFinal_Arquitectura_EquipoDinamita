@@ -5,7 +5,6 @@ using PuntoMarket.Frontend.Auth;
 
 namespace PuntoMarket.Frontend.Catalogos;
 
-// Exclusivo de los dos nuevos módulos: no modifica el middleware ni crea otra sesión.
 public abstract class PaginaCatalogo : PageModel
 {
     public bool EsAdministrador => User.IsInRole("Administrador");
@@ -18,7 +17,6 @@ public abstract class PaginaCatalogo : PageModel
     }
     protected string? MensajeApi<T>(ResultadoOperacion<T> resultado)
     {
-        // 401/403 se presentan controladamente; no se renueva ni se modifica la sesión compartida.
         if (resultado.Status is 401 or 403) Response.StatusCode = resultado.Status;
         return resultado.Mensaje;
     }

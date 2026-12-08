@@ -10,12 +10,6 @@ namespace PuntoMarket.Ventas.Infrastructure;
 
 public static class DependencyInjection
 {
-    /// <summary>Registra la mensajería sin abrir conexiones ni iniciar consumidores.</summary>
-    /// <remarks>
-    /// Registrar después el decorador de Outbox sobre IEventPublisher usando RabbitPublisher como base,
-    /// sin resolver IEventPublisher desde su propia fábrica. Antes de iniciar el host deben existir
-    /// las implementaciones de IProcesarStockDescontado e IProcesarStockFallido.
-    /// </remarks>
     public static IServiceCollection AddVentasMensajeria(
         this IServiceCollection services, IConfiguration configuration)
     {

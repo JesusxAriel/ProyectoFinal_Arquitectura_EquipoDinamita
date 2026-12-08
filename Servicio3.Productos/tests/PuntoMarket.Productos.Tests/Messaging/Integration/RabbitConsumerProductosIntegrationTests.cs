@@ -52,8 +52,6 @@ public sealed class RabbitConsumerProductosIntegrationTests
         Assert.Equal(2, sesion.Registro.Invocaciones.Count);
         Assert.Equal(2, sesion.Registro.Invocaciones.Select(i => i.ScopeId).Distinct().Count());
         Assert.All(sesion.Registro.Invocaciones, i => Assert.True(i.Liberado.Task.IsCompletedSuccessfully));
-        // Cerrar el canal reencolaría cualquier entrega sin ACK. La consulta AMQP evita
-        // depender del último muestreo de contadores de una cola que acaba de quedar ociosa.
         await sesion.DetenerAsync();
         Assert.Equal(0u, entorno.Sonda.QueueDeclarePassive(EntornoRabbitMqPrueba.ColaProductos).MessageCount);
         Assert.Null(entorno.Sonda.BasicGet(EntornoRabbitMqPrueba.ColaProductos, autoAck: true));
@@ -173,7 +171,6 @@ public sealed class RabbitConsumerProductosIntegrationTests
         }
     }
 
-    // Falsos únicamente en los puertos de Application: no implementan saga ni idempotencia.
     private sealed class CasoFalso(Registro registro) : IProcesarVentaCreada, IProcesarVentaAnulada, IAsyncDisposable
     {
         private readonly Guid scopeId = Guid.NewGuid();

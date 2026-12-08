@@ -7,7 +7,6 @@ using Xunit;
 
 namespace PuntoMarket.Reportes.Tests.Comprobantes;
 
-/// <summary>De la fecha guardada en UTC al HTML que se imprime.</summary>
 public class ComprobanteHoraBoliviaTests
 {
     [Fact]

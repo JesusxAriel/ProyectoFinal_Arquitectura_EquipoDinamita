@@ -1,5 +1,3 @@
-// Desde la raíz: node --test Frontend.Tests/js/*.test.mjs
-// Prueba de la API DOM utilizada para presentar nombres, sin navegador ni dependencias.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";

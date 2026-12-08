@@ -7,12 +7,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Infrastructure.Ventas;
 
-/// <summary>
-/// ADAPTER del puerto IVentasClient sobre HTTP. Reenvía solo el Authorization de la solicitud en curso
-/// (no fija ni guarda ningún token) y convierte cualquier fallo de Ventas en un Result NoDisponible,
-/// para que el endpoint responda 503 con un mensaje claro en lugar de un 500.
-/// La resiliencia (reintentos, tiempos, circuit breaker) se agrega al HttpClient en ResilienciaVentas.
-/// </summary>
 public sealed class VentasHttpClient(HttpClient http, IAutorizacionActual autorizacion, ILogger<VentasHttpClient> logger) : IVentasClient
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -37,8 +31,6 @@ public sealed class VentasHttpClient(HttpClient http, IAutorizacionActual autori
             var contenido = await respuesta.Content.ReadFromJsonAsync<PaginaResultado<VentaListadoDto>>(Json, ct);
             return contenido is null ? NoDisponible() : Result<PaginaResultado<VentaListadoDto>>.Ok(contenido);
         }
-        // Tiempo agotado (TimeoutRejectedException), circuito abierto (BrokenCircuitException), red caída o JSON ilegible.
-        // Solo se deja pasar la cancelación pedida por quien llamó (por ejemplo, el navegador cerró la conexión).
         catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
         {
             logger.LogWarning(ex, "No se pudo consultar a Ventas ({Tipo}).", ex.GetType().Name);

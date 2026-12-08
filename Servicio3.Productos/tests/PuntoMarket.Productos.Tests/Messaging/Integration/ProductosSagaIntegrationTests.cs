@@ -13,7 +13,6 @@ using Xunit;
 
 namespace PuntoMarket.Productos.Tests.Messaging.Integration;
 
-// Broker y componentes reales; stock y mensajes procesados solo existen en memoria.
 [Collection(ColeccionRabbitMqPrueba.Nombre)]
 [Trait("Categoria", "IntegracionRabbitMq")]
 public sealed class ProductosSagaIntegrationTests
@@ -152,7 +151,6 @@ public sealed class ProductosSagaIntegrationTests
         var cola = await entorno.LeerAsync("queues/%2F/productos.queue");
         if (cola.TryGetProperty("message_stats", out var estadisticas) && estadisticas.TryGetProperty("ack", out var ack))
             Assert.Equal(0, ack.GetInt32());
-        // x-death:rejected y el cierre sin redelivery acreditan el rechazo, además del contador.
     }
 
     private static VentaCreadaEvento Creada() => DoblesProcesamientoVentas.Creada(new(3, 2), new(7, 1));
@@ -174,8 +172,6 @@ public sealed class ProductosSagaIntegrationTests
             var coleccion = new ServiceCollection();
             coleccion.AddSingleton(entorno.Opciones);
             coleccion.AddSingleton(entorno.Conexion);
-            // El mismo inventario y conjunto de procesados son visibles en todos los scopes.
-            // Solo el consumidor los modifica, secuencialmente; se leen después de su ACK real.
             coleccion.AddScoped<IStockRepository>(_ => Estado.Stock);
             coleccion.AddScoped<IMensajesProcesadosRepository>(_ => Estado.Mensajes);
             coleccion.AddProductosMensajeria(new ConfigurationBuilder().Build());

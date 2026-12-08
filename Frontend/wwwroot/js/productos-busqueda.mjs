@@ -1,5 +1,3 @@
-// El motor compartido exportado por Proveedores permanece sin cambios.
-// El formulario de Productos usa otro atributo, por lo que no activa su integración DOM específica.
 import { crearBusquedaDinamica } from "./proveedores-busqueda.mjs";
 
 export function urlBusquedaProductos(base, datos, texto, pagina = 1) {
@@ -47,7 +45,6 @@ export function iniciarBusquedaProductos({ doc = document, win = window, fetcher
         const actual=pie.querySelector('[aria-current="page"]');
         if(actual) url.searchParams.set("Pagina",actual.textContent.trim());
       } else anterior?.remove();
-      // Los POST posteriores conservan exactamente los filtros que se ven en la tabla.
       doc.querySelectorAll('#productoModal form,#eliminarModal form').forEach(modal=>{
         const action=new URL(modal.action);
         for(const k of ["Busqueda","Pagina","Estado","Descendente","TamanoPagina","OrdenarPor"]) {

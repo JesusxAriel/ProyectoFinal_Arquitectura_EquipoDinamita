@@ -5,17 +5,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace PuntoMarket.Clientes.Adapters.In.Api.Security;
 
-// =====================================================
-// INTEGRACIÓN GRUPO 2 - KEYCLOAK  (validación del JWT)
-// ESTADO: PREPARADO
-//
-// QUÉ HACE: configura JwtBearer para validar FIRMA (por JWKS descubierto desde Authority),
-//   ISSUER, AUDIENCE y EXPIRACIÓN, y tras validar el token añade los roles mapeados.
-//   NO emite tokens ni gestiona usuarios.
-// QUÉ DEBE MODIFICAR EL GRUPO 2: solo valores de configuración (ver AuthSettings.cs).
-// QUÉ NO DEBE MODIFICARSE: ValidateIssuer/ValidateAudience/ValidateLifetime deben seguir en true.
-// CÓMO COMPROBAR: GET /api/clientes sin token => 401; con token válido de Administrador => 200.
-// =====================================================
 public sealed class ConfigureJwtBearerOptions(IOptions<AuthSettings> opciones) : IConfigureNamedOptions<JwtBearerOptions>
 {
     public void Configure(string? name, JwtBearerOptions options)
@@ -24,11 +13,10 @@ public sealed class ConfigureJwtBearerOptions(IOptions<AuthSettings> opciones) :
         var s = opciones.Value;
 
         options.Authority = s.Authority;
-        // El emisor público se conserva; solo el transporte de metadatos puede usar DNS interno.
         if (!string.IsNullOrWhiteSpace(s.MetadataAddress)) options.MetadataAddress = s.MetadataAddress;
         options.Audience = s.Audience;
         options.RequireHttpsMetadata = s.RequireHttpsMetadata;
-        options.MapInboundClaims = false; // conserva "sub", "realm_access", etc. tal como vienen en el token
+        options.MapInboundClaims = false;
 
         options.TokenValidationParameters = new TokenValidationParameters
         {

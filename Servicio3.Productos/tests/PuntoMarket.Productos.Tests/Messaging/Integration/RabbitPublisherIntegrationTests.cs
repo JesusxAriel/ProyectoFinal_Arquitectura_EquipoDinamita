@@ -19,7 +19,6 @@ public sealed class RabbitPublisherIntegrationTests
         object evento = ruta == "stock.descontado"
             ? new StockDescontadoEvento(id, 12, " caja.ñ ")
             : new StockFallidoEvento(id, 12, " caja.ñ ", "Stock insuficiente del producto 7.");
-        // PublicarAsync solo termina correctamente tras el confirm real del broker.
         await entorno.Publicador.PublicarAsync(ruta, evento, entorno.Ct);
         VerificarMensaje(await entorno.RecibirAsync(cola), ruta, evento);
         var exchange = await entorno.LeerAsync("exchanges/%2F/saga.exchange");

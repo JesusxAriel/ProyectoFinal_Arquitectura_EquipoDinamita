@@ -22,7 +22,6 @@ public sealed class VentasDatabaseInitializer : IHostedService
         ArgumentNullException.ThrowIfNull(conexion);
     }
 
-    // Permite comprobar el arranque y los reintentos sin acceder a una base de datos.
     internal VentasDatabaseInitializer(
         Func<CancellationToken, Task<DbConnection>> abrirConexion,
         Func<TimeSpan, CancellationToken, Task> esperar,

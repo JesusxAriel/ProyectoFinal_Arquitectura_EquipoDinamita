@@ -162,6 +162,20 @@ public class CrearVentaTests
     }
 
     [Theory]
+    [InlineData(ErrorType.NoEncontrado)]
+    [InlineData(ErrorType.Conflicto)]
+    [InlineData(ErrorType.NoDisponible)]
+    public async Task Conserva_el_tipo_de_error_que_informa_el_cliente(ErrorType tipo)
+    {
+        var escenario = Preparar();
+        escenario.Clientes.Resultado = Result<ClienteInfo>.Fail("No se pudo validar al cliente.", tipo);
+
+        var resultado = await escenario.Caso.EjecutarAsync(Comando(), VentasDePrueba.Usuario, CancellationToken.None);
+
+        Assert.Equal(tipo, resultado.ErrorType);
+    }
+
+    [Theory]
     [InlineData(0, "Arroz 1 kg", 2, 9.50)]
     [InlineData(3, "   ", 2, 9.50)]
     [InlineData(3, "Arroz 1 kg", 0, 9.50)]

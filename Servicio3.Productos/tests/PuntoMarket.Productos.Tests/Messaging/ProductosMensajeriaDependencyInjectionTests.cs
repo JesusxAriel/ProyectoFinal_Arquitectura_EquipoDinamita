@@ -67,7 +67,6 @@ public sealed class ProductosMensajeriaDependencyInjectionTests
         Assert.NotSame(procesador, segundo.ServiceProvider.GetRequiredService(puerto));
         Assert.Throws<InvalidOperationException>(() => proveedor.GetRequiredService(puerto));
 
-        // Un duplicado termina correctamente sin publicar ni abrir la conexión RabbitMQ.
         var repositorios = primero.ServiceProvider.GetRequiredService<DoblesProcesamientoVentas>();
         repositorios.Mensajes.Procesados.Add(DoblesProcesamientoVentas.MensajeId);
         var resultado = procesador switch

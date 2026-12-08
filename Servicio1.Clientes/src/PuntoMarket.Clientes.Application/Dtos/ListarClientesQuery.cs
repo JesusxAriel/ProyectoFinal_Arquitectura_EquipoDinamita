@@ -6,7 +6,6 @@ public enum EstadoFiltro { Todos = 0, Activos = 1, Inactivos = 2 }
 
 public enum CampoOrden { RazonSocial = 0, NitCi = 1, FechaCreacion = 2, FechaActualizacion = 3 }
 
-/// <summary>Parámetros de GET /api/clientes: búsqueda, filtro de estado, ordenación y paginación.</summary>
 public sealed class ListarClientesQuery
 {
     public const int TamanoPaginaMaximo = 100;
@@ -35,7 +34,6 @@ public sealed class ListarClientesQuery
         return Result.Success();
     }
 
-    /// <summary>Limita página y tamaño para que el desplazamiento quepa en un entero de 32 bits.</summary>
     public ListarClientesQuery Normalizada()
     {
         var tamano = Math.Clamp(TamanoPagina, 1, TamanoPaginaMaximo);

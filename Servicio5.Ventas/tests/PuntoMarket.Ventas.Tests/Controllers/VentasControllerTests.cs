@@ -368,7 +368,6 @@ public sealed class VentasControllerTests
         }
     }
 
-    // Ejecuta routing, autenticación, autorización, MVC y JSON en memoria, sin iniciar Kestrel ni Program.
     private sealed class ApiDePrueba : IAsyncDisposable
     {
         private readonly WebApplication app;

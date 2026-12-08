@@ -163,7 +163,7 @@ public sealed class PostgresRepositoriosTests
             BEGIN IF NEW.id={segundo} THEN RAISE EXCEPTION 'Fallo técnico de prueba'; END IF; RETURN NEW; END $$;
             CREATE TRIGGER fallo_stock BEFORE UPDATE ON producto FOR EACH ROW EXECUTE FUNCTION fallo_stock();
             """);
-        await trigger.ExecuteNonQueryAsync(); // El ID procede del fixture creado en este mismo esquema.
+        await trigger.ExecuteNonQueryAsync();
         var repo = new PostgresStockRepository(e.Source);
         await Assert.ThrowsAsync<PostgresException>(() => repo.DescontarAsync([new(primero, 1), new(segundo, 1)], default));
         Assert.Equal(5, await StockAsync(e, primero));

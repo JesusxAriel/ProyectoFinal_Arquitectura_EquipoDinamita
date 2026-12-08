@@ -3,8 +3,6 @@ using Proveedores.Domain.Entities;
 
 namespace Proveedores.Infrastructure.Mongo;
 
-// INTEGRACIÓN: Traducción BSON <-> entidad pura; origenSeed es metadato exclusivo de persistencia.
-//   El repositorio lo conserva mediante $set de campos concretos, no reemplazando todo el documento.
 internal static class ProveedorDocumentMapper
 {
     public static ProveedorDocument ToDocument(Proveedor p, ObjectId? id = null) => new()

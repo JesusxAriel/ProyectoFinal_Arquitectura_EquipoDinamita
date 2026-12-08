@@ -1,4 +1,3 @@
-// Control de solicitudes independiente del DOM, comprobable sin paquetes externos.
 export function crearBusquedaDinamica({ consultar, mostrar, error, ocupado,
   esperar = setTimeout, cancelarEspera = clearTimeout }) {
   let revision = 0, temporizador, controlador;
@@ -22,7 +21,7 @@ export function crearBusquedaDinamica({ consultar, mostrar, error, ocupado,
   }
   return {
     programar(texto) {
-      const actual = invalidar(); // Invalida respuestas anteriores incluso durante el debounce.
+      const actual = invalidar();
       temporizador = esperar(() => ejecutar(texto, 1, actual), 300);
     },
     buscar(texto, pagina = 1) { return ejecutar(texto, pagina, invalidar()); },
@@ -71,7 +70,6 @@ if (typeof document !== "undefined") {
           const paginaActual = pie.querySelector('[aria-current="page"]');
           if (paginaActual) url.searchParams.set("Pagina", paginaActual.textContent.trim());
         } else anterior?.remove();
-        // Las acciones de los modales conservan los filtros vigentes después de una búsqueda.
         document.querySelectorAll('#proveedorModal form, #eliminarModal form').forEach(modal => {
           const action = new URL(modal.action);
           for (const clave of ["Busqueda", "Pagina", "Estado", "Descendente", "TamanoPagina", "OrdenarPor"]) {

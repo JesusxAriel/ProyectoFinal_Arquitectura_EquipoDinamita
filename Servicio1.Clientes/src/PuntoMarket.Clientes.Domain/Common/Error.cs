@@ -1,6 +1,5 @@
 namespace PuntoMarket.Clientes.Domain.Common;
 
-/// <summary>Error de negocio o de integración esperado (no es una excepción).</summary>
 public sealed record Error(string Code, string Message, ErrorType Type)
 {
     public IReadOnlyDictionary<string, string[]>? Fields { get; init; }

@@ -7,19 +7,11 @@ using Proveedores.Application.UseCases;
 
 namespace Proveedores.API.Controllers;
 
-/// <summary>
-/// CRUD de Proveedores. Controlador delgado: delega en los casos de uso de Application y
-/// traduce el Result a HTTP. Los permisos se comprueban AQUÍ (servidor), no en el frontend:
-/// lectura = Administrador o Cajero; escritura = solo Administrador.
-/// </summary>
 [ApiController]
 [Route("api/proveedores")]
 [Produces("application/json")]
-// INTEGRACIÓN: La API delega en Application; no escribe BSON ni consulta la base de otro servicio.
-//   ResultHttpMapper traduce los errores esperados; los JWT y roles se validan antes del caso de uso.
 public sealed class ProveedoresController : ControllerBase
 {
-    /// <summary>Lista proveedores con búsqueda, filtro de estado, orden y paginación.</summary>
     [HttpGet]
     [Authorize(Policy = Policies.Lectura)]
     [ProducesResponseType(typeof(PaginaResultado<ProveedorDto>), StatusCodes.Status200OK)]
@@ -63,7 +55,6 @@ public sealed class ProveedoresController : ControllerBase
         return r.IsSuccess ? Ok(r.Value) : this.ToProblem(r.Error);
     }
 
-    /// <summary>Eliminación lógica: estaActivo = false (no se borra el documento).</summary>
     [HttpDelete("{id}")]
     [Authorize(Policy = Policies.Escritura)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -33,7 +33,7 @@ El índice único parcial impide nombres normalizados repetidos entre activos. N
 
 Auditoría del servidor: creador, último modificador y fechas UTC. version se incrementa atómicamente junto con la actualización y documentos sin ese campo equivalen a 0. Un conflicto devuelve 409; no se exige version en el DTO.
 
-Validación definitiva en Domain: nombre obligatorio de hasta 150 caracteres, teléfono nacional string de 8 dígitos comenzando por 4/6/7 sin prefijo, correo opcional de hasta 150. Los datos comerciales no aceptan HTML ni controles peligrosos.
+Validación definitiva en Domain: nombre obligatorio de hasta 150 caracteres, teléfono nacional string de 8 dígitos comenzando por 6 o 7 sin prefijo, correo opcional de hasta 150. Los datos comerciales no aceptan HTML ni controles peligrosos.
 
 ## Integración y pruebas
 
