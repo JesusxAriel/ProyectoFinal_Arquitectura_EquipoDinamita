@@ -17,7 +17,21 @@ public sealed class OutboxDispatcher(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await ProcesarPendientesAsync(stoppingToken);
+            try
+            {
+                await ProcesarPendientesAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            // Un fallo de la base (leer o marcar mensajes) no debe detener ventas-ms: una excepción que escape
+            // de un BackgroundService apaga todo el host. Lo pendiente se vuelve a intentar en el siguiente ciclo.
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "No se pudo procesar el Outbox. Se reintentará en {Segundos} segundos.", Intervalo.TotalSeconds);
+            }
+
             await Task.Delay(Intervalo, stoppingToken);
         }
     }

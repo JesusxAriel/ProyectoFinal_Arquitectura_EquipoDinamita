@@ -87,6 +87,50 @@ public class OutboxTests
         Assert.Equal("CONFIRMADO", repositorio.Estado(1));
     }
 
+    [Fact]
+    public async Task Dispatcher_UnErrorAlLeerLaBaseNoLoDetieneYReintentaEnElSiguienteCiclo()
+    {
+        var repositorio = new RepositorioQueFallaAlLeer(await RepositorioConPendienteAsync());
+        var publicador = new PublicadorFalso();
+        var dispatcher = CrearDispatcher(repositorio, publicador);
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            await repositorio.Confirmado.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.False(dispatcher.ExecuteTask!.IsCompleted);
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+
+        Assert.True(repositorio.Lecturas >= 2);
+        Assert.Single(publicador.Publicados);
+    }
+
+    private sealed class RepositorioQueFallaAlLeer(IOutboxRepository interno) : IOutboxRepository
+    {
+        public int Lecturas { get; private set; }
+        public TaskCompletionSource Confirmado { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task GuardarAsync(string mensajeId, string routingKey, string payload, CancellationToken ct = default) =>
+            interno.GuardarAsync(mensajeId, routingKey, payload, ct);
+
+        public Task<IReadOnlyList<OutboxMensaje>> ObtenerPendientesAsync(int maximo, CancellationToken ct = default) =>
+            ++Lecturas == 1
+                ? throw new InvalidOperationException("Base de datos no disponible (simulado).")
+                : interno.ObtenerPendientesAsync(maximo, ct);
+
+        public async Task MarcarConfirmadoAsync(long id, CancellationToken ct = default)
+        {
+            await interno.MarcarConfirmadoAsync(id, ct);
+            Confirmado.TrySetResult();
+        }
+
+        public Task MarcarFallidoAsync(long id, CancellationToken ct = default) => interno.MarcarFallidoAsync(id, ct);
+    }
+
     private static OutboxDispatcher CrearDispatcher(IOutboxRepository repositorio, IEventPublisher publicador) =>
         new(repositorio, publicador, NullLogger<OutboxDispatcher>.Instance);
 
