@@ -412,7 +412,7 @@ public sealed class VentasOutboxCompatibilityTests
             {
                 switch (metodo.Name)
                 {
-                    case "ExchangeDeclare": return null;
+                    case "ExchangeDeclare" or "QueueDeclare" or "QueueBind": return null;
                     case "ConfirmSelect": confirma = true; return null;
                     case "get_NextPublishSeqNo": return 1UL;
                     case "CreateBasicProperties": return Propiedades;
