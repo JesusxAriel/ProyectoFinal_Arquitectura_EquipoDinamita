@@ -3,11 +3,6 @@ using Proveedores.Domain.Common;
 
 namespace Proveedores.API.Http;
 
-/// <summary>
-/// Traduce un Result a una respuesta HTTP (ProblemDetails con "code").
-/// Validation=400, NotFound=404, Conflict=409, Unauthorized=401, Unavailable=503.
-/// El 200/201/204 de éxito lo decide cada acción del controlador.
-/// </summary>
 public static class ResultHttpMapper
 {
     public static IActionResult ToProblem(this ControllerBase controlador, Error error)

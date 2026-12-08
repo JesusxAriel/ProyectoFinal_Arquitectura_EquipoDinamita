@@ -213,7 +213,7 @@ public sealed class Venta
             return validacion;
 
         if (Estado != EstadoVenta.Confirmada)
-            return Result.Fail(SoloConfirmadaSeAnula);
+            return Result.Fail(SoloConfirmadaSeAnula, ErrorType.Conflicto);
 
         Estado = EstadoVenta.Anulada;
         MotivoAnulacion = ValidacionesVenta.Normalizar(motivo);

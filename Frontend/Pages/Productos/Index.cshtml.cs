@@ -36,8 +36,6 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
     public async Task OnGetAsync(CancellationToken ct) { LimpiarValidacionFormulario(); await Cargar(ct); }
     public async Task<IActionResult> OnPostNuevoAsync(CancellationToken ct) {
         if(!EsAdministrador) return StatusCode(403);
-        // An empty POST can bind Form with an empty prefix, producing bare field keys.
-        // Only opening a new creation clears those errors; Guardar keeps full validation.
         var campos=typeof(ProductoFormVm).GetProperties().Select(p=>p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach(var key in ModelState.Keys.Where(k=>k.Equals(nameof(Form),StringComparison.OrdinalIgnoreCase)
             || k.StartsWith("Form.",StringComparison.OrdinalIgnoreCase) || campos.Contains(k)
@@ -62,13 +60,11 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         if(!EsAdministrador) return StatusCode(403);
         if(EditarId is <=0) return BadRequest("El identificador no es válido.");
         if(EditarId.HasValue) {
-            // El stock inicial solo pertenece al alta; no se valida ni se utiliza en una edición.
             ModelState.Remove("Form.StockInicial");
             ModelState.Remove(nameof(ProductoFormVm.StockInicial));
             Form.StockInicial=null;
         }
         if(EditarId is null) {
-            // Keep validation attached to the rendered Form.* inputs even for an empty POST.
             foreach(var propiedad in typeof(ProductoFormVm).GetProperties()) {
                 if(!ModelState.TryGetValue(propiedad.Name,out var entrada)) continue;
                 var key="Form."+propiedad.Name;
@@ -78,7 +74,6 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
             }
         }
         NormalizarFiltros();
-        // MVC puede generar mensajes de conversión en inglés; la página mantiene sus errores en español.
         foreach(var entry in ModelState.Where(e=>e.Value?.Errors.Count>0).ToArray()) {
             entry.Value!.Errors.Clear();
             ModelState.AddModelError(entry.Key,entry.Key.Equals("Form.StockInicial",StringComparison.OrdinalIgnoreCase)

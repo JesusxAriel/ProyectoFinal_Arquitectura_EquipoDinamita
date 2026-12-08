@@ -3,9 +3,6 @@ using PuntoMarket.Clientes.Domain.Common;
 
 namespace PuntoMarket.Clientes.Application.Ports.In;
 
-// PUERTOS DE ENTRADA (arquitectura hexagonal): lo que el exterior (la API HTTP) puede pedirle a la aplicación.
-// Cada uno lo implementa un caso de uso de Application/UseCases.
-
 public interface IListarClientes
 {
     Task<Result<PaginaResultado<ClienteDto>>> EjecutarAsync(ListarClientesQuery consulta, CancellationToken cancellationToken);

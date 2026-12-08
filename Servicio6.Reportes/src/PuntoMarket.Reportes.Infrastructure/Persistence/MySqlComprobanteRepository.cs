@@ -4,7 +4,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Infrastructure.Persistence;
 
-/// <summary>ADAPTER del puerto IComprobanteRepository sobre MySQL (SQL parametrizado, sin ORM).</summary>
 public sealed class MySqlComprobanteRepository(MySqlDataSource dataSource) : IComprobanteRepository
 {
     public async Task GuardarAsync(Comprobante c, CancellationToken ct)
@@ -112,7 +111,6 @@ public sealed class MySqlComprobanteRepository(MySqlDataSource dataSource) : ICo
     public async Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, CancellationToken ct)
     {
         await using var conexion = await dataSource.OpenConnectionAsync(ct);
-        // Si ya estaba anulado se conserva el primer motivo, pero la venta cuenta como encontrada.
         await using var comando = new MySqlCommand("""
             UPDATE Comprobante
             SET motivoAnulacion = IF(estado = 'ANULADA', motivoAnulacion, @motivo), estado = 'ANULADA'
@@ -120,7 +118,6 @@ public sealed class MySqlComprobanteRepository(MySqlDataSource dataSource) : ICo
             """, conexion);
         comando.Parameters.AddWithValue("@ventaId", ventaId);
         comando.Parameters.AddWithValue("@motivo", motivo.Length > Comprobante.MotivoMaxLength ? motivo[..Comprobante.MotivoMaxLength] : motivo);
-        // UseAffectedRows=false (valor por defecto de MySqlConnector): devuelve las filas encontradas, no solo las cambiadas.
         return await comando.ExecuteNonQueryAsync(ct) > 0;
     }
 

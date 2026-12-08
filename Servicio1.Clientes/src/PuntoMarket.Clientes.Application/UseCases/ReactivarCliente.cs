@@ -19,7 +19,6 @@ public sealed class ReactivarCliente(IClienteRepository repositorio, ICurrentUse
         var reactivacion = cliente.Reactivar(usuario.Value, reloj.GetUtcNow().UtcDateTime);
         if (reactivacion.IsFailure) return Result.Failure<ClienteDto>(reactivacion.Error);
 
-        // No se puede reactivar si otro cliente activo ya usa ese NIT/CI.
         if (await repositorio.ExisteActivoConNitCiAsync(cliente.NitCi, cliente.Id, cancellationToken))
             return Result.Failure<ClienteDto>(ClienteErrors.NitCiDuplicado);
 

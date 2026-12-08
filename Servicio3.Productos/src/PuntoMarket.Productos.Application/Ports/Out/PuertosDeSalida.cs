@@ -12,7 +12,6 @@ public interface IProductoRepository
     Task<Result<Producto>> ActualizarAsync(int id, DatosProducto datos, string usuario, CancellationToken ct);
     Task<Result> DesactivarAsync(int id, string usuario, CancellationToken ct);
 }
-// Factory Method: la creación concreta se decide en el adaptador, nunca en Application.
 public abstract class ProductoRepositoryCreator
 {
     public abstract IProductoRepository Crear();

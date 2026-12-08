@@ -26,7 +26,6 @@ internal sealed class UsuarioFalso(string? userId = "usuario-1") : ICurrentUser
     public string? UserId { get; } = userId;
 }
 
-/// <summary>Repositorio en memoria que imita las reglas del adaptador MySQL (unicidad del NIT/CI entre activos).</summary>
 internal sealed class RepositorioEnMemoria : IClienteRepository
 {
     private readonly List<Cliente> _clientes = [];

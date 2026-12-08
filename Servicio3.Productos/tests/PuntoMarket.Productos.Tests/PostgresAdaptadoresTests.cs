@@ -9,7 +9,6 @@ namespace PuntoMarket.Productos.Tests;
 
 public sealed class PostgresAdaptadoresTests
 {
-    // Ninguna prueba de esta clase abre conexiones: el destino deliberadamente no se utiliza.
     private static NpgsqlDataSource Source() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=no_conectar;Username=test");
 
     public static IEnumerable<object?[]> LineasInvalidas()

@@ -9,11 +9,6 @@ public interface IDesactivarProveedor
     Task<Result> EjecutarAsync(string id, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// Eliminación LÓGICA (estaActivo = false).
-/// PENDIENTE DE FUTURA ENTREGA: antes de desactivar debería consultarse IProductoApiClient para impedir
-/// desactivar proveedores con productos activos. En esta entrega NO se invoca (los CRUD son independientes).
-/// </summary>
 public sealed class DesactivarProveedor(IProveedorRepository repositorio, ICurrentUser usuarioActual, TimeProvider reloj) : IDesactivarProveedor
 {
     public async Task<Result> EjecutarAsync(string id, CancellationToken cancellationToken)

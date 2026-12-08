@@ -45,6 +45,19 @@ public class ProcesarStockFallidoTests
         Assert.Equal(VentasDePrueba.VentaId, cambio.Id);
         Assert.Equal(EstadoVenta.Cancelada, cambio.Estado);
         Assert.Equal(VentasDePrueba.Usuario, cambio.Usuario);
+        Assert.Equal(Motivo, cambio.Motivo);
+    }
+
+    [Fact]
+    public async Task Recorta_el_motivo_al_largo_que_admite_la_base()
+    {
+        var escenario = Preparar();
+        var evento = new StockFallidoEvento(
+            VentasDePrueba.MensajeId, VentasDePrueba.VentaId, VentasDePrueba.Usuario, new string('x', 300));
+
+        await escenario.Caso.EjecutarAsync(evento, CancellationToken.None);
+
+        Assert.Equal(new string('x', 255), Assert.Single(escenario.Repositorio.Cambios).Motivo);
     }
 
     [Fact]

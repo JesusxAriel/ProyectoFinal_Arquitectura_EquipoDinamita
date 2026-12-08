@@ -4,7 +4,6 @@ using System.Text;
 
 namespace Proveedores.Domain.Entities;
 
-/// <summary>Comprueba el texto original antes de recortarlo o normalizarlo.</summary>
 public static class TextoSeguro
 {
     public static bool ContieneCaracteresProhibidos(string? texto)

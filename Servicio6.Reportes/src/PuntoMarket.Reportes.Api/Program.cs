@@ -25,5 +25,4 @@ app.MapGet("/api/reportes/salud", () => Results.Ok(new { estado = "activo" })).A
 
 app.Run();
 
-// Permite a las pruebas de integración crear la aplicación con WebApplicationFactory.
 public partial class Program;

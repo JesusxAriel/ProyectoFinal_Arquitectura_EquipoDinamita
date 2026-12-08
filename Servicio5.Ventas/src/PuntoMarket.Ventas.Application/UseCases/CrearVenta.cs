@@ -22,7 +22,7 @@ public sealed class CrearVenta(
 
         var cliente = await clientes.ObtenerActivoAsync(comando.IdCliente, ct);
         if (cliente.IsFail)
-            return Result<VentaCreadaDto>.Fail(cliente.Error);
+            return Result<VentaCreadaDto>.Fail(cliente.Error, cliente.ErrorType);
 
         var creacion = Venta.Crear(
             comando.IdCliente,

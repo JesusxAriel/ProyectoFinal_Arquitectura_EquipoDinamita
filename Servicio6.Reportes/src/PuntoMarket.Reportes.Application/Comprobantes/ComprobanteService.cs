@@ -3,10 +3,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Application.Comprobantes;
 
-/// <summary>
-/// Arma el comprobante únicamente con la copia local (Comprobante y ComprobanteLinea): no consulta
-/// otra base ni llama a otro servicio.
-/// </summary>
 public sealed class ComprobanteService(IComprobanteRepository repositorio) : IComprobanteService
 {
     public async Task<ComprobanteDto?> ObtenerAsync(int ventaId, CancellationToken cancellationToken = default)

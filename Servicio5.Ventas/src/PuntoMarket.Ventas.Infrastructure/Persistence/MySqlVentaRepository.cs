@@ -7,7 +7,6 @@ using PuntoMarket.Ventas.Domain;
 
 namespace PuntoMarket.Ventas.Infrastructure.Persistence;
 
-// DECIMAL(12,2) exige importes exactos; DATETIME conserva segundos y se interpreta como UTC.
 public sealed class MySqlVentaRepository : IVentaRepository
 {
     private const decimal MaximoDecimalSql = 9999999999.99m;
@@ -83,7 +82,6 @@ public sealed class MySqlVentaRepository : IVentaRepository
         }
         catch (Exception error)
         {
-            // Intentar rollback aunque la operación esté cancelada.
             using var limpieza = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             try { await transaccion.RollbackAsync(limpieza.Token); }
             catch (Exception errorRollback)
@@ -99,7 +97,6 @@ public sealed class MySqlVentaRepository : IVentaRepository
         ct.ThrowIfCancellationRequested();
         await using var conexion = await conexiones.AbrirConexionAsync(ct);
         await using var transaccion = (MySqlTransaction)await conexion.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        // Cabecera y detalles se leen en la misma instantánea.
         await using var consulta = new MySqlCommand("""
             SELECT v.id, v.nroComprobante, v.idCliente, v.nitCiCliente, v.razonSocialCliente,
                    v.fechaVenta, v.subtotal, v.descuento, v.montoTotal, v.estado,
@@ -167,7 +164,6 @@ public sealed class MySqlVentaRepository : IVentaRepository
 
         await using var conexion = await conexiones.AbrirConexionAsync(ct);
         await using var transaccion = (MySqlTransaction)await conexion.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        // COUNT y página comparten la instantánea de RepeatableRead.
         await using var conteo = new MySqlCommand("SELECT COUNT(*) FROM Venta" + filtro, conexion, transaccion);
         Agregar(conteo, "@estado", MySqlDbType.VarChar, (object?)estado ?? DBNull.Value);
         var total = Convert.ToInt64(await conteo.ExecuteScalarAsync(ct));
@@ -188,14 +184,11 @@ public sealed class MySqlVentaRepository : IVentaRepository
                     lector.GetInt32(3), lector.GetString(4), lector.GetDecimal(5),
                     LeerEstado(lector.GetString(6)).ToString(), lector.GetString(7)));
         }
-        // Evitar el desbordamiento de total + tamaño - 1.
         var totalPaginas = checked((int)(total / consulta.TamanoPagina + (total % consulta.TamanoPagina == 0 ? 0 : 1)));
         await transaccion.CommitAsync(ct);
         return new PaginaResultado<VentaResumenDto>(items, consulta.Pagina, consulta.TamanoPagina, total, totalPaginas);
     }
 
-    // Application valida la operación; el origen protege frente a escrituras concurrentes.
-    // Cero filas puede indicar ausencia o conflicto. La actualización no cubre la saga.
     public async Task CambiarEstadoAsync(int id, EstadoVenta estado, string usuario, string? motivo, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -205,14 +198,19 @@ public sealed class MySqlVentaRepository : IVentaRepository
         {
             EstadoVenta.Confirmada or EstadoVenta.Cancelada => "PENDIENTE",
             EstadoVenta.Anulada => "CONFIRMADA",
-            // Pendiente se asigna al crear; no hay una transición hacia él.
             _ => throw new InvalidOperationException("No hay un estado de origen definido para persistir este cambio.")
         };
         var anular = estado == EstadoVenta.Anulada;
+        var guardaMotivo = anular || estado == EstadoVenta.Cancelada;
         var sql = anular ? """
             UPDATE Venta
             SET estado = @estado, usuarioModificacion = @usuario, fechaModificacion = UTC_TIMESTAMP(),
                 motivoAnulacion = @motivo, usuarioAnulacion = @usuario, fechaAnulacion = UTC_TIMESTAMP()
+            WHERE id = @id AND estado = @origen
+            """ : guardaMotivo ? """
+            UPDATE Venta
+            SET estado = @estado, usuarioModificacion = @usuario, fechaModificacion = UTC_TIMESTAMP(),
+                motivoAnulacion = @motivo
             WHERE id = @id AND estado = @origen
             """ : """
             UPDATE Venta
@@ -225,8 +223,7 @@ public sealed class MySqlVentaRepository : IVentaRepository
         Agregar(comando, "@estado", MySqlDbType.VarChar, destino);
         Agregar(comando, "@origen", MySqlDbType.VarChar, origen);
         Agregar(comando, "@usuario", MySqlDbType.VarChar, usuario);
-        if (anular) Agregar(comando, "@motivo", MySqlDbType.VarChar, (object?)motivo ?? DBNull.Value);
-        // Mismo instante UTC para toda la sentencia, con precisión de segundos.
+        if (guardaMotivo) Agregar(comando, "@motivo", MySqlDbType.VarChar, (object?)motivo ?? DBNull.Value);
         var filas = await comando.ExecuteNonQueryAsync(ct);
         if (filas != 1)
             throw new DBConcurrencyException("No se pudo actualizar la venta: no existe o su estado ya no coincide con el origen esperado.");

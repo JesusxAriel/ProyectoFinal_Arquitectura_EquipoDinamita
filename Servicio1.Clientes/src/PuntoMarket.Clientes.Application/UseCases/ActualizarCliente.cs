@@ -19,7 +19,6 @@ public sealed class ActualizarCliente(IClienteRepository repositorio, ICurrentUs
 
         var datos = new DatosCliente(request.NitCi ?? string.Empty, request.RazonSocial ?? string.Empty, request.Correo, request.Telefono);
 
-        // La entidad aplica sus reglas (genérico protegido, inactivo, validación) y devuelve Result.
         var cambio = cliente.Actualizar(datos, usuario.Value, reloj.GetUtcNow().UtcDateTime);
         if (cambio.IsFailure) return Result.Failure<ClienteDto>(cambio.Error);
 

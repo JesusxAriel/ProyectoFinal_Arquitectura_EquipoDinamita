@@ -5,7 +5,6 @@ using PuntoMarket.Clientes.Domain.Errors;
 
 namespace PuntoMarket.Clientes.Application.UseCases;
 
-/// <summary>Baja lógica: estaActivo = false. No se borra la fila.</summary>
 public sealed class DesactivarCliente(IClienteRepository repositorio, ICurrentUser usuarioActual, TimeProvider reloj) : IDesactivarCliente
 {
     public async Task<Result> EjecutarAsync(int id, CancellationToken cancellationToken)

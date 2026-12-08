@@ -103,6 +103,7 @@ public class AnularVentaTests
 
         Assert.True(resultado.IsFail);
         Assert.Equal(Venta.SoloConfirmadaSeAnula, resultado.Error);
+        Assert.Equal(ErrorType.Conflicto, resultado.ErrorType);
         Assert.Empty(escenario.Repositorio.Cambios);
         Assert.Empty(escenario.Publicador.Publicados);
         Assert.Empty(escenario.Bitacora.Registros);
@@ -146,6 +147,7 @@ public class AnularVentaTests
 
         Assert.True(resultado.IsFail);
         Assert.Equal(MensajesDeVenta.VentaNoEncontrada, resultado.Error);
+        Assert.Equal(ErrorType.NoEncontrado, resultado.ErrorType);
         Assert.Empty(escenario.Publicador.Publicados);
     }
 }

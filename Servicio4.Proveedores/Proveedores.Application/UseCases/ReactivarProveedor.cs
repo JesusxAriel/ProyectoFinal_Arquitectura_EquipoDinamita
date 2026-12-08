@@ -22,7 +22,6 @@ public sealed class ReactivarProveedor(IProveedorRepository repositorio, ICurren
 
         if (proveedor.EstaActivo) return Result.Failure<ProveedorDto>(ProveedorErrors.YaActivo);
 
-        // Regla 12: no se puede reactivar si otro proveedor activo ya usa el mismo nombre.
         if (await repositorio.ExisteActivoConNombreAsync(proveedor.NombreNormalizado, proveedor.Id, cancellationToken))
             return Result.Failure<ProveedorDto>(ProveedorErrors.ReactivacionConflictiva);
 
@@ -32,7 +31,6 @@ public sealed class ReactivarProveedor(IProveedorRepository repositorio, ICurren
         var guardado = await repositorio.ActualizarAsync(proveedor, cancellationToken);
         if (guardado.IsFailure)
         {
-            // Carrera: otro proveedor activo con el mismo nombre se creó entre la comprobación y el guardado.
             var error = guardado.Error == ProveedorErrors.NombreDuplicado ? ProveedorErrors.ReactivacionConflictiva : guardado.Error;
             return Result.Failure<ProveedorDto>(error);
         }

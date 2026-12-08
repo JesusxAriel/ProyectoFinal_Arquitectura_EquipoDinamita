@@ -5,11 +5,6 @@ using PuntoMarket.Reportes.Domain.Resumen;
 
 namespace PuntoMarket.Reportes.Infrastructure.Persistence;
 
-/// <summary>
-/// Total por día, leyendo SOLO la tabla local Comprobante. La fecha se guarda en UTC y el día se calcula
-/// en hora de Bolivia (UTC-4): una venta a las 22:00 de Bolivia pertenece a ese día aunque en UTC ya sea el siguiente.
-/// Los comprobantes ANULADOS no cuentan.
-/// </summary>
 public sealed class MySqlConsultaTendenciaDeVentas(MySqlDataSource dataSource) : IConsultaTendenciaDeVentas
 {
     private const string Sql = """

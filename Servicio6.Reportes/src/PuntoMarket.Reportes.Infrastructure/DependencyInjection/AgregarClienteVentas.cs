@@ -10,10 +10,6 @@ public static class AgregarClienteVentas
 {
     public const string BaseUrlClave = "Ventas:BaseUrl";
 
-    /// <summary>
-    /// Registra el cliente HTTP hacia Ventas (variable Ventas__BaseUrl) con el manejador estándar de resiliencia.
-    /// <paramref name="ajustarResiliencia"/> solo existe para que las pruebas acorten los tiempos.
-    /// </summary>
     public static IServiceCollection AddReportesClienteVentas(this IServiceCollection services, IConfiguration configuration,
         Action<HttpStandardResilienceOptions>? ajustarResiliencia = null)
     {

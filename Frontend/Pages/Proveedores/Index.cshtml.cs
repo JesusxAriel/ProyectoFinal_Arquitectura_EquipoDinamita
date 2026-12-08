@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace PuntoMarket.Frontend.Pages.Proveedores;
 
-// INTEGRACIÓN: Este PageModel pertenece solo a Proveedores. Crear Pages/<Modulo> y su cliente propio
-//   para otros CRUD; reutilizar layout y estilos, conservando validación definitiva y autorización en la API.
 public class IndexModel(IProveedoresApiClient api) : PaginaCatalogo
 {
     [BindProperty(SupportsGet = true)] public string? Busqueda { get; set; }
@@ -129,8 +127,6 @@ public class IndexModel(IProveedoresApiClient api) : PaginaCatalogo
     {
         if (!ModelState.Any(e => e.Key.StartsWith("Form.", StringComparison.Ordinal) && e.Value?.Errors.Count > 0)) return false;
         ErrorActual = "Revise los tipos y formatos de los campos del formulario.";
-        // Un checkbox no puede volver a representar una cadena inválida como booleano.
-        // Se conserva el resto del formulario y no se envía ninguna escritura a la API.
         if (ModelState["Form.EsAutogestionado"]?.Errors.Count > 0) ModelState.Remove("Form.EsAutogestionado");
         return true;
     }
@@ -155,7 +151,7 @@ public class IndexModel(IProveedoresApiClient api) : PaginaCatalogo
         Estado = Estado == "Inactivos" ? "Inactivos" : "Activos";
         TamanoPagina = TamanoPagina is 10 or 25 or 50 or 100 ? TamanoPagina : 10;
         Pagina = Math.Clamp(Pagina, 1, int.MaxValue / 100);
-        OrdenarPor = "Nombre"; // La UI solo ofrece nombre A-Z / Z-A; el contrato de API conserva otros criterios.
+        OrdenarPor = "Nombre";
         var r = await api.BuscarAsync(new ConsultaVm(Busqueda, Estado, OrdenarPor, Descendente, Pagina, TamanoPagina), ct);
         if (r.Ok && r.Data is { } datos)
         {

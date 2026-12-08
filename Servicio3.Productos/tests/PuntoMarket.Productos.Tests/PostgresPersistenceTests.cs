@@ -24,7 +24,6 @@ public class PostgresPersistenceTests
             var repo=new PostgresProductoRepository(ds);
             var catalogs=await repo.CatalogosAsync(default);
             Assert.Equal(3,catalogs.Value.Categorias.Count); Assert.Equal(3,catalogs.Value.Empaques.Count);
-            // Fixture exclusivo del esquema de pruebas: el seed compartido solo crea catálogos.
             var data=ReglasYCasesTests.Datos with{CategoriaId=catalogs.Value.Categorias[0].Id,EmpaqueId=catalogs.Value.Empaques[0].Id,Stock=50};
             var created=await repo.CrearAsync(data,"sub-creador",default);
             Assert.True(created.IsSuccess,created.Error.Message); var id=created.Value.Id;
@@ -38,7 +37,6 @@ public class PostgresPersistenceTests
             Assert.Equal(50,edited.Value.Stock);
             await using(var count=ds.CreateCommand("SELECT count(*) FROM historial_precio WHERE motivo='Ajuste de prueba' AND usuario_id='sub-editor' AND precio_anterior=15 AND precio_nuevo=16"))
                 Assert.Equal(1L,await count.ExecuteScalarAsync());
-            // Fuerza fallo técnico en el historial para demostrar rollback de la edición.
             await using(var trigger=ds.CreateCommand("""
                 CREATE FUNCTION rechazar_historial() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN RAISE EXCEPTION 'fallo técnico de prueba'; END $$;
@@ -56,7 +54,6 @@ public class PostgresPersistenceTests
             Assert.Empty((await repo.ListarAsync(new(),default)).Value.Items);
             Assert.Single((await repo.ListarAsync(new(Estado:"Inactivos"),default)).Value.Items);
         } finally {
-            // El nombre solo procede del GUID generado aquí; nunca se elimina otro esquema.
             await using var drop=admin.CreateCommand($"DROP SCHEMA {schema} CASCADE");
             await drop.ExecuteNonQueryAsync();
         }

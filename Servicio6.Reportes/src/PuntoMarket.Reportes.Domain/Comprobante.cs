@@ -10,10 +10,6 @@ public sealed record ClienteComprobante(int Id, string NitCi, string RazonSocial
 
 public sealed record LineaComprobante(int ProductoId, string Descripcion, int Cantidad, decimal PrecioUnitario, decimal Subtotal);
 
-/// <summary>
-/// Copia local de una venta confirmada: lo único que Reportes necesita para armar el comprobante,
-/// la lista y el gráfico sin llamar a otros servicios.
-/// </summary>
 public sealed class Comprobante
 {
     public const int MotivoMaxLength = 255;
@@ -65,13 +61,11 @@ public sealed class Comprobante
             lineas.ToList(), subtotal, descuento, total, EstadoComprobante.Confirmada, null));
     }
 
-    /// <summary>Reconstruye un comprobante ya guardado (lo usa el repositorio; no vuelve a validar).</summary>
     public static Comprobante Restaurar(int ventaId, string nroComprobante, DateTime fecha, string usuario,
         ClienteComprobante cliente, IReadOnlyList<LineaComprobante> lineas, decimal subtotal, decimal descuento,
         decimal total, EstadoComprobante estado, string? motivoAnulacion) =>
         new(ventaId, nroComprobante, fecha, usuario, cliente, lineas, subtotal, descuento, total, estado, motivoAnulacion);
 
-    /// <summary>Marca el comprobante como anulado. Anular dos veces no cambia el primer motivo.</summary>
     public Result Anular(string? motivo)
     {
         if (string.IsNullOrWhiteSpace(motivo)) return Result.Fail("El motivo de la anulación es obligatorio.");

@@ -6,7 +6,6 @@ public sealed record LineaComprobanteDto(
     decimal PrecioUnitario,
     decimal Importe);
 
-/// <summary>Datos listos para imprimir. La fecha ya está en hora de Bolivia.</summary>
 public sealed record ComprobanteDto(
     int VentaId,
     string NroComprobante,
@@ -22,5 +21,4 @@ public sealed record ComprobanteDto(
     string TotalEnLetras,
     string UsuarioVenta);
 
-/// <summary>Respuesta de POST /api/reportes/comprobantes/{ventaId}.</summary>
 public sealed record ComprobanteGeneradoDto(int VentaId, string NroComprobante);

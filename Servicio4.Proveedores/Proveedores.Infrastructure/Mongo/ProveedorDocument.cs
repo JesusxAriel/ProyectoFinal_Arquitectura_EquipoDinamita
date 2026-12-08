@@ -3,10 +3,6 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace Proveedores.Infrastructure.Mongo;
 
-/// <summary>
-/// Documento de persistencia (detalle de infraestructura; nunca sale de esta capa).
-/// Los nombres de campo conservan los del SQL original (PROVEEDOR). No contiene contraseñas ni datos de autenticación.
-/// </summary>
 public sealed class ProveedorDocument
 {
     [BsonId]
@@ -18,7 +14,6 @@ public sealed class ProveedorDocument
     [BsonElement("nombreEmpresa")]
     public string NombreEmpresa { get; set; } = string.Empty;
 
-    /// <summary>Clave normalizada (minúsculas, sin tildes, espacios colapsados) sobre la que se aplica la unicidad.</summary>
     [BsonElement("nombreNormalizado")]
     public string NombreNormalizado { get; set; } = string.Empty;
 
@@ -51,7 +46,6 @@ public sealed class ProveedorDocument
     [BsonIgnoreIfNull]
     public DateTime? FechaActualizacion { get; set; }
 
-    /// <summary>Marca de los documentos creados por el seed (permite idempotencia sin pisar cambios de usuarios).</summary>
     [BsonElement("origenSeed")]
     [BsonIgnoreIfNull]
     public string? OrigenSeed { get; set; }

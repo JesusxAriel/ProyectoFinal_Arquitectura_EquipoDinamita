@@ -1,13 +1,5 @@
 namespace PuntoMarket.Clientes.Domain.Common;
 
-// =====================================================
-// PATRÓN DE DISEÑO 1/4: RESULT (Clientes)
-// Representa éxito o fallo (con Error) sin usar excepciones para
-// validaciones normales de negocio. Las excepciones quedan reservadas
-// para fallos técnicos inesperados (red, disco, bugs).
-// =====================================================
-
-/// <summary>Resultado de una operación sin valor de retorno.</summary>
 public class Result
 {
     protected Result(bool isSuccess, Error error)
@@ -31,7 +23,6 @@ public class Result
     public static Result<T> Failure<T>(Error error) => new(default, false, error);
 }
 
-/// <summary>Resultado de una operación que devuelve un valor cuando tiene éxito.</summary>
 public sealed class Result<T> : Result
 {
     private readonly T? _value;
@@ -41,7 +32,6 @@ public sealed class Result<T> : Result
         _value = value;
     }
 
-    /// <summary>Valor devuelto. Leerlo en un resultado fallido es un error de programación.</summary>
     public T Value => IsSuccess
         ? _value!
         : throw new InvalidOperationException("No se puede leer Value de un resultado fallido. Compruebe IsSuccess primero.");

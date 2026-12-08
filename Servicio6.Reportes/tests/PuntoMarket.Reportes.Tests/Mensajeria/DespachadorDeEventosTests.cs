@@ -10,7 +10,6 @@ namespace PuntoMarket.Reportes.Tests.Mensajeria;
 
 public class DespachadorDeEventosTests
 {
-    // Mensajes tal como los define docs/contratos/eventos.md (camelCase).
     private const string Confirmada = """
         { "mensajeId": "11111111-1111-1111-1111-111111111111", "ventaId": 12, "usuario": "jperez", "nroComprobante": "V-20261208-0012",
           "fecha": "2026-12-08T10:30:00Z", "cliente": { "id": 4, "nitCi": "1234567", "razonSocial": "Juan Pérez" },

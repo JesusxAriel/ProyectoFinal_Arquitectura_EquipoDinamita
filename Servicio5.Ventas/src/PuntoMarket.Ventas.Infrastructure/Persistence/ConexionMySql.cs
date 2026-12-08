@@ -14,10 +14,8 @@ public sealed class ConexionMySql
             configuracion.GetConnectionString("MySqlConnection")));
     }
 
-    /// <summary>Crea una conexión cerrada. El llamador debe disponerla después de usarla.</summary>
     public MySqlConnection CrearConexion() => new(cadenaConexion.Value);
 
-    /// <summary>Abre una conexión. El llamador debe disponerla con await using.</summary>
     public async Task<MySqlConnection> AbrirConexionAsync(CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();

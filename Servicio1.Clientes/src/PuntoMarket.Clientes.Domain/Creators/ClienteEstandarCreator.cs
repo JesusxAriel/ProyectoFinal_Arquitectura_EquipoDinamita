@@ -2,7 +2,6 @@ using PuntoMarket.Clientes.Domain.Entities;
 
 namespace PuntoMarket.Clientes.Domain.Creators;
 
-/// <summary>Crea clientes normales. Rechaza el NIT reservado "0".</summary>
 public sealed class ClienteEstandarCreator : ClienteCreator
 {
     protected override bool PermiteNitGenerico => false;

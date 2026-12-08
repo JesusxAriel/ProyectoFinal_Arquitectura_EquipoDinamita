@@ -15,7 +15,7 @@ public sealed class AnularVenta(
     {
         var venta = await repositorio.ObtenerAsync(ventaId, ct);
         if (venta is null)
-            return Result.Fail(MensajesDeVenta.VentaNoEncontrada);
+            return Result.Fail(MensajesDeVenta.VentaNoEncontrada, ErrorType.NoEncontrado);
 
         var anulacion = venta.Anular(motivo, usuario, reloj.Ahora);
         if (anulacion.IsFail)

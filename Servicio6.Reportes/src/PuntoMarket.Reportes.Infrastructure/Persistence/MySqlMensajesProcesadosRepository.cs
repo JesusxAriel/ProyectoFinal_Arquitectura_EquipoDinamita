@@ -3,7 +3,6 @@ using PuntoMarket.Reportes.Application.Ports;
 
 namespace PuntoMarket.Reportes.Infrastructure.Persistence;
 
-/// <summary>ADAPTER del puerto de idempotencia sobre la tabla ProcessedMessages.</summary>
 public sealed class MySqlMensajesProcesadosRepository(MySqlDataSource dataSource, TimeProvider reloj) : IMensajesProcesadosRepository
 {
     public async Task<bool> YaProcesadoAsync(string mensajeId, CancellationToken ct)

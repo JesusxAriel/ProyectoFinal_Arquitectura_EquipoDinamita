@@ -32,7 +32,6 @@ public sealed class RabbitPublisherIntegrationTests
             _ => throw new ArgumentOutOfRangeException(nameof(routingKey))
         };
 
-        // Completar esta tarea implica haber recibido el publisher confirm real.
         await entorno.Publicador.PublicarAsync(routingKey, evento, entorno.Ct);
 
         var recibido = await entorno.RecibirAsync(cola);
@@ -57,8 +56,6 @@ public sealed class RabbitPublisherIntegrationTests
     public async Task Publicacion_obligatoria_sin_binding_es_devuelta_por_el_broker()
     {
         await using var entorno = await EntornoRabbitMqPrueba.CrearAsync();
-        // Todas las claves de Ventas tienen cola desde que conecta; se borra la de Productos (propia de esta
-        // prueba) para dejar venta.creada sin destino.
         entorno.Sonda.QueueDelete("productos.queue", ifUnused: false, ifEmpty: false);
         var evento = new VentaCreadaEvento(Guid.NewGuid().ToString(), 12, "caja.prueba", [new LineaEvento(3, 2)]);
 
@@ -75,7 +72,6 @@ public sealed class RabbitPublisherIntegrationTests
         await entorno.EsperarAsync(async () => (await entorno.LeerAsync("connections")).GetArrayLength() == 2,
             "registro de la conexión propia y la sonda");
         var conexiones = await entorno.LeerAsync("connections");
-        // Solo existen la conexión de producción y la sonda identificada de esta prueba serializada.
         var objetivo = Assert.Single(conexiones.EnumerateArray(), c =>
             !c.GetProperty("client_properties").TryGetProperty("connection_name", out var nombre) ||
             !nombre.GetString()!.EndsWith("_sonda", StringComparison.Ordinal));

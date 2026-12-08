@@ -33,7 +33,6 @@ public sealed class EventosContractualesTests
     [InlineData("venta.anulada")]
     public void Deserializa_las_ventas_contractuales_sin_alterar_identificadores_usuario_o_lineas(string routingKey)
     {
-        // JSON escrito explícitamente, independiente del resultado del serializador.
         var json = Contrato(routingKey).Json;
         IReadOnlyList<LineaEvento> lineas;
         if (routingKey == "venta.creada")

@@ -17,12 +17,10 @@ using Proveedores.Application.Dtos;
 
 namespace Proveedores.Tests;
 
-/// <summary>API y seed reales sobre una base temporal; no usa la base personal ni reemplaza el repositorio.</summary>
 public class MongoSeedApiTests
 {
     private const string Emisor = "http://seed.pruebas";
     private const string Audiencia = "proveedores-seed-test";
-    // Exclusiva del host de pruebas; no es una credencial ni se registra en la API de producción.
     private static readonly SymmetricSecurityKey ClavePrueba = new(
         Encoding.UTF8.GetBytes("clave-publica-solo-tests-seed-api-0123456789"));
 
@@ -96,7 +94,6 @@ public class MongoSeedApiTests
         }
         finally
         {
-            // Nombre generado exclusivamente por esta prueba; nunca proveedores_db.
             await mongo.DropDatabaseAsync(baseTemporal);
         }
     }

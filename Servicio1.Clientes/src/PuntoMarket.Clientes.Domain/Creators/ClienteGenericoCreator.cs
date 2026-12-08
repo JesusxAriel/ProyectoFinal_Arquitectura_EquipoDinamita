@@ -2,10 +2,6 @@ using PuntoMarket.Clientes.Domain.Entities;
 
 namespace PuntoMarket.Clientes.Domain.Creators;
 
-/// <summary>
-/// Crea el cliente genérico ("Sin Nombre") con el NIT reservado "0". Se usa solo al preparar la base de datos;
-/// la API pública nunca lo utiliza, por lo que ningún usuario puede crear otro cliente genérico.
-/// </summary>
 public sealed class ClienteGenericoCreator : ClienteCreator
 {
     public static readonly DatosCliente DatosPorDefecto =

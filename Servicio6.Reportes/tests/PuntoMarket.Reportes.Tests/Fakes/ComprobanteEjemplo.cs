@@ -2,7 +2,6 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Tests.Fakes;
 
-/// <summary>Datos de ejemplo del contrato (docs/contratos/eventos.md) para las pruebas.</summary>
 public static class ComprobanteEjemplo
 {
     public static Comprobante Crear(int ventaId = 12, string nro = "V-20261208-0012", DateTime? fecha = null,

@@ -1,6 +1,5 @@
 namespace PuntoMarket.Frontend.Catalogos;
 
-// HttpClient tipado registrado con AddGatewayAdapter: BearerTokenHandler adjunta el JWT de sesión.
 public sealed class ProveedoresApiClient(HttpClient http) : IProveedoresApiClient
 {
     public Task<ResultadoOperacion<PaginaVm>> ListarAsync(ConsultaVm c, CancellationToken ct)
@@ -11,7 +10,6 @@ public sealed class ProveedoresApiClient(HttpClient http) : IProveedoresApiClien
         return EnviarAsync<PaginaVm>(HttpMethod.Get, url, null, ct);
     }
 
-    // MongoDB filtra y ordena antes de paginar; el frontend no descarga la colección completa.
     public Task<ResultadoOperacion<PaginaVm>> BuscarAsync(ConsultaVm c, CancellationToken ct) => ListarAsync(c, ct);
 
     public Task<ResultadoOperacion<ProveedorVm>> ObtenerAsync(string id, CancellationToken ct) =>

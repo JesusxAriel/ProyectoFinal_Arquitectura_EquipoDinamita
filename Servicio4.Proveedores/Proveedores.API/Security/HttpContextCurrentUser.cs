@@ -3,10 +3,6 @@ using Proveedores.Application.Abstractions;
 
 namespace Proveedores.API.Security;
 
-// =====================================================
-// Implementa ICurrentUser leyendo el claim configurado en AuthSettings.UserIdClaim.
-// Proveedores usa preferred_username para guardar un nombre legible en la auditoría.
-// =====================================================
 public sealed class HttpContextCurrentUser(IHttpContextAccessor accesor, IOptions<AuthSettings> opciones) : ICurrentUser
 {
     public string? UserId

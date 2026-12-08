@@ -14,12 +14,6 @@ using Proveedores.Application.Abstractions;
 
 namespace Proveedores.Tests;
 
-/// <summary>
-/// Levanta la API real en memoria (pipeline, JwtBearer, políticas y controladores reales) pero:
-///  - reemplaza MongoDB por un repositorio en memoria (no requiere Docker),
-///  - valida tokens firmados con una clave simétrica de PRUEBAS (en producción se usa el JWKS de Keycloak).
-/// Los tokens de prueba incluyen los roles en la forma de Keycloak (realm_access.roles).
-/// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public const string Issuer = "http://issuer.pruebas";
@@ -46,7 +40,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IProveedorRepository>();
             services.AddSingleton<IProveedorRepository>(Repositorio);
 
-            // Se ejecuta en la fase "Configure" (antes de los PostConfigure de JwtBearer): evita descubrir metadatos por red.
             services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             {
                 o.Authority = null;
@@ -59,7 +52,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>Genera un JWT de pruebas con sub, preferred_username y roles en formato Keycloak.</summary>
     public static string Token(string sub, string? rol, TimeSpan? vigencia = null, string audience = Audience,
         string? preferredUsername = null)
     {
@@ -77,7 +69,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Issuer = Issuer,
             Audience = audience,
             Claims = claims,
-            NotBefore = expira.AddMinutes(-30), // siempre anterior a Expires (también para tokens ya expirados)
+            NotBefore = expira.AddMinutes(-30),
             Expires = expira,
             SigningCredentials = new SigningCredentials(Clave, SecurityAlgorithms.HmacSha256)
         };

@@ -5,7 +5,6 @@ using PuntoMarket.Reportes.Application.Resumen;
 
 namespace PuntoMarket.Reportes.Api.Controllers;
 
-/// <summary>Reporte 3: datos del gráfico (productos más vendidos y total por día), solo de comprobantes confirmados.</summary>
 [ApiController, Route("api/reportes/resumen")]
 [Authorize(Policy = PoliticasDeAutorizacion.ConsultarReportes)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

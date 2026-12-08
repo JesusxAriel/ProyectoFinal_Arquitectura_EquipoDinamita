@@ -2,7 +2,6 @@ using PuntoMarket.Clientes.Domain.Common;
 
 namespace PuntoMarket.Clientes.Domain.Errors;
 
-/// <summary>Catálogo de errores esperados del negocio de Clientes (cada uno es un Error, no una excepción).</summary>
 public static class ClienteErrors
 {
     public static Error NoEncontrado(int id) =>

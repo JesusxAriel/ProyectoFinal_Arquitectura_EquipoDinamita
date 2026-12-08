@@ -2,10 +2,6 @@ using System.Globalization;
 
 namespace PuntoMarket.Frontend.Compartido;
 
-/// <summary>
-/// Formato de lo que ve el usuario. Las API entregan las fechas en UTC y aquí se pasan a la hora de Bolivia;
-/// lo que se guarda no cambia.
-/// </summary>
 public static class FormatoBolivia
 {
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-BO");

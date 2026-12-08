@@ -4,10 +4,6 @@ using PuntoMarket.Reportes.Domain.Resumen;
 
 namespace PuntoMarket.Reportes.Infrastructure.Persistence;
 
-/// <summary>
-/// Productos más vendidos, leyendo SOLO las tablas locales ComprobanteLinea y Comprobante.
-/// Los comprobantes ANULADOS no cuentan. Desempata por id de producto para que el orden sea estable.
-/// </summary>
 public sealed class MySqlConsultaProductosMasVendidos(MySqlDataSource dataSource) : IConsultaProductosMasVendidos
 {
     private const string Sql = """

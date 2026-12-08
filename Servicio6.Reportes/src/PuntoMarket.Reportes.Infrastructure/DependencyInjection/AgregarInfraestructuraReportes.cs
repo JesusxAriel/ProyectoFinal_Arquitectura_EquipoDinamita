@@ -22,7 +22,6 @@ public static class AgregarInfraestructuraReportes
 
         services.Configure<ReportesDbOptions>(configuration.GetSection(ReportesDbOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
-        // MySqlDataSource administra el pool de conexiones: una sola instancia por proceso.
         services.AddSingleton(_ => new MySqlDataSource(cadena));
 
         services.AddScoped<IComprobanteRepository, MySqlComprobanteRepository>();

@@ -6,7 +6,6 @@ using Proveedores.Domain.Errors;
 
 namespace Proveedores.Tests;
 
-/// <summary>Reloj controlable para pruebas deterministas.</summary>
 public sealed class FixedTimeProvider(DateTimeOffset ahora) : TimeProvider
 {
     public DateTimeOffset Ahora { get; set; } = ahora;
@@ -18,10 +17,6 @@ public sealed class FakeCurrentUser(string? userId) : ICurrentUser
     public string? UserId { get; set; } = userId;
 }
 
-/// <summary>
-/// Repositorio en memoria que respeta el contrato del puerto, incluido el comportamiento del índice
-/// único parcial (nombre normalizado único entre proveedores activos). No requiere Docker ni MongoDB.
-/// </summary>
 public sealed class InMemoryProveedorRepository : IProveedorRepository
 {
     private readonly List<Proveedor> _datos = [];

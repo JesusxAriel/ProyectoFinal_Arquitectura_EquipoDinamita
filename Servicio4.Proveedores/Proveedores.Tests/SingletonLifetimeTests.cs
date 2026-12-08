@@ -6,7 +6,6 @@ using Proveedores.Infrastructure;
 
 namespace Proveedores.Tests;
 
-/// <summary>Verifica el ciclo de vida Singleton de MongoClient sin conectarse a ninguna base de datos.</summary>
 public class SingletonLifetimeTests
 {
     private static ServiceProvider Proveedor()
@@ -45,8 +44,8 @@ public class SingletonLifetimeTests
         using (var s1 = provider.CreateScope()) r1 = s1.ServiceProvider.GetRequiredService<IProveedorRepository>();
         using (var s2 = provider.CreateScope()) r2 = s2.ServiceProvider.GetRequiredService<IProveedorRepository>();
 
-        Assert.NotSame(r1, r2); // el adaptador es Scoped...
-        Assert.Same(provider.GetRequiredService<IMongoClient>(), provider.GetRequiredService<IMongoClient>()); // ...el cliente es Singleton
+        Assert.NotSame(r1, r2);
+        Assert.Same(provider.GetRequiredService<IMongoClient>(), provider.GetRequiredService<IMongoClient>());
     }
 
     [Fact]

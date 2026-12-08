@@ -4,11 +4,6 @@ using PuntoMarket.Ventas.Application.Ports;
 
 namespace PuntoMarket.Ventas.Infrastructure.Persistence;
 
-/// <summary>Consulta y registra identificadores usando la clave primaria de ProcessedMessages.</summary>
-/// <remarks>
-/// Consultar y marcar son operaciones independientes: no garantizan procesamiento exactamente una vez
-/// ni atomicidad entre los efectos de negocio y el registro del mensaje.
-/// </remarks>
 public sealed class MySqlMensajesProcesadosRepository : IMensajesProcesadosRepository
 {
     private readonly Func<CancellationToken, Task<DbConnection>> abrirConexion;
@@ -54,7 +49,6 @@ public sealed class MySqlMensajesProcesadosRepository : IMensajesProcesadosRepos
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
-            // La clave primaria ya fue registrada. Se conserva su processedAt original.
             ct.ThrowIfCancellationRequested();
         }
     }

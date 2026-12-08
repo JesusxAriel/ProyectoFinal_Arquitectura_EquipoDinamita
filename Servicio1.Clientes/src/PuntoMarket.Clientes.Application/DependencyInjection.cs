@@ -6,7 +6,6 @@ namespace PuntoMarket.Clientes.Application;
 
 public static class DependencyInjection
 {
-    /// <summary>Registra los casos de uso. No depende de ningún adaptador: los puertos de salida se resuelven en la raíz de composición (API).</summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);

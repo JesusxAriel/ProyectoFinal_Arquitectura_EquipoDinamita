@@ -5,11 +5,6 @@ using MySqlConnector;
 
 namespace PuntoMarket.Reportes.Infrastructure.Persistence;
 
-/// <summary>
-/// Prepara la base propia de Reportes al arrancar: ejecuta el script de tablas (repetible, usa
-/// CREATE TABLE IF NOT EXISTS) y nunca borra ni sobrescribe datos existentes.
-/// Reintenta mientras MySQL todavía no responde.
-/// </summary>
 public sealed class ReportesDatabaseInitializer(
     MySqlDataSource dataSource,
     IOptions<ReportesDbOptions> opciones,

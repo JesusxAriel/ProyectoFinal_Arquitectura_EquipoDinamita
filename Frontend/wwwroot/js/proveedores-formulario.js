@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Validación temprana de presentación; Domain vuelve a comprobar todos los datos.
   const prohibido = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Zl}\p{Zp}\u034f\u115f\u1160\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
   const nombrePermitido = /^[\p{L}\p{N}\p{Mn}\p{Mc}\p{Zs}\p{Sc}\p{Pd}.\-()'/&,+:#%!?@"’‘“”°º®©™]+$/u;
   function validarProveedor(input) {
@@ -11,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
       else if (prohibido.test(input.value) || !nombrePermitido.test(valor) || !/[\p{L}\p{N}]/u.test(valor) || /(?:javascript:|vbscript:|data:text\/|\b(?:alert|eval|prompt|confirm|setTimeout|setInterval|Function)\s*\()/iu.test(valor)) error = "Use un nombre comercial sin HTML, código ni caracteres de control o invisibles.";
     } else if (input.name === "Form.NumeroEmpresa") {
       if (!valor) error = "El número de la empresa es obligatorio.";
-      else if (prohibido.test(input.value) || !/^[467][0-9]{7}$/u.test(valor)) error = "Use 8 dígitos que comiencen con 4, 6 o 7, sin prefijos ni espacios interiores.";
+      else if (prohibido.test(input.value) || !/^[67][0-9]{7}$/u.test(valor)) error = "El teléfono debe tener 8 dígitos y comenzar con 6 o 7, sin prefijos ni espacios interiores.";
     } else if (input.name === "Form.CorreoReferencia") {
       const partes = valor.split("@");
       const local = partes[0];
@@ -29,7 +28,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const formulario = document.querySelector("#proveedorModal form");
   if (formulario) {
-    // Se recorta exclusivamente después de verificar el texto original.
     formulario.noValidate = true;
     const campos = [...formulario.querySelectorAll("input:not([type=hidden]):not([type=checkbox])")];
     campos.forEach(input => input.addEventListener("input", () => validarProveedor(input)));
@@ -43,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.querySelectorAll("[data-submit-on-change]").forEach(select => select.addEventListener("change", () => select.form.requestSubmit()));
   document.querySelectorAll("form[data-loading]").forEach(form => form.addEventListener("submit", event => {
-    if (form.hasAttribute?.("data-live-search")) return; // El módulo de búsqueda actualiza solo el listado.
+    if (form.hasAttribute?.("data-live-search")) return;
     if (event.defaultPrevented || !form.checkValidity()) return;
     if (form.dataset.submitting === "true") { event.preventDefault(); return; }
     form.dataset.submitting = "true";

@@ -12,7 +12,6 @@ using PuntoMarket.Frontend.Catalogos;
 
 namespace PuntoMarket.Frontend.Tests.Productos;
 
-// Razor y cliente HTTP reales; el Gateway es un doble local, sin servicios ni credenciales reales.
 public sealed class ProductosWebFixture : IAsyncLifetime
 {
     private WebApplication gateway = null!;

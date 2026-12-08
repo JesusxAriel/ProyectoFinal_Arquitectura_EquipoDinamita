@@ -5,7 +5,6 @@ using PuntoMarket.Productos.Domain;
 
 namespace PuntoMarket.Productos.Application.UseCases;
 
-/// <summary>Procesa una venta usando operaciones independientes; los reintentos pueden repetir el descuento.</summary>
 public sealed class ProcesarVentaCreada : IProcesarVentaCreada
 {
     private readonly IStockRepository stock;
@@ -31,7 +30,6 @@ public sealed class ProcesarVentaCreada : IProcesarVentaCreada
         ct.ThrowIfCancellationRequested();
         if (procesado) return Result.Success();
 
-        // No se eliminan, suman ni reordenan líneas: el puerto exige todo o nada para todas ellas.
         var lineas = evento.Lineas.Select(linea => new LineaStock(linea.ProductoId, linea.Cantidad)).ToArray();
         var descuento = await stock.DescontarAsync(lineas, ct);
         ct.ThrowIfCancellationRequested();

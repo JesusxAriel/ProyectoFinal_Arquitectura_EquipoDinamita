@@ -3,23 +3,6 @@ using System.Text.Json;
 
 namespace PuntoMarket.Productos.Adapters.In.Api.Security;
 
-// =====================================================
-// INTEGRACIÓN GRUPO 2 - KEYCLOAK  (mapeo de roles)
-// ESTADO: PREPARADO
-//
-// QUÉ HACE ESTE ARCHIVO:
-//   Keycloak NO envía los roles como ClaimTypes.Role. Los coloca en claims JSON, p. ej.
-//     "realm_access": { "roles": ["admin"] }
-//     "resource_access": { "productos-api": { "roles": ["admin"] } }
-//   Este mapper lee las rutas configuradas en AuthSettings.RoleClaimPaths, traduce los
-//   nombres externos con AuthSettings.RoleMapping y agrega claims ClaimTypes.Role
-//   ("Administrador"/"Cajero") que usan las políticas de autorización.
-//
-// QUÉ DEBE MODIFICAR EL GRUPO 2: normalmente NADA aquí; solo appsettings (RoleClaimPaths/RoleMapping).
-//   Si Keycloak usa otra estructura de claims, extender ExtraerValores().
-// QUÉ NO DEBE MODIFICARSE: los nombres internos de rol.
-// CÓMO COMPROBAR:  decodificar un token real en jwt.io.
-// =====================================================
 public static class KeycloakRolesClaimsMapper
 {
     public static void Aplicar(ClaimsIdentity identidad, AuthSettings settings)
@@ -67,7 +50,6 @@ public static class KeycloakRolesClaimsMapper
             }
             catch (JsonException)
             {
-                // El claim no es JSON: se ignora (no aporta roles por esa ruta).
             }
             finally
             {
@@ -88,7 +70,7 @@ public static class KeycloakRolesClaimsMapper
                 AgregarElemento(doc.RootElement, destino);
                 return;
             }
-            catch (JsonException) { /* se trata como texto simple */ }
+            catch (JsonException) { }
         }
         if (texto.Length > 0) destino.Add(texto);
     }

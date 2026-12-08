@@ -15,8 +15,6 @@ public sealed class ClienteFormVm : IValidatableObject
     public string? NitCi { get; set; }
     private string? razonSocial;
     internal bool RazonSocialContieneCaracteresNoPermitidos { get; private set; }
-    // El mismo modelo se enlaza en Crear/Editar. Normalizar al asignar garantiza que MVC
-    // valide y serialice el valor definitivo, incluso sin JavaScript.
     public string? RazonSocial
     {
         get => razonSocial;
@@ -44,8 +42,8 @@ public sealed class ClienteFormVm : IValidatableObject
         if (correo.Length > 0 && (correo.Length > 150 || !Regex.IsMatch(correo,
             @"^[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$")))
             yield return new("El correo electrónico no es válido (máximo 150 caracteres).", [nameof(Correo)]);
-        if (telefono.Length > 0 && !Regex.IsMatch(telefono, "^[467][0-9]{7}$"))
-            yield return new("El teléfono debe tener 8 dígitos y comenzar con 4, 6 o 7.", [nameof(Telefono)]);
+        if (telefono.Length > 0 && !Regex.IsMatch(telefono, "^[67][0-9]{7}$"))
+            yield return new("El teléfono debe tener 8 dígitos y comenzar con 6 o 7.", [nameof(Telefono)]);
     }
 
     private static bool TieneCaracteresNoPermitidos(string? texto) =>

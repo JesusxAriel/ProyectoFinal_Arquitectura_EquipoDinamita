@@ -3,7 +3,6 @@ using PuntoMarket.Reportes.Domain.Resumen;
 
 namespace PuntoMarket.Reportes.Tests.Fakes;
 
-/// <summary>Reemplaza las consultas MySQL del gráfico con listas en memoria.</summary>
 public sealed class FakeConsultasResumen : IConsultaProductosMasVendidos, IConsultaTendenciaDeVentas
 {
     public List<FilaDeProducto> Productos { get; } = [];
