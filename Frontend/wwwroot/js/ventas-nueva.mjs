@@ -2,7 +2,6 @@ import {
   recortarTexto,
   validarBusqueda,
   calcularSubtotalLinea,
-  calcularSubtotalVenta,
   validarVentaAntesDeEnviar,
   formatearMoneda,
   debeMantenerVentaBloqueada,
@@ -77,6 +76,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const resultadosProducto = contenedor.querySelector("[data-resultados-producto]");
   const tbody = contenedor.querySelector("[data-lineas-tbody]");
 
+  const itemsEl = contenedor.querySelector("[data-resumen-items]");
   const subtotalEl = contenedor.querySelector("[data-resumen-subtotal]");
   const descuentoEl = contenedor.querySelector("[data-resumen-descuento]");
   const totalEl = contenedor.querySelector("[data-resumen-total]");
@@ -150,6 +150,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     resultadosCliente.classList.add("d-none");
     resultadosCliente.innerHTML = "";
     mostrarError("");
+    actualizarResumen();
   }
 
   function limpiarCliente() {
@@ -158,13 +159,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     clienteSelBox.classList.add("d-none");
     clienteNombreEl.textContent = "";
     clienteNitEl.textContent = "";
+    actualizarResumen();
   }
 
   function actualizarResumen() {
-    const subtotal = calcularSubtotalVenta(lineas);
-    subtotalEl.textContent = formatearMoneda(subtotal);
-    descuentoEl.textContent = "Se calcula al registrar";
-    totalEl.textContent = "Se calcula al registrar";
+    const totales = estimarTotales(lineas, clienteSeleccionado);
+    itemsEl.textContent = describirItems(totales);
+    subtotalEl.textContent = formatearMoneda(totales.subtotal);
+    descuentoEl.textContent = clienteSeleccionado ? formatearMoneda(totales.descuento) : "Seleccione un cliente";
+    totalEl.textContent = formatearMoneda(totales.total);
   }
 
   function iniciarNuevaVentaLimpia() {
