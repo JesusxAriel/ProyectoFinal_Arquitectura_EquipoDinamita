@@ -51,6 +51,10 @@
                     </select>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+                <a class="btn btn-outline-secondary btn-sm" asp-page="/Ventas/Historial"
+                   asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar
+                </a>
             </div>
         </form>
 
