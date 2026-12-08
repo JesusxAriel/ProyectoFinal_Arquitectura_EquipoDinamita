@@ -12,7 +12,7 @@ namespace PuntoMarket.Ventas.Infrastructure.Persistence;
 /// Los importes deben ser representables exactamente en DECIMAL(12,2).
 /// Las fechas se envían tal como las proporciona la entidad; el esquema DATETIME conserva
 /// segundos, sin fracciones ni zona horaria. Al leer se restituye la convención UTC.
-/// No registrar en DI hasta completar ListarAsync y CambiarEstadoAsync.
+/// No registrar en DI hasta completar CambiarEstadoAsync.
 /// </remarks>
 public sealed class MySqlVentaRepository : IVentaRepository
 {
@@ -160,12 +160,60 @@ public sealed class MySqlVentaRepository : IVentaRepository
         return venta;
     }
 
-    // Pendientes de los siguientes bloques. El repositorio aún no se registra en DI.
-    public Task<PaginaResultado<VentaResumenDto>> ListarAsync(ListarVentasQuery consulta, CancellationToken ct) =>
-        throw new NotImplementedException("El listado de ventas corresponde a un bloque posterior.");
+    public async Task<PaginaResultado<VentaResumenDto>> ListarAsync(ListarVentasQuery consulta, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        ct.ThrowIfCancellationRequested();
+        if (consulta.Pagina <= 0)
+            throw new ArgumentOutOfRangeException(nameof(consulta.Pagina), "La página debe ser positiva.");
+        if (consulta.TamanoPagina <= 0)
+            throw new ArgumentOutOfRangeException(nameof(consulta.TamanoPagina), "El tamaño de página debe ser positivo.");
+        var estado = EstadoSqlListado(consulta.Estado);
+        var desplazamiento = ((long)consulta.Pagina - 1) * consulta.TamanoPagina;
+        const string filtro = " WHERE (@estado IS NULL OR estado = @estado)";
 
+        await using var conexion = await conexiones.AbrirConexionAsync(ct);
+        await using var transaccion = (MySqlTransaction)await conexion.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        // El COUNT establece la instantánea que también utilizará el SELECT de la página.
+        await using var conteo = new MySqlCommand("SELECT COUNT(*) FROM Venta" + filtro, conexion, transaccion);
+        Agregar(conteo, "@estado", MySqlDbType.VarChar, (object?)estado ?? DBNull.Value);
+        var total = Convert.ToInt64(await conteo.ExecuteScalarAsync(ct));
+
+        await using var listado = new MySqlCommand("""
+            SELECT id, nroComprobante, fechaVenta, idCliente, razonSocialCliente,
+                   montoTotal, estado, usuarioCreacion
+            FROM Venta
+            """ + filtro + " ORDER BY fechaVenta DESC, id DESC LIMIT @limite OFFSET @desplazamiento", conexion, transaccion);
+        Agregar(listado, "@estado", MySqlDbType.VarChar, (object?)estado ?? DBNull.Value);
+        Agregar(listado, "@limite", MySqlDbType.Int32, consulta.TamanoPagina);
+        Agregar(listado, "@desplazamiento", MySqlDbType.Int64, desplazamiento);
+        var items = new List<VentaResumenDto>();
+        await using (var lector = await listado.ExecuteReaderAsync(ct))
+        {
+            while (await lector.ReadAsync(ct))
+                items.Add(new VentaResumenDto(lector.GetInt32(0), lector.GetString(1), EnUtc(lector.GetDateTime(2)),
+                    lector.GetInt32(3), lector.GetString(4), lector.GetDecimal(5),
+                    LeerEstado(lector.GetString(6)).ToString(), lector.GetString(7)));
+        }
+        // División entera exacta, sin sumar al total ni usar aritmética de punto flotante.
+        var totalPaginas = checked((int)(total / consulta.TamanoPagina + (total % consulta.TamanoPagina == 0 ? 0 : 1)));
+        await transaccion.CommitAsync(ct);
+        return new PaginaResultado<VentaResumenDto>(items, consulta.Pagina, consulta.TamanoPagina, total, totalPaginas);
+    }
+
+    // Pendiente del siguiente bloque. El repositorio aún no se registra en DI.
     public Task CambiarEstadoAsync(int id, EstadoVenta estado, string usuario, string? motivo, CancellationToken ct) =>
         throw new NotImplementedException("El cambio de estado corresponde a un bloque posterior.");
+
+    private static string? EstadoSqlListado(string? estado) => estado switch
+    {
+        null or "" => null,
+        "Pendiente" => "PENDIENTE",
+        "Confirmada" => "CONFIRMADA",
+        "Anulada" => "ANULADA",
+        "Cancelada" => "CANCELADA",
+        _ => throw new ArgumentException("El estado debe ser uno de los estados contractuales.", nameof(estado))
+    };
 
     private static void ExigirPrecisionSql(decimal valor, string campo)
     {

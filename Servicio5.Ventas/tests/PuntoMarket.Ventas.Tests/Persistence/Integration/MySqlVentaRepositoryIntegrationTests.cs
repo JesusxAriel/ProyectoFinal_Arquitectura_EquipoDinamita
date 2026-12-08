@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
 using System.Data;
+using Microsoft.Extensions.Configuration;
 using MySql.Data.MySqlClient;
+using PuntoMarket.Ventas.Application.Dtos;
 using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Domain;
 using PuntoMarket.Ventas.Domain.Descuentos;
@@ -244,6 +247,321 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         Assert.True(venta.Confirmar(Usuario, Fecha.AddHours(1)).IsOk);
         await Assert.ThrowsAsync<ArgumentException>(() => new MySqlVentaRepository(bd.Fabrica).CrearPendienteAsync(venta, bd.Ct));
         Assert.Equal(0L, await ContarAsync(bd, "Venta"));
+    }
+
+    [MySqlFact]
+    public async Task Lista_todos_los_estados_sin_filtro_con_los_valores_predeterminados()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var ids = await PrepararListadoAsync(bd);
+        var pagina = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(), bd.Ct);
+        Assert.Equal(1, pagina.Pagina);
+        Assert.Equal(10, pagina.TamanoPagina);
+        Assert.Equal(5, pagina.Total);
+        Assert.Equal(1, pagina.TotalPaginas);
+        Assert.Equal(new[] { ids[2], ids[1], ids[4], ids[3], ids[0] }, pagina.Items.Select(v => v.Id));
+        Assert.Equal(new[] { "Anulada", "Cancelada", "Confirmada", "Pendiente" }, pagina.Items.Select(v => v.Estado).Distinct().Order());
+    }
+
+    [MySqlFact]
+    public Task Lista_filtra_Pendiente_y_cuenta_todas_sus_paginas() => VerificarFiltroAsync("Pendiente", [2, 0]);
+
+    [MySqlFact]
+    public Task Lista_filtra_Confirmada() => VerificarFiltroAsync("Confirmada", [1]);
+
+    [MySqlFact]
+    public Task Lista_filtra_Cancelada() => VerificarFiltroAsync("Cancelada", [3]);
+
+    [MySqlFact]
+    public Task Lista_filtra_Anulada() => VerificarFiltroAsync("Anulada", [4]);
+
+    [MySqlFact]
+    public async Task Lista_estado_vacio_equivale_a_ausencia_de_filtro_como_en_el_controlador()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var sinEstado = await repositorio.ListarAsync(new(1, 10, null), bd.Ct);
+        var vacio = await repositorio.ListarAsync(new(1, 10, ""), bd.Ct);
+        Assert.Equal(sinEstado.Total, vacio.Total);
+        Assert.Equal(sinEstado.TotalPaginas, vacio.TotalPaginas);
+        Assert.Equal(sinEstado.Items, vacio.Items);
+    }
+
+    [MySqlFact]
+    public async Task Lista_pagina_globalmente_sin_repetir_ni_omitir_ventas()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var ids = await PrepararListadoAsync(bd);
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var vistos = new List<int>();
+        for (var numero = 1; numero <= 3; numero++)
+        {
+            var pagina = await repositorio.ListarAsync(new(numero, 2), bd.Ct);
+            Assert.Equal(numero, pagina.Pagina);
+            Assert.Equal(2, pagina.TamanoPagina);
+            Assert.Equal(5, pagina.Total);
+            Assert.Equal(3, pagina.TotalPaginas);
+            Assert.Equal(numero == 3 ? 1 : 2, pagina.Items.Count);
+            vistos.AddRange(pagina.Items.Select(v => v.Id));
+        }
+        Assert.Equal(new[] { ids[2], ids[1], ids[4], ids[3], ids[0] }, vistos);
+        Assert.Equal(5, vistos.Distinct().Count());
+    }
+
+    [MySqlFact]
+    public async Task Lista_calcula_totalPaginas_sin_redondeos_incorrectos_ni_limites_arbitrarios()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        foreach (var (tamano, paginas) in new[] { (1, 5), (2, 3), (5, 1), (6, 1), (1000, 1) })
+        {
+            var resultado = await repositorio.ListarAsync(new(1, tamano), bd.Ct);
+            Assert.Equal(5, resultado.Total);
+            Assert.Equal(paginas, resultado.TotalPaginas);
+            Assert.Equal(tamano, resultado.TamanoPagina);
+            Assert.Equal(Math.Min(5, tamano), resultado.Items.Count);
+        }
+    }
+
+    [MySqlFact]
+    public async Task Lista_ordena_por_fecha_descendente_antes_de_aplicar_LIMIT()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var ids = await PrepararListadoAsync(bd);
+        var resultado = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(1, 2), bd.Ct);
+        Assert.Equal(new[] { ids[2], ids[1] }, resultado.Items.Select(v => v.Id));
+        Assert.True(resultado.Items[0].Fecha > resultado.Items[1].Fecha);
+        Assert.All(resultado.Items, v => Assert.Equal(DateTimeKind.Utc, v.Fecha.Kind));
+    }
+
+    [MySqlFact]
+    public async Task Lista_desempata_fechas_iguales_por_id_descendente_entre_paginas()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var ids = await PrepararListadoAsync(bd);
+        await EjecutarAsync(bd, "UPDATE Venta SET fechaVenta = @fecha", new MySqlParameter("@fecha", Fecha));
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var paginaUno = await repositorio.ListarAsync(new(1, 2), bd.Ct);
+        var paginaDos = await repositorio.ListarAsync(new(2, 2), bd.Ct);
+        var paginaTres = await repositorio.ListarAsync(new(3, 2), bd.Ct);
+        Assert.Equal(ids.Reverse(), paginaUno.Items.Concat(paginaDos.Items).Concat(paginaTres.Items).Select(v => v.Id));
+    }
+
+    [MySqlFact]
+    public async Task Lista_base_vacia_devuelve_cero_resultados_y_cero_paginas()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var pagina = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(), bd.Ct);
+        Assert.Empty(pagina.Items);
+        Assert.Equal(0, pagina.Total);
+        Assert.Equal(0, pagina.TotalPaginas);
+        Assert.Equal(1, pagina.Pagina);
+        Assert.Equal(10, pagina.TamanoPagina);
+    }
+
+    [MySqlFact]
+    public async Task Lista_filtro_sin_coincidencias_no_cuenta_ventas_de_otro_estado()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        await EjecutarAsync(bd, "UPDATE Venta SET estado = @estado", new MySqlParameter("@estado", "PENDIENTE"));
+        var pagina = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(1, 2, "Cancelada"), bd.Ct);
+        Assert.Empty(pagina.Items);
+        Assert.Equal(0, pagina.Total);
+        Assert.Equal(0, pagina.TotalPaginas);
+    }
+
+    [MySqlFact]
+    public async Task Lista_pagina_fuera_de_rango_conserva_el_total_y_la_pagina_solicitada()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        var pagina = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(4, 2), bd.Ct);
+        Assert.Empty(pagina.Items);
+        Assert.Equal(5, pagina.Total);
+        Assert.Equal(3, pagina.TotalPaginas);
+        Assert.Equal(4, pagina.Pagina);
+        Assert.Equal(2, pagina.TamanoPagina);
+    }
+
+    [MySqlFact]
+    public async Task Lista_mapea_el_snapshot_y_montoTotal_almacenado_sin_recalcular()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = Snapshot("HISTORICO-'ñ", 123.45m, 7.89m, [DetalleVenta.Reconstruir(7, "Detalle", 1, 1m)]);
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        await EjecutarAsync(bd, """
+            UPDATE Venta SET montoTotal = @total, estado = @estado,
+                usuarioModificacion = @modificador WHERE id = @id
+            """, new MySqlParameter("@total", 987.65m), new MySqlParameter("@estado", "ANULADA"),
+            new MySqlParameter("@modificador", "otro.usuario"), new MySqlParameter("@id", id));
+        var pagina = await repositorio.ListarAsync(new(), bd.Ct);
+        var dto = Assert.Single(pagina.Items);
+        Assert.Equal(new VentaResumenDto(id, original.NroComprobante, original.Fecha, original.IdCliente,
+            original.RazonSocialCliente, 987.65m, "Anulada", original.UsuarioCreacion), dto);
+        Assert.Equal(DateTimeKind.Utc, dto.Fecha.Kind);
+        Assert.NotEqual(original.Total, dto.Total);
+    }
+
+    [MySqlFact]
+    public async Task Lista_cancelacion_previa_se_propaga_y_no_modifica_los_datos()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        using var cancelacion = new CancellationTokenSource();
+        cancelacion.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(), cancelacion.Token));
+        Assert.Equal(5L, await ContarAsync(bd, "Venta"));
+    }
+
+    [MySqlFact]
+    public async Task Lista_propaga_el_error_real_si_la_tabla_no_existe()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync(inicializar: false);
+        var error = await Assert.ThrowsAsync<MySqlException>(() => new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(), bd.Ct));
+        Assert.Equal(1146, error.Number);
+    }
+
+    [MySqlFact]
+    public async Task Lista_rechaza_paginas_tamanos_y_consulta_invalidos_sin_normalizarlos()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        await Assert.ThrowsAsync<ArgumentNullException>(() => repositorio.ListarAsync(null!, bd.Ct));
+        foreach (var valor in new[] { 0, -1, int.MinValue })
+        {
+            var pagina = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => repositorio.ListarAsync(new(valor, 10), bd.Ct));
+            Assert.Equal("Pagina", pagina.ParamName);
+            var tamano = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => repositorio.ListarAsync(new(1, valor), bd.Ct));
+            Assert.Equal("TamanoPagina", tamano.ParamName);
+        }
+        Assert.Equal(0L, await ContarAsync(bd, "Venta"));
+    }
+
+    [MySqlFact]
+    public async Task Lista_rechaza_estados_desconocidos_sin_convertirlos_en_ausencia_de_filtro()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        foreach (var estado in new[] { "Todos", "PENDIENTE", "pendiente", " Pendiente ", " ", "1", "Confirmado", "Pendiente' OR 1=1 --" })
+            await Assert.ThrowsAsync<ArgumentException>(() => repositorio.ListarAsync(new(1, 10, estado), bd.Ct));
+        Assert.Equal(5L, await ContarAsync(bd, "Venta"));
+    }
+
+    [MySqlFact]
+    public async Task Lista_desplazamiento_Int64_no_desborda_con_enteros_maximos()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        await PrepararListadoAsync(bd);
+        var pagina = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(int.MaxValue, int.MaxValue), bd.Ct);
+        Assert.Empty(pagina.Items);
+        Assert.Equal(int.MaxValue, pagina.Pagina);
+        Assert.Equal(int.MaxValue, pagina.TamanoPagina);
+        Assert.Equal(5, pagina.Total);
+        Assert.Equal(1, pagina.TotalPaginas);
+    }
+
+    [MySqlFact]
+    public async Task Lista_conteo_y_filas_comparten_snapshot_aunque_se_inserte_una_venta_entre_ambos()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var ids = await PrepararListadoAsync(bd);
+        using var configuracionConexion = bd.Fabrica.CrearConexion();
+        var opciones = new MySqlConnectionStringBuilder(configuracionConexion.ConnectionString)
+        {
+            CommandInterceptors = typeof(PausaListadoInterceptor).AssemblyQualifiedName
+        };
+        var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:MySqlConnection"] = opciones.ConnectionString
+        }).Build();
+        var pausa = new PausaListado();
+        Assert.True(PausasListado.TryAdd(opciones.Database, pausa));
+        var tarea = Task.Run(() => new MySqlVentaRepository(new ConexionMySql(configuracion)).ListarAsync(new(), bd.Ct));
+        try
+        {
+            await pausa.AntesDePagina.Task.WaitAsync(TimeSpan.FromSeconds(10), bd.Ct);
+            var nuevo = await new MySqlVentaRepository(bd.Fabrica).CrearPendienteAsync(
+                Snapshot("ENTRE-CONTEO-Y-PAGINA", 1m, 0m, [DetalleVenta.Reconstruir(99, "Nueva venta", 1, 1m)]), bd.Ct);
+            pausa.Continuar.TrySetResult();
+            var pagina = await tarea.WaitAsync(bd.Ct);
+            Assert.Equal(5, pagina.Total);
+            Assert.Equal(5, pagina.Items.Count);
+            Assert.Equal(ids.Order(), pagina.Items.Select(v => v.Id).Order());
+            Assert.DoesNotContain(pagina.Items, v => v.Id == nuevo);
+            var posterior = await new MySqlVentaRepository(bd.Fabrica).ListarAsync(new(), bd.Ct);
+            Assert.Equal(6, posterior.Total);
+            Assert.Equal(6, posterior.Items.Count);
+            Assert.Contains(posterior.Items, v => v.Id == nuevo);
+        }
+        finally
+        {
+            pausa.Continuar.TrySetResult();
+            try { await tarea.WaitAsync(TimeSpan.FromSeconds(10)); }
+            finally { PausasListado.TryRemove(opciones.Database, out _); }
+        }
+    }
+
+    private static async Task<int[]> PrepararListadoAsync(BaseDatosVentasPrueba bd)
+    {
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var estados = new[] { "PENDIENTE", "CONFIRMADA", "PENDIENTE", "CANCELADA", "ANULADA" };
+        var dias = new[] { 0, 2, 3, 1, 1 };
+        var ids = new int[5];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            ids[i] = await repositorio.CrearPendienteAsync(Snapshot($"LISTADO-{i}", 10m, 0m,
+                [DetalleVenta.Reconstruir(7, "Producto", 1, 10m)]), bd.Ct);
+            await EjecutarAsync(bd, "UPDATE Venta SET estado = @estado, fechaVenta = @fecha WHERE id = @id",
+                new MySqlParameter("@estado", estados[i]), new MySqlParameter("@fecha", Fecha.AddDays(dias[i])),
+                new MySqlParameter("@id", ids[i]));
+        }
+        return ids;
+    }
+
+    private static async Task VerificarFiltroAsync(string estado, int[] posiciones)
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var ids = await PrepararListadoAsync(bd);
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        for (var i = 0; i < posiciones.Length; i++)
+        {
+            var pagina = await repositorio.ListarAsync(new(i + 1, 1, estado), bd.Ct);
+            Assert.Equal(posiciones.Length, pagina.Total);
+            Assert.Equal(posiciones.Length, pagina.TotalPaginas);
+            var item = Assert.Single(pagina.Items);
+            Assert.Equal(ids[posiciones[i]], item.Id);
+            Assert.Equal(estado, item.Estado);
+        }
+    }
+
+    private static readonly ConcurrentDictionary<string, PausaListado> PausasListado = new(StringComparer.Ordinal);
+
+    private sealed class PausaListado
+    {
+        public TaskCompletionSource AntesDePagina { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Continuar { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    // Instrumentación exclusiva de pruebas: pausa el comando, pero nunca reemplaza sus
+    // resultados. COUNT, INSERT concurrente y SELECT se ejecutan realmente en MySQL.
+    public sealed class PausaListadoInterceptor : BaseCommandInterceptor
+    {
+        public override bool ExecuteReader(string sql, CommandBehavior behavior, ref MySqlDataReader returnValue)
+        {
+            if (sql.Contains("ORDER BY fechaVenta DESC", StringComparison.Ordinal) &&
+                PausasListado.TryGetValue(ActiveConnection.Database, out var pausa))
+            {
+                pausa.AntesDePagina.TrySetResult();
+                if (!pausa.Continuar.Task.Wait(TimeSpan.FromSeconds(10)))
+                    throw new TimeoutException("No se liberó el SELECT de la página dentro del límite de prueba.");
+            }
+            return false;
+        }
     }
 
     private static Venta Nueva(params NuevaLineaVenta[] lineas)
