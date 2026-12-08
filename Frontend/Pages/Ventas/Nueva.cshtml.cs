@@ -9,7 +9,6 @@ using PuntoMarket.Frontend.Ventas;
 
 namespace PuntoMarket.Frontend.Pages.Ventas;
 
-// PARA ARI: registrar IVentasApiClient e IReportesApiClient en FrontendBootstrap.
 public class NuevaModel(
     IVentasApiClient ventasApi,
     IClientesApiClient clientesApi,
