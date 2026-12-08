@@ -34,6 +34,11 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
     public CatalogosProductosVm? Catalogos {get;private set;}
     public IReadOnlyList<ProveedorVm> Proveedores {get;private set;}=[];
     public async Task OnGetAsync(CancellationToken ct) { LimpiarValidacionFormulario(); await Cargar(ct); }
+    public async Task<IActionResult> OnGetCodigoSugeridoAsync(string? nombre,CancellationToken ct) {
+        if(!EsAdministrador) return StatusCode(403);
+        var r=await api.CodigoSugeridoAsync(nombre?.Trim()??"",ct);
+        return new JsonResult(new { codigo=r.Ok?r.Data?.Codigo:null });
+    }
     public async Task<IActionResult> OnPostNuevoAsync(CancellationToken ct) {
         if(!EsAdministrador) return StatusCode(403);
         var campos=typeof(ProductoFormVm).GetProperties().Select(p=>p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -87,7 +92,12 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         }
         if(ModelState.IsValid) {
             var r=await api.GuardarAsync(EditarId,Form,ct);
-            if(r.Ok) {Mensaje="Producto guardado correctamente.";return RedirectToPage(Rutas());}
+            if(r.Ok) {
+                Mensaje=EditarId is null && r.Data is {} nuevo
+                    ? $"Producto guardado correctamente con el código {nuevo.Codigo}."
+                    : "Producto guardado correctamente.";
+                return RedirectToPage(Rutas());
+            }
             ErrorActual=MensajeApi(r);
             if(r.ErroresCampos is {} campos) foreach(var (campo,errores) in campos) {
                 var propiedad=EditarId is null && campo.Equals("stock",StringComparison.OrdinalIgnoreCase)
