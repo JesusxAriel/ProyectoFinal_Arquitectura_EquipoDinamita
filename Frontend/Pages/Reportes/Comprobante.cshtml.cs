@@ -27,4 +27,13 @@ public sealed class ComprobanteModel(IReportesApiClient api) : PaginaCatalogo
 
         HtmlComprobante = r.Data;
     }
+
+    public async Task<IActionResult> OnPostRegenerarAsync(CancellationToken ct)
+    {
+        var r = await api.GenerarComprobanteAsync(VentaId, ct);
+        if (r.Ok) return RedirectToPage(new { ventaId = VentaId });
+
+        ErrorComprobante = MensajeApi(r) ?? "No se pudo regenerar el comprobante.";
+        return Page();
+    }
 }

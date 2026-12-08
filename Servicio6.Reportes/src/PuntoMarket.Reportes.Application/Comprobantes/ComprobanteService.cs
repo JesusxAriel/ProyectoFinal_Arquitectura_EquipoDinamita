@@ -3,8 +3,10 @@ using PuntoMarket.Reportes.Domain;
 
 namespace PuntoMarket.Reportes.Application.Comprobantes;
 
-public sealed class ComprobanteService(IComprobanteRepository repositorio) : IComprobanteService
+public sealed class ComprobanteService(IComprobanteRepository repositorio, TimeProvider? reloj = null) : IComprobanteService
 {
+    private readonly TimeProvider reloj = reloj ?? TimeProvider.System;
+
     public async Task<ComprobanteDto?> ObtenerAsync(int ventaId, CancellationToken cancellationToken = default)
     {
         if (ventaId <= 0) return null;
@@ -13,10 +15,15 @@ public sealed class ComprobanteService(IComprobanteRepository repositorio) : ICo
         return comprobante is null ? null : Armar(comprobante);
     }
 
-    public async Task<ComprobanteGeneradoDto?> GenerarAsync(int ventaId, CancellationToken cancellationToken = default)
+    public async Task<ComprobanteGeneradoDto?> GenerarAsync(int ventaId, string usuario,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(usuario);
         var comprobante = await ObtenerAsync(ventaId, cancellationToken);
-        return comprobante is null ? null : new ComprobanteGeneradoDto(comprobante.VentaId, comprobante.NroComprobante);
+        if (comprobante is null) return null;
+
+        await repositorio.RegistrarGeneracionAsync(ventaId, usuario, reloj.GetUtcNow().UtcDateTime, cancellationToken);
+        return new ComprobanteGeneradoDto(comprobante.VentaId, comprobante.NroComprobante);
     }
 
     private static ComprobanteDto Armar(Comprobante c) => new(
@@ -32,7 +39,9 @@ public sealed class ComprobanteService(IComprobanteRepository repositorio) : ICo
         c.Descuento,
         c.Total,
         c.Total <= MontoEnLetras.MontoMaximo ? MontoEnLetras.Convertir(c.Total) : string.Empty,
-        c.Usuario);
+        c.Usuario,
+        c.GeneradoPor ?? c.Usuario,
+        HoraBolivia.DesdeUtc(c.GeneradoEn ?? c.Fecha));
 
     private static IReadOnlyList<LineaComprobanteDto> AgruparPorProducto(IReadOnlyList<LineaComprobante> lineas) =>
         lineas

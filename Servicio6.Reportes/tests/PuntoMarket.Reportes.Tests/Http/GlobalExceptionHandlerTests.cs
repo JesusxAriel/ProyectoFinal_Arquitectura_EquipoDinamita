@@ -66,7 +66,9 @@ public class GlobalExceptionHandlerTests(ReportesApiFactory fabrica) : IClassFix
             return null;
         }
 
-        public async Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, CancellationToken ct)
+        public Task RegistrarGeneracionAsync(int ventaId, string usuario, DateTime momento, CancellationToken ct) => fallo(ct);
+
+        public async Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, string usuario, DateTime momento, CancellationToken ct)
         {
             await fallo(ct);
             return false;

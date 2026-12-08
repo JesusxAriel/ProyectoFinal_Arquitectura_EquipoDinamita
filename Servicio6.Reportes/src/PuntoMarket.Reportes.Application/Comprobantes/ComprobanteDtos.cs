@@ -19,6 +19,8 @@ public sealed record ComprobanteDto(
     decimal Descuento,
     decimal Total,
     string TotalEnLetras,
-    string UsuarioVenta);
+    string UsuarioVenta,
+    string GeneradoPor,
+    DateTime GeneradoEn);
 
 public sealed record ComprobanteGeneradoDto(int VentaId, string NroComprobante);

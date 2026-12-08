@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PuntoMarket.Reportes.Api.Security;
 using PuntoMarket.Reportes.Application.Comprobantes;
+using PuntoMarket.Reportes.Application.Ports.Comunes;
 
 namespace PuntoMarket.Reportes.Api.Controllers;
 
@@ -12,8 +13,8 @@ public sealed class ComprobantesController(IComprobanteService comprobantes, IGe
 {
     [HttpPost]
     [ProducesResponseType(typeof(ComprobanteGeneradoDto), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Generar(int ventaId, CancellationToken ct) =>
-        await comprobantes.GenerarAsync(ventaId, ct) is { } generado ? Ok(generado) : NoEncontrado(ventaId);
+    public async Task<IActionResult> Generar(int ventaId, [FromServices] IUsuarioActual usuario, CancellationToken ct) =>
+        await comprobantes.GenerarAsync(ventaId, usuario.Username, ct) is { } generado ? Ok(generado) : NoEncontrado(ventaId);
 
     [HttpGet]
     [Produces("text/html")]

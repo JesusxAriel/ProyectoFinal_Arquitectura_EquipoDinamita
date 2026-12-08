@@ -18,12 +18,19 @@ public class GeneradorComprobanteHtmlTests
         var subtotal = lineas.Sum(l => l.Importe);
         var total = subtotal - descuento;
         return new ComprobanteDto(12, "V-20261208-0012", Momento, "1234567", razonSocial, anulada, motivo, lineas,
-            subtotal, descuento, total, MontoEnLetras.Convertir(total), "jperez");
+            subtotal, descuento, total, MontoEnLetras.Convertir(total), "jperez",
+            "mlopez", new DateTime(2026, 12, 9, 14, 5, 0));
     }
 
     private static string Html(ComprobanteDto dto, string? logo = null) =>
         new GeneradorComprobanteHtml(Options.Create(new ComprobanteHtmlOpciones { LogoUrl = logo }), NullLogger<GeneradorComprobanteHtml>.Instance)
             .GenerarHtml(dto);
+
+    [Fact]
+    public void El_pie_indica_cuando_y_quien_genero_el_comprobante()
+    {
+        Assert.Contains("Generado el 09/12/2026 14:05 (hora de Bolivia) por mlopez", Html(Dto()));
+    }
 
     [Fact]
     public void Comprobante_normal_trae_los_datos_con_ortografia_correcta_y_sin_marca_de_anulado()

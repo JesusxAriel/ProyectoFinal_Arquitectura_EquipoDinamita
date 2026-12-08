@@ -17,6 +17,11 @@
                 <button type="button" class="btn btn-primary" onclick="window.print()">
                     <i class="bi bi-printer" aria-hidden="true"></i> Imprimir / Guardar como PDF
                 </button>
+                <form method="post" asp-page-handler="Regenerar" asp-route-ventaId="@Model.VentaId">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Regenerar
+                    </button>
+                </form>
             }
             <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Volver a la lista de ventas</a>
         </div>

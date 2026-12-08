@@ -186,6 +186,7 @@ public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
     private static string Pie(ComprobanteDto comprobante) => $"""
         <footer class="pie">
         <p class="generado">Atendido por {Esc(comprobante.UsuarioVenta)} el {comprobante.FechaVenta.ToString("dd/MM/yyyy HH:mm:ss", Cultura)}</p>
+        <p class="generado">Generado el {comprobante.GeneradoEn.ToString("dd/MM/yyyy HH:mm", Cultura)} (hora de Bolivia) por {Esc(comprobante.GeneradoPor)}</p>
         <p class="gracias">Gracias por su compra</p>
         </footer>
         """;

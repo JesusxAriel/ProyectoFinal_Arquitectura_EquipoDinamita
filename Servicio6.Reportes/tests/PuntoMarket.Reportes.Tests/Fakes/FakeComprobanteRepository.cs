@@ -20,10 +20,16 @@ public sealed class FakeComprobanteRepository : IComprobanteRepository
     public Task<Comprobante?> ObtenerAsync(int ventaId, CancellationToken ct) =>
         Task.FromResult(_datos.GetValueOrDefault(ventaId));
 
-    public Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, CancellationToken ct)
+    public Task RegistrarGeneracionAsync(int ventaId, string usuario, DateTime momento, CancellationToken ct)
+    {
+        _datos[ventaId].RegistrarGeneracion(usuario, momento);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> MarcarAnuladoAsync(int ventaId, string motivo, string usuario, DateTime momento, CancellationToken ct)
     {
         if (!_datos.TryGetValue(ventaId, out var comprobante)) return Task.FromResult(false);
-        comprobante.Anular(motivo);
+        comprobante.Anular(motivo, usuario, momento);
         return Task.FromResult(true);
     }
 }

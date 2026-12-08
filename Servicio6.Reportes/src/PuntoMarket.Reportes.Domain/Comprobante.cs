@@ -25,6 +25,10 @@ public sealed class Comprobante
     public decimal Total { get; }
     public EstadoComprobante Estado { get; private set; }
     public string? MotivoAnulacion { get; private set; }
+    public string? GeneradoPor { get; private set; }
+    public DateTime? GeneradoEn { get; private set; }
+    public string? AnuladoPor { get; private set; }
+    public DateTime? AnuladoEn { get; private set; }
 
     private Comprobante(int ventaId, string nroComprobante, DateTime fecha, string usuario, ClienteComprobante cliente,
         IReadOnlyList<LineaComprobante> lineas, decimal subtotal, decimal descuento, decimal total,
@@ -63,10 +67,23 @@ public sealed class Comprobante
 
     public static Comprobante Restaurar(int ventaId, string nroComprobante, DateTime fecha, string usuario,
         ClienteComprobante cliente, IReadOnlyList<LineaComprobante> lineas, decimal subtotal, decimal descuento,
-        decimal total, EstadoComprobante estado, string? motivoAnulacion) =>
-        new(ventaId, nroComprobante, fecha, usuario, cliente, lineas, subtotal, descuento, total, estado, motivoAnulacion);
+        decimal total, EstadoComprobante estado, string? motivoAnulacion, string? generadoPor = null,
+        DateTime? generadoEn = null, string? anuladoPor = null, DateTime? anuladoEn = null) =>
+        new(ventaId, nroComprobante, fecha, usuario, cliente, lineas, subtotal, descuento, total, estado, motivoAnulacion)
+        {
+            GeneradoPor = generadoPor,
+            GeneradoEn = generadoEn,
+            AnuladoPor = anuladoPor,
+            AnuladoEn = anuladoEn
+        };
 
-    public Result Anular(string? motivo)
+    public void RegistrarGeneracion(string usuario, DateTime momento)
+    {
+        GeneradoPor = usuario;
+        GeneradoEn = momento;
+    }
+
+    public Result Anular(string? motivo, string? usuario = null, DateTime? momento = null)
     {
         if (string.IsNullOrWhiteSpace(motivo)) return Result.Fail("El motivo de la anulación es obligatorio.");
         if (Estado == EstadoComprobante.Anulada) return Result.Ok();
@@ -74,6 +91,8 @@ public sealed class Comprobante
         var limpio = motivo.Trim();
         MotivoAnulacion = limpio.Length > MotivoMaxLength ? limpio[..MotivoMaxLength] : limpio;
         Estado = EstadoComprobante.Anulada;
+        AnuladoPor = usuario;
+        AnuladoEn = momento;
         return Result.Ok();
     }
 }

@@ -38,6 +38,19 @@ public class ManejadorEventosVentaTests
     }
 
     [Fact]
+    public async Task La_generacion_automatica_y_la_anulacion_registran_al_usuario_del_evento()
+    {
+        await _manejador.ManejarAsync(Confirmada(), CancellationToken.None);
+        await _manejador.ManejarAsync(Anulada() with { Usuario = "admin" }, CancellationToken.None);
+
+        var guardado = await _comprobantes.ObtenerAsync(12, CancellationToken.None);
+        Assert.Equal("jperez", guardado!.GeneradoPor);
+        Assert.NotNull(guardado.GeneradoEn);
+        Assert.Equal("admin", guardado.AnuladoPor);
+        Assert.NotNull(guardado.AnuladoEn);
+    }
+
+    [Fact]
     public async Task Confirmada_con_el_mismo_mensajeId_dos_veces_no_duplica()
     {
         await _manejador.ManejarAsync(Confirmada("m-1"), CancellationToken.None);

@@ -58,9 +58,9 @@ public class RepositoriosMySqlTests : BaseDeDatosDePrueba
         var repositorio = new MySqlComprobanteRepository(DataSource);
         await repositorio.GuardarAsync(Ejemplo(), default);
 
-        Assert.True(await repositorio.MarcarAnuladoAsync(12, "Primer motivo", default));
-        Assert.True(await repositorio.MarcarAnuladoAsync(12, "Segundo motivo", default));
-        Assert.False(await repositorio.MarcarAnuladoAsync(999, "No existe", default));
+        Assert.True(await repositorio.MarcarAnuladoAsync(12, "Primer motivo", "admin", DateTime.UtcNow, default));
+        Assert.True(await repositorio.MarcarAnuladoAsync(12, "Segundo motivo", "otro", DateTime.UtcNow, default));
+        Assert.False(await repositorio.MarcarAnuladoAsync(999, "No existe", "admin", DateTime.UtcNow, default));
 
         var leido = await repositorio.ObtenerAsync(12, default);
         Assert.Equal(EstadoComprobante.Anulada, leido!.Estado);

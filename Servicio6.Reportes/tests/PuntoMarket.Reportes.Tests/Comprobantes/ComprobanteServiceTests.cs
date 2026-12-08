@@ -78,7 +78,7 @@ public class ComprobanteServiceTests
     public async Task Devuelve_null_si_la_venta_no_existe_o_el_identificador_no_es_valido(int ventaId)
     {
         Assert.Null(await _servicio.ObtenerAsync(ventaId));
-        Assert.Null(await _servicio.GenerarAsync(ventaId));
+        Assert.Null(await _servicio.GenerarAsync(ventaId, "mlopez"));
     }
 
     [Fact]
@@ -86,9 +86,30 @@ public class ComprobanteServiceTests
     {
         await _repositorio.GuardarAsync(ComprobanteEjemplo.Crear(), CancellationToken.None);
 
-        var generado = await _servicio.GenerarAsync(12);
+        var generado = await _servicio.GenerarAsync(12, "mlopez");
 
         Assert.Equal(new ComprobanteGeneradoDto(12, "V-20261208-0012"), generado);
+    }
+
+    [Fact]
+    public async Task Regenerar_registra_quien_lo_hizo_y_cuando_en_hora_de_Bolivia()
+    {
+        var comprobante = ComprobanteEjemplo.Crear();
+        comprobante.RegistrarGeneracion("jperez", new DateTime(2026, 12, 8, 10, 30, 0, DateTimeKind.Utc));
+        await _repositorio.GuardarAsync(comprobante, CancellationToken.None);
+        var servicio = new ComprobanteService(_repositorio, new RelojFijo(new DateTime(2026, 12, 9, 2, 15, 0, DateTimeKind.Utc)));
+
+        await servicio.GenerarAsync(12, "mlopez");
+        var dto = await servicio.ObtenerAsync(12);
+
+        Assert.Equal("mlopez", dto!.GeneradoPor);
+        Assert.Equal(new DateTime(2026, 12, 8, 22, 15, 0), dto.GeneradoEn);
+        Assert.Equal("jperez", dto.UsuarioVenta);
+    }
+
+    private sealed class RelojFijo(DateTime momento) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(momento);
     }
 
     [Fact]

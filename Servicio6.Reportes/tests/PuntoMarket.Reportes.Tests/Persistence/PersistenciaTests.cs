@@ -44,6 +44,18 @@ public class PersistenciaTests
     }
 
     [Fact]
+    public void La_migracion_de_auditoria_agrega_las_columnas_solo_si_faltan_y_no_borra_datos()
+    {
+        var sql = ReportesSql.LeerMigraciones().Last();
+
+        Assert.Contains("IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS", sql);
+        foreach (var columna in new[] { "generado_por", "generado_en", "anulado_por", "anulado_en" })
+            Assert.Contains($"ADD COLUMN {columna} ", sql);
+        Assert.DoesNotContain("DROP TABLE", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("DROP COLUMN", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Sin_cadena_de_conexion_el_registro_falla_con_un_mensaje_claro()
     {
         var configuracion = new ConfigurationBuilder().Build();
@@ -86,7 +98,7 @@ public class PersistenciaTests
     {
         var repositorio = new FakeComprobanteRepository();
 
-        Assert.False(await repositorio.MarcarAnuladoAsync(99, "Motivo", CancellationToken.None));
+        Assert.False(await repositorio.MarcarAnuladoAsync(99, "Motivo", "admin", DateTime.UtcNow, CancellationToken.None));
     }
 
     [Fact]
