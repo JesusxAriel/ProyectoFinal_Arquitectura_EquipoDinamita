@@ -29,7 +29,15 @@ Contrato completo: [docs/contratos/api-ventas.md](../docs/contratos/api-ventas.m
 
 ## Descuento
 
-Patrón Strategy: el cliente genérico no tiene descuento (`SinDescuento`) y los demás reciben 5 % (`DescuentoEstandar`).
+Patrón Strategy: descuento por volumen según el subtotal, igual para todos los clientes (incluido el genérico).
+
+| Subtotal | Estrategia | Descuento |
+|---|---|---|
+| Menor que Bs. 200,00 | `SinDescuento` | 0 % |
+| Desde Bs. 200,00 y menor que Bs. 500,00 | `DescuentoBasico` | 3 % |
+| Desde Bs. 500,00 | `DescuentoPreferencial` | 5 % |
+
+Cada tramo implementa `IEstrategiaDescuento`; `SelectorDeEstrategia` elige según el subtotal y `Venta` solo conoce la interfaz y `CalculadoraDeDescuento`. La pantalla de nueva venta pregunta a `GET /api/ventas/descuento-estimado`, así la regla no se repite fuera del dominio. Las ventas ya guardadas no se recalculan.
 
 ## Confiabilidad
 
