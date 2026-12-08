@@ -29,9 +29,7 @@ builder.Services.AddHttpClient<IProveedorApiClient,ProveedorApiAdapter>(http => 
 });
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = _ =>
     new BadRequestObjectResult(new ProblemDetails {Status=400,Title="Datos inválidos",Detail="Revise los tipos y formatos de la solicitud.",Extensions={["code"]="Solicitud.Invalida"}}));
-// PENDIENTE (Leo): repositorio de stock (IStockRepository) y de mensajes procesados
-// (IMensajesProcesadosRepository). Al descomentar esta línea se activa el consumidor.
-// builder.Services.AddProductosStock();
+builder.Services.AddProductosStock();
 
 // Consumidor de RabbitMQ (venta.creada y venta.anulada). Solo se registra si ya están sus
 // repositorios: sin ellos no podría procesar nada y RabbitMQ descartaría las ventas recibidas.

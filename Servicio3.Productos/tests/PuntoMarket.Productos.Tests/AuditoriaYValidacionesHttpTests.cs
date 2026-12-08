@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -38,6 +39,7 @@ public sealed class AuditoriaYValidacionesHttpTests
             }));
             builder.ConfigureServices(services =>
             {
+                services.RemoveAll<IHostedService>();
                 if (source is null) services.AddSingleton<IProductoRepository>(Repo);
                 else { services.RemoveAll<NpgsqlDataSource>(); services.AddSingleton(source); }
                 services.AddScoped<IProveedorApiClient, ReglasYCasesTests.Proveedor>();
