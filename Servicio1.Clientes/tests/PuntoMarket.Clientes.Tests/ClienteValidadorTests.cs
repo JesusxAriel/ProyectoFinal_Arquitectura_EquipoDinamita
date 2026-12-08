@@ -59,6 +59,23 @@ public class ClienteValidadorTests
         Assert.Contains("razonSocial", r.Error.Fields!.Keys);
     }
 
+    [Theory]
+    [InlineData("....")]
+    [InlineData("----")]
+    [InlineData("...")]
+    [InlineData("- . -")]
+    [InlineData("()")]
+    [InlineData("& /")]
+    public void RazonSocial_sin_letras_ni_digitos_se_rechaza(string razon)
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", razon, null, null));
+
+        Assert.True(r.IsFailure);
+        Assert.Contains(
+            "La razón social debe contener al menos una letra o un dígito.",
+            r.Error.Fields!["razonSocial"]);
+    }
+
     [Fact]
     public void RazonSocial_con_solo_espacios_se_rechaza()
     {
@@ -131,6 +148,19 @@ public class ClienteValidadorTests
 
         Assert.True(r.IsSuccess);
         Assert.Equal("Ñandú & Hijos S.R.L.", r.Value.RazonSocial);
+    }
+
+    [Theory]
+    [InlineData("S.R.L.")]
+    [InlineData("3M")]
+    [InlineData("7")]
+    [InlineData("Ñandú & Hijos")]
+    public void RazonSocial_acepta_letras_o_digitos_con_puntuacion(string razon)
+    {
+        var r = ClienteValidador.Validar(new DatosCliente("12345", razon, null, null));
+
+        Assert.True(r.IsSuccess);
+        Assert.Equal(razon, r.Value.RazonSocial);
     }
 
     [Theory]
