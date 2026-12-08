@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using PuntoMarket.Reportes.Application.Ports;
+using PuntoMarket.Reportes.Infrastructure.Http;
 using PuntoMarket.Reportes.Infrastructure.Ventas;
 
 namespace PuntoMarket.Reportes.Infrastructure.DependencyInjection;
@@ -20,7 +21,7 @@ public static class AgregarClienteVentas
         services.AddHttpClient<IVentasClient, VentasHttpClient>(http => http.BaseAddress = direccion)
             .AddStandardResilienceHandler(opciones =>
             {
-                ResilienciaVentas.Configurar(opciones);
+                ResilienciaHttp.Configurar(opciones);
                 ajustarResiliencia?.Invoke(opciones);
             });
         return services;

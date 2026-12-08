@@ -26,7 +26,7 @@ public class ResumenEndpointsTests(ReportesApiFactory fabrica) : IClassFixture<R
         var r = await Cliente().GetAsync("/api/reportes/resumen");
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("""{"porProducto":[],"porDia":[]}""", await r.Content.ReadAsStringAsync());
+        Assert.Equal("""{"porProducto":[],"porDia":[],"porCategoria":[],"avisoCategorias":null}""", await r.Content.ReadAsStringAsync());
     }
 
     [Fact]

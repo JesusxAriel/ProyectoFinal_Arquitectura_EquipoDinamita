@@ -20,7 +20,8 @@ Contrato completo: [docs/contratos/api-reportes.md](../docs/contratos/api-report
 |---|---|
 | Comprobante | Base propia, alimentada por `venta.confirmada` y `venta.anulada` |
 | Lista de ventas | Servicio de Ventas por HTTP |
-| Resumen | Base propia, alimentada por los eventos de Ventas |
+| Resumen: por producto y por día | Ventas (eventos guardados en la base propia) |
+| Resumen: por categoría | Ventas (eventos) y Productos (categoría de cada producto, por HTTP) |
 
 ## Auditoría del comprobante
 
@@ -28,11 +29,11 @@ Contrato completo: [docs/contratos/api-reportes.md](../docs/contratos/api-report
 
 ## Resiliencia e idempotencia
 
-Las llamadas a Ventas usan reintentos, tiempo límite y Circuit Breaker. La tabla `ProcessedMessages` descarta eventos repetidos.
+Las llamadas HTTP a otros servicios usan reintentos, tiempo límite y Circuit Breaker. Si Productos no responde, el resumen muestra los demás gráficos y un aviso. La tabla `ProcessedMessages` descarta eventos repetidos.
 
 ## Configuración
 
-`ConnectionStrings__MySqlConnection`, `RabbitMQ__*`, `Ventas__BaseUrl` y `Authentication__Jwt__*`.
+`ConnectionStrings__MySqlConnection`, `RabbitMQ__*`, `Ventas__BaseUrl`, `Productos__BaseUrl` y `Authentication__Jwt__*`.
 
 ## Pruebas
 

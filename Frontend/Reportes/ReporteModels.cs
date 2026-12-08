@@ -17,9 +17,16 @@ public sealed record ResumenDiaVm(
     [property: JsonPropertyName("fecha")] DateOnly Fecha,
     [property: JsonPropertyName("total")] decimal Total);
 
+public sealed record ResumenCategoriaVm(
+    [property: JsonPropertyName("categoria")] string Categoria,
+    [property: JsonPropertyName("unidades")] long Unidades,
+    [property: JsonPropertyName("monto")] decimal Monto);
+
 public sealed record ResumenReportesVm(
     [property: JsonPropertyName("porProducto")] IReadOnlyList<ResumenProductoVm> PorProducto,
-    [property: JsonPropertyName("porDia")] IReadOnlyList<ResumenDiaVm> PorDia);
+    [property: JsonPropertyName("porDia")] IReadOnlyList<ResumenDiaVm> PorDia,
+    [property: JsonPropertyName("porCategoria")] IReadOnlyList<ResumenCategoriaVm>? PorCategoria = null,
+    [property: JsonPropertyName("avisoCategorias")] string? AvisoCategorias = null);
 
 public sealed record ListaVentasReporteVm(
     [property: JsonPropertyName("items")] IReadOnlyList<VentaResumenVm> Items,

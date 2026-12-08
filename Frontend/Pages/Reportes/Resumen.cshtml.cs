@@ -21,6 +21,12 @@ public sealed class ResumenModel(IReportesApiClient api) : PaginaCatalogo
     public string TotalesDiasJson => JsonSerializer.Serialize(
         Resumen?.PorDia.Select(x => x.Total) ?? []);
 
+    public IReadOnlyList<ResumenCategoriaVm> Categorias => Resumen?.PorCategoria ?? [];
+
+    public string EtiquetasCategoriasJson => JsonSerializer.Serialize(Categorias.Select(x => x.Categoria));
+
+    public string MontosCategoriasJson => JsonSerializer.Serialize(Categorias.Select(x => x.Monto));
+
     public async Task OnGetAsync(CancellationToken ct)
     {
         var r = await api.ObtenerResumenAsync(ct);

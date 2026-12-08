@@ -23,11 +23,13 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
     public FakeComprobanteRepository Comprobantes { get; } = new();
     public FakeVentasClient Ventas { get; } = new();
     public FakeConsultasResumen Consultas { get; } = new();
+    public FakeProductosClient Productos { get; } = new();
 
     public ReportesApiFactory()
     {
         Environment.SetEnvironmentVariable("ConnectionStrings__MySqlConnection", "Server=localhost;Database=reportes;User ID=prueba;Password=prueba");
         Environment.SetEnvironmentVariable("Ventas__BaseUrl", "http://ventas-ms:8080");
+        Environment.SetEnvironmentVariable("Productos__BaseUrl", "http://productos-ms:8080");
         Environment.SetEnvironmentVariable("RabbitMQ__Host", "localhost");
         Environment.SetEnvironmentVariable("RabbitMQ__User", "prueba");
         Environment.SetEnvironmentVariable("RabbitMQ__Password", "prueba");
@@ -45,6 +47,8 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
             servicios.AddSingleton<IConsultaTendenciaDeVentas>(Consultas);
             servicios.RemoveAll<IVentasClient>();
             servicios.AddSingleton<IVentasClient>(Ventas);
+            servicios.RemoveAll<IProductosClient>();
+            servicios.AddSingleton<IProductosClient>(Productos);
 
             servicios.AddAuthentication("Prueba").AddScheme<AuthenticationSchemeOptions, EsquemaDePrueba>("Prueba", _ => { });
             servicios.PostConfigure<AuthenticationOptions>(o =>
