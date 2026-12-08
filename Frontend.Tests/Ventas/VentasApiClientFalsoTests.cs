@@ -17,10 +17,14 @@ public sealed class VentasApiClientFalsoTests
         Assert.Equal(2, pagina.Data.TotalPaginas);
         Assert.Equal(10, pagina.Data.Items.Count);
         Assert.Equal(2, segundaPagina.Data!.Items.Count);
-        Assert.Equal(3, pagina.Data.Items.Concat(segundaPagina.Data.Items).Count(v => v.Estado == "Pendiente"));
-        Assert.Equal(3, pagina.Data.Items.Concat(segundaPagina.Data.Items).Count(v => v.Estado == "Confirmada"));
-        Assert.Equal(3, pagina.Data.Items.Concat(segundaPagina.Data.Items).Count(v => v.Estado == "Anulada"));
-        Assert.Equal(3, pagina.Data.Items.Concat(segundaPagina.Data.Items).Count(v => v.Estado == "Cancelada"));
+        var ventas = pagina.Data.Items.Concat(segundaPagina.Data.Items).ToArray();
+        Assert.Contains(ventas, venta => venta.Id == 1);
+        Assert.Contains(ventas, venta => venta.Id == 2);
+        Assert.Contains(ventas, venta => venta.Id == 3);
+        Assert.Equal(3, ventas.Count(v => v.Estado == "Pendiente"));
+        Assert.Equal(3, ventas.Count(v => v.Estado == "Confirmada"));
+        Assert.Equal(3, ventas.Count(v => v.Estado == "Anulada"));
+        Assert.Equal(3, ventas.Count(v => v.Estado == "Cancelada"));
     }
 
     [Theory]
@@ -124,6 +128,7 @@ public sealed class VentasApiClientFalsoTests
         var primeraConsulta = await api.ObtenerAsync(creada.Data!.VentaId, default);
         var segundaConsulta = await api.ObtenerAsync(creada.Data.VentaId, default);
 
+        Assert.Equal(13, creada.Data.VentaId);
         Assert.Equal("Pendiente", primeraConsulta.Data!.Estado);
         Assert.Equal("Confirmada", segundaConsulta.Data!.Estado);
     }

@@ -155,7 +155,6 @@
             </div>
         }
     </section>
-</div>
 
 @if (Model.Detalle is { } detalle)
 {
@@ -210,6 +209,29 @@
                             <dt class="col-sm-4">Motivo de anulación</dt><dd class="col-sm-8">@detalle.MotivoAnulacion</dd>
                         }
                     </dl>
+                    @if (Model.EsAdministrador && detalle.Estado == "Confirmada")
+                    {
+                        <hr />
+                        @if (Model.MensajeMotivoError is not null)
+                        {
+                            <div class="alert alert-danger" role="alert">@Model.MensajeMotivoError</div>
+                        }
+                        <form method="post" asp-page-handler="Anular"
+                              asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina"
+                              data-anular-form>
+                            <input type="hidden" name="id" value="@detalle.Id" />
+                            <p>¿Desea anular la venta @detalle.NroComprobante? Esta acción devolverá el stock.</p>
+                            <div class="mb-3">
+                                <label asp-for="Motivo" class="form-label">Motivo de anulación *</label>
+                                <textarea asp-for="Motivo" class="form-control" rows="3" maxlength="255"
+                                          required aria-describedby="motivo-anulacion-ayuda"></textarea>
+                                <small id="motivo-anulacion-ayuda" class="text-secondary">El motivo admite hasta 255 caracteres.</small>
+                            </div>
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-danger" data-anular-submit>Confirmar anulación</button>
+                            </div>
+                        </form>
+                    }
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
@@ -218,6 +240,7 @@
         </div>
     </div>
 }
+</div>
 
 @section Styles {
     <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
@@ -225,4 +248,5 @@
 
 @section Scripts {
     <script type="module" src="~/js/catalogos-modales.mjs" asp-append-version="true"></script>
+    <script type="module" src="~/js/ventas-historial.mjs" asp-append-version="true"></script>
 }

@@ -6,10 +6,12 @@ using PuntoMarket.Frontend.Ventas;
 
 namespace PuntoMarket.Frontend.Pages.Ventas;
 
+[AutoValidateAntiforgeryToken]
 public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
 {
     private const int TamanoPagina = 10;
     private const string ErrorListadoPredeterminado = "No se pudo cargar el historial de ventas. Inténtelo de nuevo.";
+    private const string ErrorDetallePredeterminado = "No se pudo cargar el detalle de la venta. Inténtelo de nuevo.";
     private static readonly string[] EstadosValidos = ["Pendiente", "Confirmada", "Anulada", "Cancelada"];
 
     [BindProperty(SupportsGet = true)]
@@ -18,12 +20,16 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
     [BindProperty(SupportsGet = true)]
     public int Pagina { get; set; } = 1;
 
+    [BindProperty]
+    public string? Motivo { get; set; }
+
     [TempData]
     public string? Mensaje { get; set; }
 
     public PaginaVentasVm? Resultado { get; private set; }
     public VentaDetalleVm? Detalle { get; private set; }
     public string? MensajeError { get; private set; }
+    public string? MensajeMotivoError { get; private set; }
     public static IReadOnlyList<string> EstadosDisponibles { get; } =
         ["Todos", "Pendiente", "Confirmada", "Anulada", "Cancelada"];
 
@@ -45,9 +51,61 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
         if (detalle.Ok && detalle.Data is not null)
             Detalle = detalle.Data;
         else
-            MensajeError = MensajeApi(detalle) ?? "No se pudo cargar el detalle de la venta. Inténtelo de nuevo.";
+            MensajeError = MensajeApi(detalle) ?? ErrorDetallePredeterminado;
 
         await CargarAsync(ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAnularAsync(int id, CancellationToken ct)
+    {
+        if (!EsAdministrador)
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            MensajeError = "No tiene permiso para anular ventas.";
+            return Page();
+        }
+
+        if (id <= 0)
+        {
+            MensajeError = "El identificador de la venta no es válido.";
+            return Page();
+        }
+
+        Motivo = (Motivo ?? string.Empty).Trim();
+        if (Motivo.Length == 0)
+        {
+            MensajeMotivoError = "El motivo es obligatorio.";
+            await RestaurarVistaAnulacionAsync(id, ct);
+            return Page();
+        }
+
+        if (Motivo.Length > 255)
+        {
+            MensajeMotivoError = "El motivo admite hasta 255 caracteres.";
+            await RestaurarVistaAnulacionAsync(id, ct);
+            return Page();
+        }
+
+        var detalle = await ventasApi.ObtenerAsync(id, ct);
+        if (!detalle.Ok || detalle.Data is null)
+        {
+            MensajeError = MensajeApi(detalle) ?? ErrorDetallePredeterminado;
+            await CargarAsync(ct);
+            return Page();
+        }
+
+        var venta = detalle.Data;
+        Detalle = venta;
+        var anulacion = await ventasApi.AnularAsync(id, Motivo, ct);
+        if (anulacion.Ok && anulacion.Data is not null)
+        {
+            Mensaje = $"La venta {venta.NroComprobante} fue anulada.";
+            return RedirectToPage("/Ventas/Historial", new { Estado, Pagina });
+        }
+
+        MensajeError = MensajeApi(anulacion) ?? "No se pudo anular la venta. Inténtelo de nuevo.";
+        await RestaurarVistaAnulacionAsync(id, ct);
         return Page();
     }
 
@@ -82,5 +140,16 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
         }
 
         Resultado = resultado.Data;
+    }
+
+    private async Task RestaurarVistaAnulacionAsync(int id, CancellationToken ct)
+    {
+        var detalle = await ventasApi.ObtenerAsync(id, ct);
+        if (detalle.Ok && detalle.Data is not null)
+            Detalle = detalle.Data;
+        else
+            MensajeError ??= MensajeApi(detalle) ?? ErrorDetallePredeterminado;
+
+        await CargarAsync(ct);
     }
 }
