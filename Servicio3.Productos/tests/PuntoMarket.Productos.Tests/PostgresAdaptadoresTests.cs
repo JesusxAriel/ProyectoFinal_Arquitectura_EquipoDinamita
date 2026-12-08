@@ -27,7 +27,7 @@ public sealed class PostgresAdaptadoresTests
     public async Task DescuentoRechazaLineasInvalidasAntesDeConectar(IReadOnlyList<LineaStock>? lineas)
     {
         await using var source = Source();
-        var resultado = await new PostgresStockRepository(source).DescontarAsync(lineas!, default);
+        var resultado = await new PostgresStockRepository(source).DescontarAsync(lineas!, "caja", default);
         Assert.True(resultado.IsFailure);
         Assert.Equal(ErrorType.Validation, resultado.Error.Type);
         Assert.Equal("Stock.LineasInvalidas", resultado.Error.Code);
@@ -38,7 +38,7 @@ public sealed class PostgresAdaptadoresTests
     public async Task RestauracionRechazaLineasInvalidasAntesDeConectar(IReadOnlyList<LineaStock>? lineas)
     {
         await using var source = Source();
-        var error = await Assert.ThrowsAsync<ArgumentException>(() => new PostgresStockRepository(source).RestaurarAsync(lineas!, default));
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => new PostgresStockRepository(source).RestaurarAsync(lineas!, "caja", default));
         Assert.Equal("lineas", error.ParamName);
     }
 
@@ -52,8 +52,8 @@ public sealed class PostgresAdaptadoresTests
         var mensajes = new PostgresMensajesProcesadosRepository(source);
         var lineas = new[] { new LineaStock(1, 1) };
         var id = Guid.NewGuid().ToString();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stock.DescontarAsync(lineas, cancelacion.Token));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stock.RestaurarAsync(lineas, cancelacion.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stock.DescontarAsync(lineas, "caja", cancelacion.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stock.RestaurarAsync(lineas, "caja", cancelacion.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => mensajes.YaProcesadoAsync(id, cancelacion.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => mensajes.MarcarAsync(id, cancelacion.Token));
     }

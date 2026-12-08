@@ -29,7 +29,7 @@ public sealed class PostgresSeedTests
         Assert.Equal("proveedor-fixture", arroz.ProveedorId);
         Assert.Equal("seed-desarrollo", arroz.IdUsuarioCreacion);
         Assert.Equal(existente.Value, (await e.Repo.ObtenerAsync(existente.Value.Id, default)).Value);
-        Assert.True((await new PostgresStockRepository(e.Source).DescontarAsync([new(arroz.Id, 3)], default)).IsSuccess);
+        Assert.True((await new PostgresStockRepository(e.Source).DescontarAsync([new(arroz.Id, 3)], "caja", default)).IsSuccess);
 
         await inicializador.InicializarAsync(true);
         await inicializador.InicializarAsync(true);

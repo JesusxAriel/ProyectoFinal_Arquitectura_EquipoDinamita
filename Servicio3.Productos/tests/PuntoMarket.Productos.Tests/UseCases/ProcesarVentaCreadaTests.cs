@@ -23,6 +23,7 @@ public sealed class ProcesarVentaCreadaTests
         Assert.Equal(8, entorno.Stock.Cantidades[3]);
         Assert.Equal(varios ? 4 : 5, entorno.Stock.Cantidades[7]);
         Assert.Equal(evento.Lineas.Select(l => new LineaStock(l.ProductoId, l.Cantidad)), entorno.Stock.UltimoDescuento);
+        Assert.Equal(evento.Usuario, Assert.Single(entorno.Stock.Usuarios));
         var publicacion = Assert.Single(entorno.Publicador.Publicaciones);
         Assert.Equal("stock.descontado", publicacion.RoutingKey);
         var respuesta = Assert.IsType<StockDescontadoEvento>(publicacion.Evento);

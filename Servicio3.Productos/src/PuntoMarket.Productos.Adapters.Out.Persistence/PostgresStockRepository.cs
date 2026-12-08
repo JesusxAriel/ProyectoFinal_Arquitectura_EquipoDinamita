@@ -14,8 +14,9 @@ public sealed class PostgresStockRepository : IStockRepository
         this.source = source;
     }
 
-    public async Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
+    public async Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(usuario);
         ct.ThrowIfCancellationRequested();
         var preparadas = Preparar(lineas, ct);
         if (preparadas.IsFailure) return Result.Failure(preparadas.Error);
@@ -25,11 +26,12 @@ public sealed class PostgresStockRepository : IStockRepository
         foreach (var linea in preparadas.Value)
         {
             await using var descontar = new NpgsqlCommand("""
-                UPDATE producto SET stock=stock-@cantidad,fecha_actualizacion=now()
+                UPDATE producto SET stock=stock-@cantidad,id_usuario_actualizacion=@usuario,fecha_actualizacion=now()
                 WHERE id=@id AND esta_activo AND stock>=@cantidad
                 """, conexion, transaccion);
             descontar.Parameters.AddWithValue("id", linea.ProductoId);
             descontar.Parameters.AddWithValue("cantidad", linea.Cantidad);
+            descontar.Parameters.AddWithValue("usuario", usuario);
             if (await descontar.ExecuteNonQueryAsync(ct) == 1) continue;
 
             return Result.Failure(await ExplicarRechazoAsync(conexion, transaccion, linea.ProductoId, ct));
@@ -38,8 +40,9 @@ public sealed class PostgresStockRepository : IStockRepository
         return Result.Success();
     }
 
-    public async Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
+    public async Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(usuario);
         ct.ThrowIfCancellationRequested();
         var preparadas = Preparar(lineas, ct);
         if (preparadas.IsFailure) throw new ArgumentException(preparadas.Error.Message, nameof(lineas));
@@ -49,11 +52,12 @@ public sealed class PostgresStockRepository : IStockRepository
         foreach (var linea in preparadas.Value)
         {
             await using var restaurar = new NpgsqlCommand("""
-                UPDATE producto SET stock=stock+@cantidad,fecha_actualizacion=now()
+                UPDATE producto SET stock=stock+@cantidad,id_usuario_actualizacion=@usuario,fecha_actualizacion=now()
                 WHERE id=@id AND stock<=@maximo
                 """, conexion, transaccion);
             restaurar.Parameters.AddWithValue("id", linea.ProductoId);
             restaurar.Parameters.AddWithValue("cantidad", linea.Cantidad);
+            restaurar.Parameters.AddWithValue("usuario", usuario);
             restaurar.Parameters.AddWithValue("maximo", int.MaxValue - linea.Cantidad);
             if (await restaurar.ExecuteNonQueryAsync(ct) == 1) continue;
 

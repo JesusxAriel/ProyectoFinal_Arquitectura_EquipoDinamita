@@ -22,6 +22,7 @@ public sealed class ProcesarVentaAnuladaTests
         Assert.Equal(12, entorno.Stock.Cantidades[3]);
         Assert.Equal(varios ? 6 : 5, entorno.Stock.Cantidades[7]);
         Assert.Equal(evento.Lineas.Select(l => new LineaStock(l.ProductoId, l.Cantidad)), entorno.Stock.UltimaRestauracion);
+        Assert.Equal(evento.Usuario, Assert.Single(entorno.Stock.Usuarios));
         Assert.Equal(evento.MensajeId, Assert.Single(entorno.Mensajes.Procesados));
         Assert.Equal(evento.MensajeId, Assert.Single(entorno.Mensajes.Consultados));
         Assert.Empty(entorno.Publicador.Intentos);

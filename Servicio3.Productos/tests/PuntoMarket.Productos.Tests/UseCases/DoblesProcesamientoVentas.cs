@@ -88,8 +88,11 @@ internal sealed class DoblesProcesamientoVentas
         public Action? DespuesDescuento { get; set; }
         public Action? DespuesRestauracion { get; set; }
 
-        public Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
+        public List<string> Usuarios { get; } = [];
+
+        public Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct)
         {
+            Usuarios.Add(usuario);
             entorno.Registrar("descontar", ct);
             UltimoDescuento = lineas.ToArray();
             if (ErrorDescuento is not null) throw ErrorDescuento;
@@ -108,8 +111,9 @@ internal sealed class DoblesProcesamientoVentas
             return Task.FromResult(Result.Success());
         }
 
-        public Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct)
+        public Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct)
         {
+            Usuarios.Add(usuario);
             entorno.Registrar("restaurar", ct);
             UltimaRestauracion = lineas.ToArray();
             if (ErrorRestauracion is not null) throw ErrorRestauracion;
