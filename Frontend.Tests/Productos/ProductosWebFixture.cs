@@ -20,12 +20,14 @@ public sealed class ProductosWebFixture : IAsyncLifetime
     public ConcurrentQueue<Peticion> Peticiones { get; } = new();
     public int StockActual { get; set; } = 50;
     public bool RechazarAlta { get; set; }
+    public string? NombreProducto { get; set; }
     public sealed record Peticion(string Metodo, string Ruta, string Query, string? Autorizacion, JsonElement? Cuerpo);
 
     public void Restablecer()
     {
         StockActual = 50;
         RechazarAlta = false;
+        NombreProducto = null;
         Peticiones.Clear();
     }
 
@@ -51,7 +53,7 @@ public sealed class ProductosWebFixture : IAsyncLifetime
             var vacio = context.Request.Query["busqueda"] == "VACIO";
             var pagina = int.TryParse(context.Request.Query["pagina"], out var p) ? p : 1;
             var tamano = int.TryParse(context.Request.Query["tamanoPagina"], out var t) ? t : 10;
-            ProductoVm[] items = vacio ? [] : [ProductosApiClientTests.Producto(StockActual),
+            ProductoVm[] items = vacio ? [] : [ProductosApiClientTests.Producto(StockActual) with { Nombre = NombreProducto ?? "Arroz de prueba" },
                 ProductosApiClientTests.Producto(0) with { Id = 2, Codigo = "SKU-0", Nombre = "Producto sin existencias" }];
             return Results.Json(new PaginaProductosVm(items, pagina, tamano, vacio ? 0 : 60, vacio ? 0 : 3));
         });
@@ -60,7 +62,7 @@ public sealed class ProductosWebFixture : IAsyncLifetime
         gateway.MapGet("/api/productos/{id:int}", (HttpContext context, int id) =>
         {
             Registrar(context);
-            return Results.Json(ProductosApiClientTests.Producto(id == 2 ? 0 : StockActual) with { Id = id });
+            return Results.Json(ProductosApiClientTests.Producto(id == 2 ? 0 : StockActual) with { Id = id, Nombre = NombreProducto ?? "Arroz de prueba" });
         });
         gateway.MapMethods("/api/productos/{id:int?}", ["POST", "PUT"], async (HttpContext context) =>
         {

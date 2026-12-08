@@ -241,4 +241,70 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
         Assert.Equal(pagina, query["Pagina"]);
         Assert.Equal("25", query["TamanoPagina"]);
     }
+
+    [Fact]
+    public async Task AltaValidaLongitudesDespuesDelTrimeoEnElEnlaceRazorReal()
+    {
+        using var client = await web.ClienteAsync();
+        var datos = Datos();
+        datos["Form.Codigo"] = "  " + new string('a', 50) + "  ";
+        datos["Form.Nombre"] = "  " + new string('ñ', 150) + "  ";
+        using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", datos);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var body = Assert.Single(web.Peticiones, p => p.Metodo == "POST").Cuerpo!.Value;
+        Assert.Equal(new string('a', 50), body.GetProperty("codigo").GetString());
+        Assert.Equal(new string('ñ', 150), body.GetProperty("nombre").GetString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuardarNormalizaNombreEnAltaYEdicionAntesDeEnviarAlGateway(bool editar)
+    {
+        using var client = await web.ClienteAsync();
+        var datos = Datos();
+        datos["Form.Nombre"] = "  Arroz   1 kg  ";
+        if (editar) datos["EditarId"] = "1";
+        using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", datos);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var body = Assert.Single(web.Peticiones, p => p.Metodo == (editar ? "PUT" : "POST")).Cuerpo!.Value;
+        Assert.Equal("Arroz 1 kg", body.GetProperty("nombre").GetString());
+        if (editar) Assert.False(body.TryGetProperty("stock", out _));
+        else Assert.Equal(50, body.GetProperty("stock").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RazorEscapaNombreRemotoEnTextoYEnAtributosAunqueLaApiDevolvieraHtml(bool detalle)
+    {
+        // Simula un dato remoto heredado hostil; el dominio actual ya rechaza etiquetas.
+        web.NombreProducto = "<img src=x onerror=\"alert('ataque-xss')\">";
+        using var client = await web.ClienteAsync();
+        string html;
+        if (detalle)
+        {
+            using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Detalle", new() { ["id"] = "1" });
+            html = await response.Content.ReadAsStringAsync();
+        }
+        else html = await client.GetStringAsync("/Productos");
+        Assert.Contains("&lt;img src=x", html);
+        Assert.Contains("&quot;", html);
+        Assert.DoesNotContain("<img src=x", html);
+        Assert.Contains("data-nombre=\"&lt;img", html);
+        if (detalle) Assert.Matches(@"<dd>&lt;img[^<]*</dd>", html);
+    }
+
+    [Fact]
+    public async Task ErrorDeFormularioConservaYEscapaElValorIntroducido()
+    {
+        web.RechazarAlta = true;
+        using var client = await web.ClienteAsync();
+        var datos = Datos(); datos["Form.Nombre"] = "<script>alert('dato-hostil')</script>";
+        using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", datos);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("&lt;script&gt;", html);
+        Assert.DoesNotContain("<script>alert", html);
+        Assert.Contains("Stock rechazado por la API.", WebUtility.HtmlDecode(html));
+    }
 }

@@ -5,7 +5,7 @@ public sealed record DatosProducto(string? Codigo, string? Nombre, decimal Costo
     int CategoriaId, int EmpaqueId, string? ProveedorId, string? MotivoCambioPrecio = null, int? Stock = null)
 {
     public DatosProducto Normalizar() => this with {
-        Codigo = Codigo?.Trim().ToUpperInvariant(), Nombre = Nombre?.Trim(),
+        Codigo = Codigo?.Trim().ToUpperInvariant(), Nombre = Nombre is null ? null : Regex.Replace(Nombre.Trim(), " {2,}", " "),
         ProveedorId = ProveedorId?.Trim(), MotivoCambioPrecio = MotivoCambioPrecio?.Trim()
     };
 }

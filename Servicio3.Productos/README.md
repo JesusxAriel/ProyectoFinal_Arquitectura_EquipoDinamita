@@ -28,7 +28,7 @@ Usar IDs reales obtenidos de los selectores. No enviar usuario, estado ni fechas
 
 `stock` admite enteros entre 0 y 2.147.483.647. En POST, omitirlo o enviar null crea el producto con cero; un valor explícito establece el stock inicial. En PUT, omitirlo o enviar null conserva el inventario. Un valor explícito igual al vigente permite la edición comercial; uno distinto devuelve 409 con `code=Producto.StockDesactualizado`, sin modificar el producto ni su historial. Un stock negativo devuelve 400 con `code=Producto.StockInvalido` y `errors.stock`; tipos o rangos incompatibles devuelven 400 `Solicitud.Invalida`.
 
-Esta política conserva clientes anteriores que no envían stock. Los ajustes intencionales de inventario quedan pendientes de acordar con Ari; el PUT comercial no los realiza. La comprobación se repite con la fila bloqueada y el UPDATE enumera columnas sin escribir stock, para no sobrescribir un descuento concurrente. No se agrega un campo de versión ni se cambian contratos de eventos. El formulario se incorporará en una etapa posterior.
+Esta política conserva clientes anteriores que no envían stock. Los ajustes intencionales de inventario quedan pendientes de acordar con Ari; el PUT comercial no los realiza. La comprobación se repite con la fila bloqueada y el UPDATE enumera columnas sin escribir stock, para no sobrescribir un descuento concurrente. No se agrega un campo de versión ni se cambian contratos de eventos. El frontend envía stock inicial solo en POST y omite cualquier campo de inventario en PUT, aunque se manipule el formulario.
 
 Errores de negocio usan ProblemDetails con `code` estable, `detail` en español y `errors` por campo cuando corresponde: 400 validación/catálogos/proveedor inválido, 404 producto inexistente, 409 código duplicado o producto inactivo, 503 persistencia o Proveedores no disponible. Identidad ausente/inválida: 401; rol insuficiente: 403. Los errores técnicos no exponen SQL, credenciales ni respuestas internas.
 
@@ -37,7 +37,7 @@ Errores de negocio usan ProblemDetails con `code` estable, `detail` en español 
 El código previo de este servicio solo contenía Result y salud: no había límites comerciales anteriores ni SQL de precios que recuperar. Se adoptan y documentan estos supuestos para revisión del equipo:
 
 - Código de negocio único para todo el historial de productos, incluidos inactivos. Trim y mayúsculas ASCII; 1–50 caracteres, comienza con letra/número y admite punto, guion y guion bajo. Evita reutilizar una identidad comercial desactivada. No se exige que sea EAN ni se inventa un código de barras.
-- Nombre obligatorio hasta 150 caracteres, sin controles ni HTML. Código y nombre no identifican tipos de producto artificiales.
+- Nombre obligatorio hasta 150 caracteres después de normalizar: recorta extremos y reduce espacios ordinarios interiores repetidos (U+0020) a uno. Ejemplo: `"  Arroz   1 kg  "` → `"Arroz 1 kg"`. Conserva tildes, ñ, emojis y símbolos; rechaza controles interiores y HTML. No usa `\s+` ni convierte tabulaciones, saltos de línea o NUL interiores en espacios permitidos. Código y nombre no identifican tipos de producto artificiales.
 - Costo positivo y venta mayor o igual al costo, ambos con dos decimales como máximo, hasta 9.999.999.999,99 por `numeric(12,2)`. No se supone margen mínimo/máximo ni porcentaje comercial.
 - Categoría y empaque deben existir en la misma base. Proveedor es un ID externo de texto de hasta 100 caracteres. No hay FK externa, tabla maestra de Proveedores ni conexión MongoDB.
 - Motivo obligatorio si cambia la venta, hasta 250 caracteres sin controles ni HTML. No se editan productos inactivos; no hay reactivación en este CRUD.
@@ -132,23 +132,25 @@ Ambas operaciones actualizan `fecha_actualizacion` con `now()`, igual que el CRU
 
 La integración final permanece pendiente: Ari debe registrar `builder.Services.AddProductosStock()` antes de la condición de mensajería en Program.cs, con `using PuntoMarket.Productos.Adapters.Out.Persistence;` y el NpgsqlDataSource existente. **La condición actual activará entonces el consumidor RabbitMQ**: coordinar antes con Ori configuración, auditoría, compensaciones y limitaciones de idempotencia. Program.cs no se modificó y no se activó RabbitMQ en esta etapa.
 
-Desde la raíz, con .env privado configurado (sin sobrescribir uno existente):
+El listado y detalle muestran stock, incluido cero; el alta solicita un entero no negativo y la edición muestra el stock vigente como solo lectura. Se mantienen filtros, paginación, permisos y formatos de Bolivia. El buscador de Nueva Venta conserva su respuesta pública y no excluye automáticamente productos con stock cero. El modelo del formulario y el dominio normalizan nombres antes de validar la longitud; Application y el repositorio usan esa misma normalización del dominio. Código y motivo conservan su trimeo previo, sin reducir sus espacios interiores. No se cambian nombres históricos en lectura ni mediante migraciones; guardar explícitamente una edición sí normaliza su nombre. Razor codifica los valores y el modal de baja usa texto, sin interpretar los nombres como HTML.
+
+Desde la raíz, con .env privado configurado (sin sobrescribir uno existente), la comprobación de configuración es:
 
 ```powershell
 docker compose config --quiet
-docker compose up -d --build
-# Abrir http://localhost:5100/Auth/Login y después /Productos.
 ```
 
-Conservar los puertos sobrescritos por variables locales. No borrar volúmenes ni recrear Keycloak para actualizar audiences.
+El inicio de la pila y la activación de consumidores deben coordinarse con Ariana, Oriana y Ventas. Para el recorrido manual acordado: abrir `/Auth/Login` y después `/Productos` en el frontend. Conservar los puertos sobrescritos por variables locales. No borrar volúmenes ni recrear Keycloak para actualizar audiences.
 
 ```powershell
-dotnet restore Proyecto_Microservicios.slnx
+dotnet restore Servicio3.Productos/PuntoMarket.Productos.slnx
+dotnet restore Frontend.Tests/PuntoMarket.Frontend.Tests.csproj
 dotnet build Servicio3.Productos/PuntoMarket.Productos.slnx --no-restore
-dotnet test Servicio3.Productos/PuntoMarket.Productos.slnx --no-restore
-dotnet build Proyecto_Microservicios.slnx --no-restore
-dotnet test Proyecto_Microservicios.slnx --no-restore
-dotnet test Servicio4.Proveedores/Proveedores.slnx --no-restore
+dotnet build Frontend.Tests/PuntoMarket.Frontend.Tests.csproj --no-restore
+dotnet test Servicio3.Productos/PuntoMarket.Productos.slnx --no-build --no-restore
+dotnet test Frontend.Tests/PuntoMarket.Frontend.Tests.csproj --no-build --no-restore
+$archivosJs = @(Get-ChildItem Frontend.Tests/js/*.test.mjs | ForEach-Object { $_.FullName })
+node --test @archivosJs
 ```
 
 La prueba PostgreSQL se omite sin `PRODUCTOS_TEST_POSTGRES`. Configurar esa variable con la cadena de una base **exclusiva de pruebas**, nunca producción: crea un esquema `productos_test_<GUID>`, aplica migración dos veces y prueba catálogo, CRUD, duplicados/FK, auditoría, historial y rollback forzado. En finally elimina únicamente su esquema generado. No crea ni elimina bases o volúmenes existentes.
@@ -163,17 +165,38 @@ Las pruebas de autorización firman JWT de prueba y recorren JwtBearer real (sin
 Para disponer de un PostgreSQL de pruebas desechable con Docker, en una terminal separada:
 
 ```powershell
-docker run --rm --name productos-ec3-pruebas -p 127.0.0.1:55439:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+# Elegir un nombre nuevo y comprobar antes que 55439 está libre.
+docker run -d --name productos-ec3-pruebas -p 127.0.0.1:55439:5432 --mount type=tmpfs,destination=/var/lib/postgresql/data,tmpfs-size=536870912 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+# Esperar hasta que responda y comprobar que no hay esquemas de pruebas previos:
+docker exec productos-ec3-pruebas psql -h 127.0.0.1 -U postgres -d postgres -Atc 'SHOW server_version'
 # En la terminal de pruebas:
 $env:PRODUCTOS_TEST_POSTGRES='Host=127.0.0.1;Port=55439;Database=postgres;Username=postgres'
-dotnet test Servicio3.Productos/PuntoMarket.Productos.slnx --no-restore
+$env:PRODUCTOS_TEST_RABBITMQ=''
+dotnet test Servicio3.Productos/PuntoMarket.Productos.slnx --no-build --no-restore
 # Al terminar, detener únicamente ese contenedor de pruebas:
 docker stop productos-ec3-pruebas
 ```
 
-Ese contenedor no usa volúmenes ni las bases del Compose común. La autenticación trust solo corresponde al proceso desechable publicado exclusivamente en loopback; no utilizarla para el servicio común.
+Ese contenedor usa tmpfs y no monta volúmenes ni bases del Compose común. Verificar su identidad y montajes antes de ejecutar pruebas o detenerlo; si el nombre existe o el puerto está ocupado, detener el procedimiento. Las pruebas eliminan únicamente sus propios esquemas; al detener esta instancia se descarta su almacenamiento temporal. La autenticación trust solo corresponde al proceso desechable publicado exclusivamente en loopback; no utilizarla para el servicio común. RabbitMQ vacío se reporta como omitido (Skipped/NotExecuted), nunca como aprobado sin ejecutar.
 
 Para cerrar el smoke funcional con la pila real: login Administrador → listar → alta con proveedor real activo → editar con motivo → precio menor al costo (mostrar error y conservar datos) → baja → consultar inactivos → reiniciar solo Productos y volver a consultar persistencia. Repetir lectura con Cajero y comprobar 403 de POST/PUT/DELETE, más 401 sin Bearer. Revisar preferred_username de auditoría sin imprimir tokens. Este recorrido con Keycloak queda separado de los resultados automatizados.
+
+## Verificación final — etapa 5, 8 de diciembre de 2026
+
+Compilaciones de Productos y frontend con .NET 10: cero errores y advertencias. PostgreSQL 17.12 real, instancia nueva publicada solo en `127.0.0.1:55439`, con datos en tmpfs y sin volúmenes existentes. Al terminar solo quedó el esquema público y se detuvo únicamente esa instancia. No se inició RabbitMQ ni Compose.
+
+| Suite | Aprobadas | Fallidas | Omitidas |
+|---|---:|---:|---:|
+| Productos (incluye 24 pruebas PostgreSQL reales) | 419 | 0 | 14 de RabbitMQ |
+| Frontend .NET (incluye aplicación Razor real con Gateway controlado) | 325 | 0 | 0 |
+| Frontend JavaScript (`node:test`, dobles DOM) | 66 | 0 | 0 |
+| Total | 810 | 0 | 14 |
+
+Frente a las 794 aprobadas de la etapa 4 se añaden nueve casos de Productos y siete del frontend .NET. Se conservaron los métodos de la línea base; tres nombres de métodos y sus expectativas de espacios se adaptaron al requisito explícito de la etapa 5. No se debilitó la validación de controles ni se modificaron pruebas de stock para obtener estos resultados.
+
+Se comprobaron normalización en POST/PUT y PostgreSQL, longitud después de reducir espacios, conservación de nombres históricos al reinicializar, tildes y símbolos, rechazo de controles interiores, auditoría CRUD con JWT firmado de prueba y `preferred_username`, rechazo de escrituras sin ese claim (sin usar `sub` ni usuario del cuerpo), descuento/restauración, rollback, concurrencia, mensajes únicos, seed sin reposición, búsqueda literal/paginación, POST con stock, PUT sin stock, compatibilidad del buscador de Ventas y formatos de Bolivia. Los tests HTTP usan proveedores/identidad controlados; no acreditan Keycloak ni Proveedores reales.
+
+Pendientes de integración: registrar `AddProductosStock()` antes de la condición de mensajería en Program.cs y activar `AddVentasApplication()` en Ventas, coordinando el arranque del consumidor. La extensión de Ventas existe pero su registro continúa comentado. Permanecen sin garantizar la idempotencia integral y la Saga completa; no hay actor de stock en los puertos ni ajuste manual ni reactivación. Las 14 pruebas RabbitMQ y la revisión visual en navegador siguen pendientes. Las evidencias de etapas anteriores que siguen son históricas, con sus límites de ese momento.
 
 ## Verificación del backend de stock — etapa 1, 7 de diciembre de 2026
 
