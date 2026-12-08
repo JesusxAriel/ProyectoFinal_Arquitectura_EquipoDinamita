@@ -24,9 +24,14 @@ public abstract class BaseDeDatosDePrueba : IAsyncLifetime
 
         DataSource = new MySqlDataSource(new MySqlConnectionStringBuilder(_servidor) { Database = _nombre }.ConnectionString);
         await using var conexion = await DataSource.OpenConnectionAsync();
-        await using var script = new MySqlCommand(ReportesSql.LeerMigracionInicial(), conexion);
-        await script.ExecuteNonQueryAsync();
+        foreach (var migracion in Migraciones)
+        {
+            await using var script = new MySqlCommand(migracion, conexion);
+            await script.ExecuteNonQueryAsync();
+        }
     }
+
+    protected virtual IEnumerable<string> Migraciones => ReportesSql.LeerMigraciones();
 
     public async Task DisposeAsync()
     {
