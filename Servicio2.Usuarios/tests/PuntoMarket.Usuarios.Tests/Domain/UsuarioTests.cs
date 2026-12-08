@@ -207,6 +207,36 @@ public class UsuarioTests
     }
 
     [Theory]
+    [InlineData("nombres", "...")]
+    [InlineData("paterno", "...")]
+    [InlineData("materno", "---")]
+    [InlineData("nombres", "-")]
+    [InlineData("nombres", "'")]
+    [InlineData("paterno", "-")]
+    [InlineData("paterno", "'")]
+    [InlineData("materno", "-")]
+    [InlineData("materno", "'")]
+    public void Crear_y_actualizar_rechazan_nombres_y_apellidos_sin_letras(string campo, string valor)
+    {
+        var mensaje = campo switch
+        {
+            "nombres" => "El nombre debe contener al menos una letra.",
+            "paterno" => "El apellido paterno debe contener al menos una letra.",
+            _ => "El apellido materno debe contener al menos una letra."
+        };
+        var creacion = CrearConCampo(campo, valor);
+        var usuario = CrearValido().Value;
+        var actualizacion = ActualizarConCampo(usuario, campo, valor);
+
+        Assert.True(
+            creacion.IsFail && actualizacion.IsFail,
+            $"Crear rechazó: {creacion.IsFail}; Actualizar rechazó: {actualizacion.IsFail}.");
+        Assert.Equal(mensaje, creacion.Error);
+        Assert.Equal(mensaje, actualizacion.Error);
+        Assert.Equal("Juan Carlos Pérez Rojas", usuario.NombreCompleto);
+    }
+
+    [Theory]
     [InlineData("María José")]
     [InlineData("Ñandú")]
     [InlineData("D'Angelo")]
