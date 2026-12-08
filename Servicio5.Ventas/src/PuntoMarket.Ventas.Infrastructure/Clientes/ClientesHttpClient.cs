@@ -24,7 +24,7 @@ public sealed class ClientesHttpClient(HttpClient http, IHttpContextAccessor con
         {
             using var response = await http.SendAsync(request, ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return Result<ClienteInfo>.Fail("El cliente no existe.");
+                return Result<ClienteInfo>.Fail("El cliente no existe.", ErrorType.NoEncontrado);
 
             if (!response.IsSuccessStatusCode)
                 return NoDisponible();
@@ -38,7 +38,7 @@ public sealed class ClientesHttpClient(HttpClient http, IHttpContextAccessor con
                 return NoDisponible();
 
             if (!cliente.EstaActivo.Value)
-                return Result<ClienteInfo>.Fail("El cliente está inactivo.");
+                return Result<ClienteInfo>.Fail("El cliente está inactivo.", ErrorType.Conflicto);
 
             return Result<ClienteInfo>.Ok(
                 new ClienteInfo(clienteId, cliente.NitCi, cliente.RazonSocial, cliente.EsGenerico.Value));
@@ -55,7 +55,7 @@ public sealed class ClientesHttpClient(HttpClient http, IHttpContextAccessor con
     }
 
     private static Result<ClienteInfo> NoDisponible() =>
-        Result<ClienteInfo>.Fail("El servicio de clientes no está disponible.");
+        Result<ClienteInfo>.Fail("El servicio de clientes no está disponible.", ErrorType.NoDisponible);
 
     private sealed record ClienteResponse(
         int? Id,

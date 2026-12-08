@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Infrastructure.Clientes;
+using PuntoMarket.Ventas.Domain;
 using Xunit;
 
 namespace PuntoMarket.Ventas.Tests.Clientes;
@@ -54,6 +55,7 @@ public class ClientesHttpClientTests
             var resultado = await cliente.ObtenerActivoAsync(42, CancellationToken.None);
 
             Assert.True(resultado.IsFail);
+            Assert.Equal(ErrorType.Conflicto, resultado.ErrorType);
             Assert.Equal("El cliente está inactivo.", resultado.Error);
         }
     }
@@ -68,6 +70,7 @@ public class ClientesHttpClientTests
             var resultado = await cliente.ObtenerActivoAsync(42, CancellationToken.None);
 
             Assert.True(resultado.IsFail);
+            Assert.Equal(ErrorType.NoEncontrado, resultado.ErrorType);
             Assert.Equal("El cliente no existe.", resultado.Error);
         }
     }
@@ -84,6 +87,7 @@ public class ClientesHttpClientTests
             var resultado = await cliente.ObtenerActivoAsync(42, CancellationToken.None);
 
             Assert.True(resultado.IsFail);
+            Assert.Equal(ErrorType.NoDisponible, resultado.ErrorType);
             Assert.Equal("El servicio de clientes no está disponible.", resultado.Error);
         }
     }
@@ -99,6 +103,7 @@ public class ClientesHttpClientTests
             var resultado = await cliente.ObtenerActivoAsync(42, CancellationToken.None);
 
             Assert.True(resultado.IsFail);
+            Assert.Equal(ErrorType.NoDisponible, resultado.ErrorType);
             Assert.Equal("El servicio de clientes no está disponible.", resultado.Error);
         }
     }
@@ -114,6 +119,7 @@ public class ClientesHttpClientTests
             var resultado = await cliente.ObtenerActivoAsync(42, CancellationToken.None);
 
             Assert.True(resultado.IsFail);
+            Assert.Equal(ErrorType.NoDisponible, resultado.ErrorType);
             Assert.Equal("El servicio de clientes no está disponible.", resultado.Error);
         }
     }
