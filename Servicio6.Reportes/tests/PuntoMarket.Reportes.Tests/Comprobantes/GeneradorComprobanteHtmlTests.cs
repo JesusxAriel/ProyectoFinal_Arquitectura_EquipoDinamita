@@ -54,7 +54,8 @@ public class GeneradorComprobanteHtmlTests
         Assert.Contains("Gracias por su compra", html);
         Assert.Contains("Imprimir comprobante", html);
         Assert.DoesNotContain("ANULADA", html);
-        Assert.DoesNotContain("Subtotal Bs", html);
+        Assert.DoesNotContain("Subtotal Bs", html);
+        Assert.Contains("Sin descuento (cliente genérico)", html);
     }
 
     [Fact]
@@ -83,7 +84,7 @@ public class GeneradorComprobanteHtmlTests
 
         Assert.Contains("Subtotal Bs.:", html);
         Assert.Contains("19,00", html);
-        Assert.Contains("Descuento Bs.:", html);
+        Assert.Contains("Descuento: cliente registrado (5 %):", html);
         Assert.Contains("0,95", html);
         Assert.Contains("18,05", html);
         Assert.Contains("Son dieciocho 05/100 bolivianos", html);
