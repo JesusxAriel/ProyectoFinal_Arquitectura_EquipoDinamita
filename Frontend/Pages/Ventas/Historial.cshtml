@@ -17,11 +17,11 @@
 
     @if (Model.Mensaje is not null)
     {
-        <div class="alert alert-success" role="status">@Model.Mensaje</div>
+        @await Html.PartialAsync("_Aviso", ("success", Model.Mensaje))
     }
-    @if (Model.MensajeError is not null)
+    @if (Model.MensajeError is not null && Model.Anulacion is null)
     {
-        <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+        @await Html.PartialAsync("_Aviso", ("danger", Model.MensajeError))
     }
 
     <section class="directory-card" aria-label="Historial de ventas">
@@ -259,13 +259,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    @if (Model.MensajeMotivoError is not null)
-                    {
-                        <div class="alert alert-danger" role="alert">@Model.MensajeMotivoError</div>
-                    }
                     @if (Model.MensajeError is not null)
                     {
-                        <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+                        @await Html.PartialAsync("_Aviso", ("danger", Model.MensajeError))
                     }
                     <input type="hidden" name="id" value="@anulacion.Id" />
                     <p>
@@ -273,9 +269,13 @@
                         @HistorialModel.FormatearMoneda(anulacion.Total)? Esta acción devolverá el stock.
                     </p>
                     <label asp-for="Motivo" class="form-label">Motivo de anulación *</label>
-                    <textarea asp-for="Motivo" class="form-control" rows="3" maxlength="255"
-                              required aria-describedby="motivo-anulacion-ayuda"></textarea>
-                    <small id="motivo-anulacion-ayuda" class="text-secondary">El motivo admite hasta 255 caracteres.</small>
+                    <textarea asp-for="Motivo" class="form-control @(Model.MensajeMotivoError is null ? null : "is-invalid")" rows="3" maxlength="255"
+                              placeholder="Ej. El cliente devolvió los productos" required aria-describedby="motivo-anulacion-ayuda"></textarea>
+                    @if (Model.MensajeMotivoError is not null)
+                    {
+                        <div class="invalid-feedback d-block" role="alert">@Model.MensajeMotivoError</div>
+                    }
+                    <div id="motivo-anulacion-ayuda" class="form-text">El motivo admite hasta 255 caracteres.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>

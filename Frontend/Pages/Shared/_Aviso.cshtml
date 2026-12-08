@@ -1,0 +1,5 @@
+@model (string Tipo, string Texto)
+<div class="alert alert-@Model.Tipo alert-dismissible aviso-temporal fade show shadow-sm" role="@(Model.Tipo == "success" ? "status" : "alert")" data-aviso-ms="5000">
+    @Model.Texto
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
+</div>

@@ -16,8 +16,8 @@
         <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver lista de ventas</a>
     </div>
 
-    <div class="alert alert-danger d-none" data-venta-error role="alert"></div>
-    <div class="alert alert-info d-none" data-venta-estado role="status" aria-live="polite"></div>
+    <div class="alert alert-danger d-none" data-venta-error data-aviso-auto role="alert"></div>
+    <div class="alert alert-info d-none" data-venta-estado data-aviso-auto role="status" aria-live="polite"></div>
 
     <div class="row g-4 align-items-start">
         <div class="col-lg-8">
@@ -189,7 +189,7 @@
                 </div>
                 <form method="post" data-form-cliente-rapido>
                     <div class="modal-body">
-                        <div class="alert alert-danger d-none" data-cliente-rapido-error role="alert"></div>
+                        <div class="alert alert-danger d-none" data-cliente-rapido-error data-aviso-auto role="alert"></div>
                         <p class="form-intro">* Campos obligatorios. Se recortan los espacios antes de enviar.</p>
 
                         <div class="mb-3">

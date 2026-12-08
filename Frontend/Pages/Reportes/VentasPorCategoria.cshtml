@@ -17,7 +17,7 @@
 
     @if (Model.ErrorReporte is not null)
     {
-        <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
+        @await Html.PartialAsync("_Aviso", ("warning", Model.ErrorReporte))
     }
 
     <form method="get" class="directory-card p-3 mb-3">

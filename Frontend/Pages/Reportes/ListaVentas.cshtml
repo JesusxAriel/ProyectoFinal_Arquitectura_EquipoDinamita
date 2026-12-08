@@ -17,11 +17,11 @@
 
     @if (Model.ErrorReporte is not null)
     {
-        <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
+        @await Html.PartialAsync("_Aviso", ("warning", Model.ErrorReporte))
     }
     @if (Model.Reporte?.Aviso is { } aviso)
     {
-        <div class="alert alert-warning" role="alert">@aviso</div>
+        @await Html.PartialAsync("_Aviso", ("warning", aviso))
     }
 
     <form method="get" class="directory-card p-3 mb-3" data-filtros-reporte>
@@ -113,7 +113,7 @@
                             <td colspan="8">
                                 <div class="empty-state">
                                     <h3>No se pudo cargar el reporte</h3>
-                                    <p class="mb-0">Revise el aviso anterior o inténtelo de nuevo más tarde.</p>
+                                    <p class="mb-0">Revise los filtros o inténtelo de nuevo más tarde.</p>
                                 </div>
                             </td>
                         </tr>
