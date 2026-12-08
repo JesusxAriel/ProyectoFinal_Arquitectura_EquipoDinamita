@@ -21,21 +21,21 @@
 
     @if (Model.AvisoGestion is not null)
     {
-        <div class="alert alert-success alert-dismissible aviso-temporal fade show shadow-sm" role="status" data-aviso-ms="6000">
+        <div class="alert alert-success alert-dismissible aviso-temporal fade show shadow-sm" role="status" data-aviso-ms="5000">
             @Model.AvisoGestion
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
         </div>
     }
     @if (Model.AdvertenciaGestion is not null)
     {
-        <div class="alert alert-warning alert-dismissible aviso-temporal fade show shadow-sm" role="status" data-aviso-ms="10000">
+        <div class="alert alert-warning alert-dismissible aviso-temporal fade show shadow-sm" role="status" data-aviso-ms="5000">
             @Model.AdvertenciaGestion
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
         </div>
     }
     @if (Model.ErrorGestion is not null && !Model.AbrirModal)
     {
-        <div class="alert alert-danger alert-dismissible aviso-temporal fade show shadow-sm" role="alert" data-aviso-ms="10000">
+        <div class="alert alert-danger alert-dismissible aviso-temporal fade show shadow-sm" role="alert" data-aviso-ms="5000">
             @Model.ErrorGestion
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
         </div>
@@ -50,7 +50,14 @@
                     <p>Cuentas registradas y su estado de acceso.</p>
                 </div>
             </div>
-            <span class="directory-count">@Model.Usuarios.Count @(Model.Usuarios.Count == 1 ? "usuario" : "usuarios")</span>
+            <span class="directory-count" data-usuarios-contador role="status">@Model.Usuarios.Count @(Model.Usuarios.Count == 1 ? "usuario" : "usuarios")</span>
+        </div>
+        <div class="search-toolbar">
+            <div class="search-box">
+                <label class="visually-hidden" for="buscarUsuario">Buscar por nombre, correo, usuario o rol</label>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input id="buscarUsuario" type="search" maxlength="150" placeholder="Buscar por nombre, correo, usuario o rol..." autocomplete="off" data-usuarios-search />
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table provider-table table-hover mb-0">
@@ -69,7 +76,7 @@
                     @foreach (var usuario in Model.Usuarios)
                     {
                         var esUsuarioActual = string.Equals(usuarioActual, usuario.Username, StringComparison.OrdinalIgnoreCase);
-                        <tr>
+                        <tr data-usuario-buscable="@usuario.NombreCompleto @usuario.Correo @usuario.Username @usuario.Rol">
                             <td><strong>@usuario.NombreCompleto</strong>@if (esUsuarioActual) { <span class="badge text-bg-secondary ms-1">Usted</span> }</td>
                             <td>@usuario.Correo</td>
                             <td>@usuario.Username</td>
@@ -107,6 +114,14 @@
                             </td>
                         </tr>
                     }
+                    <tr data-usuarios-sin-coincidencias hidden>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <h3>No se encontraron coincidencias</h3>
+                                <p>Pruebe con otro nombre, correo, usuario o rol.</p>
+                            </div>
+                        </td>
+                    </tr>
                     @if (Model.Usuarios.Count == 0)
                     {
                         <tr>
@@ -141,7 +156,7 @@
                         <div class="modal-body">
                             @if (Model.ErrorGestion is not null)
                             {
-                                <div class="alert alert-danger" role="alert">@Model.ErrorGestion</div>
+                                @await Html.PartialAsync("_Aviso", ("danger", Model.ErrorGestion))
                             }
                             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                             @if (Model.EsEdicion && Model.UsuarioEditando is { } actual)
@@ -157,6 +172,7 @@
                                     <label asp-for="Nombres" class="form-label">Nombres</label>
                                     <input asp-for="Nombres" class="@Model.ClaseCampo(nameof(Model.Nombres))" maxlength="100" autocomplete="given-name" placeholder="Ej.: María Fernanda" data-normalizar-espacios="true" data-rechazar-caracteres-invalidos="true" required />
                                     <span asp-validation-for="Nombres" class="invalid-feedback"></span>
+                                    <div class="form-text">Solo letras, espacios, apóstrofos, guiones y puntos.</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label asp-for="ApellidoPaterno" class="form-label">Apellido paterno</label>
@@ -172,6 +188,7 @@
                                     <label asp-for="Correo" class="form-label">Correo</label>
                                     <input asp-for="Correo" type="email" class="@Model.ClaseCampo(nameof(Model.Correo))" maxlength="150" autocomplete="email" placeholder="nombre@dominio.com" data-normalizar-espacios="true" data-rechazar-caracteres-invalidos="true" required />
                                     <span asp-validation-for="Correo" class="invalid-feedback"></span>
+                                    <div class="form-text">A este correo se enviarán las credenciales de acceso.</div>
                                 </div>
                                 <div class="col-12">
                                     <label asp-for="RolId" class="form-label">Rol</label>
@@ -205,5 +222,5 @@
 @section Scripts {
     <script type="module" src="~/js/catalogos-modales.mjs" asp-append-version="true"></script>
     <script type="module" src="~/js/validacion-cliente.mjs" asp-append-version="true"></script>
-    <script type="module" src="~/js/avisos-temporales.mjs" asp-append-version="true"></script>
+    <script type="module" src="~/js/usuarios-busqueda.mjs" asp-append-version="true"></script>
 }

@@ -50,7 +50,16 @@ public sealed record VentaDetalleVm(
     [property: JsonPropertyName("lineas")] IReadOnlyList<LineaVentaDetalleVm> Lineas,
     [property: JsonPropertyName("nitCiCliente")] string? NitCiCliente = null,
     [property: JsonPropertyName("usuarioAnulacion")] string? UsuarioAnulacion = null,
-    [property: JsonPropertyName("fechaAnulacion")] DateTime? FechaAnulacion = null);
+    [property: JsonPropertyName("fechaAnulacion")] DateTime? FechaAnulacion = null,
+    [property: JsonPropertyName("etiquetaDescuento")] string? EtiquetaDescuento = null);
+
+public sealed record DescuentoEstimadoVm(
+    [property: JsonPropertyName("subtotal")] decimal Subtotal,
+    [property: JsonPropertyName("porcentaje")] int Porcentaje,
+    [property: JsonPropertyName("monto")] decimal Monto,
+    [property: JsonPropertyName("total")] decimal Total,
+    [property: JsonPropertyName("etiqueta")] string Etiqueta,
+    [property: JsonPropertyName("pista")] string? Pista);
 
 public sealed record PaginaVentasVm(
     [property: JsonPropertyName("items")] IReadOnlyList<VentaResumenVm> Items,

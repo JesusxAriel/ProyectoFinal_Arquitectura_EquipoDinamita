@@ -5,7 +5,9 @@
     ViewData["Title"] = "Historial de ventas";
 }
 
-<div class="catalogo ventas-historial">
+<div class="catalogo ventas-historial" data-historial
+     data-url-lista="@Url.Page("/Ventas/Historial", new { Model.Estado, Model.Pagina })"
+     data-url-estado="@Url.Page("/Ventas/Historial", "EstadoVenta")">
     <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <span class="eyebrow">PUNTOMARKET · VENTAS</span>
@@ -17,11 +19,11 @@
 
     @if (Model.Mensaje is not null)
     {
-        <div class="alert alert-success" role="status">@Model.Mensaje</div>
+        @await Html.PartialAsync("_Aviso", ("success", Model.Mensaje))
     }
-    @if (Model.MensajeError is not null)
+    @if (Model.MensajeError is not null && Model.Anulacion is null)
     {
-        <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+        @await Html.PartialAsync("_Aviso", ("danger", Model.MensajeError))
     }
 
     <section class="directory-card" aria-label="Historial de ventas">
@@ -33,24 +35,25 @@
                     <p>Consulte comprobantes, estados y detalles de las ventas.</p>
                 </div>
             </div>
-            @if (Model.Resultado is { } conteo)
-            {
-                <span class="directory-count">@(conteo.Total == 1 ? "1 venta" : $"{conteo.Total} ventas")</span>
-            }
+            <div data-historial-conteo>
+                @if (Model.Resultado is { } conteo)
+                {
+                    <span class="directory-count">@(conteo.Total == 1 ? "1 venta" : $"{conteo.Total} ventas")</span>
+                }
+            </div>
         </div>
 
         <form method="get" class="search-toolbar">
             <div class="toolbar-options">
                 <div class="client-filter">
                     <label for="Estado">Estado</label>
-                    <select id="Estado" name="Estado" class="form-select">
+                    <select id="Estado" name="Estado" class="form-select" data-filtro-automatico>
                         @foreach (var estado in HistorialModel.EstadosDisponibles)
                         {
                             <option value="@estado" selected="@(Model.Estado == estado)">@estado</option>
                         }
                     </select>
                 </div>
-                <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
                 <a class="btn btn-outline-secondary btn-sm" asp-page="/Ventas/Historial"
                    asp-route-Estado="@Model.Estado" asp-route-Pagina="@Model.Pagina">
                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar
@@ -72,12 +75,12 @@
                         <th scope="col" class="text-end">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-historial-filas="@(Model.Resultado is null ? "error" : "ok")">
                     @if (Model.Resultado is { } resultado && resultado.Items.Count > 0)
                     {
                         @foreach (var venta in resultado.Items)
                         {
-                            <tr>
+                            <tr data-estado="@venta.Estado">
                                 <td class="fw-semibold">@venta.NroComprobante</td>
                                 <td class="text-nowrap">@FormatoBolivia.FechaHora(venta.Fecha)</td>
                                 <td>@venta.RazonSocialCliente</td>
@@ -95,6 +98,14 @@
                                             <i class="bi bi-eye" aria-hidden="true"></i>
                                         </button>
                                     </form>
+                                    @if (venta.Estado is "Confirmada" or "Anulada")
+                                    {
+                                        <a class="icon-button" target="_blank" rel="noopener noreferrer"
+                                           asp-page="/Reportes/Comprobante" asp-route-ventaId="@venta.Id"
+                                           title="Ver comprobante" aria-label="Ver comprobante de @venta.NroComprobante">
+                                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                        </a>
+                                    }
                                     @if (Model.EsAdministrador && venta.Estado == "Confirmada")
                                     {
                                         <form method="post" asp-page-handler="PrepararAnulacion"
@@ -134,47 +145,50 @@
             </table>
         </div>
 
-        @if (Model.Resultado is { } pagina && pagina.TotalPaginas > 0)
-        {
-            var totalPaginas = Math.Max(1, pagina.TotalPaginas);
-            <div class="table-footer">
-                <span>@(pagina.Total == 1 ? "1 venta" : $"{pagina.Total} ventas") · Página @Model.Pagina de @totalPaginas</span>
-                <nav aria-label="Paginación del historial de ventas">
-                    <ul class="pagination mb-0">
-                        <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
-                            <a class="page-link" asp-page="/Ventas/Historial"
-                               asp-route-Estado="@Model.Estado" asp-route-Pagina="@Math.Max(1, Model.Pagina - 1)"
-                               aria-label="Página anterior" aria-disabled="@(Model.Pagina <= 1)"
-                               tabindex="@(Model.Pagina <= 1 ? "-1" : "0")">
-                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                            </a>
-                        </li>
-                        @foreach (var numero in Model.PaginasVisibles)
-                        {
-                            <li class="page-item @(numero == Model.Pagina ? "active" : "")">
+        <div data-historial-pie>
+            @if (Model.Resultado is { } pagina && pagina.TotalPaginas > 0)
+            {
+                var totalPaginas = Math.Max(1, pagina.TotalPaginas);
+                <div class="table-footer">
+                    <span>@(pagina.Total == 1 ? "1 venta" : $"{pagina.Total} ventas") · Página @Model.Pagina de @totalPaginas</span>
+                    <nav aria-label="Paginación del historial de ventas">
+                        <ul class="pagination mb-0">
+                            <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
                                 <a class="page-link" asp-page="/Ventas/Historial"
-                                   asp-route-Estado="@Model.Estado" asp-route-Pagina="@numero"
-                                   aria-current="@(numero == Model.Pagina ? "page" : null)">@numero</a>
+                                   asp-route-Estado="@Model.Estado" asp-route-Pagina="@Math.Max(1, Model.Pagina - 1)"
+                                   aria-label="Página anterior" aria-disabled="@(Model.Pagina <= 1)"
+                                   tabindex="@(Model.Pagina <= 1 ? "-1" : "0")">
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                </a>
                             </li>
-                        }
-                        <li class="page-item @(Model.Pagina >= totalPaginas ? "disabled" : "")">
-                            <a class="page-link" asp-page="/Ventas/Historial"
-                               asp-route-Estado="@Model.Estado" asp-route-Pagina="@Math.Min(totalPaginas, Model.Pagina + 1)"
-                               aria-label="Página siguiente" aria-disabled="@(Model.Pagina >= totalPaginas)"
-                               tabindex="@(Model.Pagina >= totalPaginas ? "-1" : "0")">
-                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-        }
+                            @foreach (var numero in Model.PaginasVisibles)
+                            {
+                                <li class="page-item @(numero == Model.Pagina ? "active" : "")">
+                                    <a class="page-link" asp-page="/Ventas/Historial"
+                                       asp-route-Estado="@Model.Estado" asp-route-Pagina="@numero"
+                                       aria-current="@(numero == Model.Pagina ? "page" : null)">@numero</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.Pagina >= totalPaginas ? "disabled" : "")">
+                                <a class="page-link" asp-page="/Ventas/Historial"
+                                   asp-route-Estado="@Model.Estado" asp-route-Pagina="@Math.Min(totalPaginas, Model.Pagina + 1)"
+                                   aria-label="Página siguiente" aria-disabled="@(Model.Pagina >= totalPaginas)"
+                                   tabindex="@(Model.Pagina >= totalPaginas ? "-1" : "0")">
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
     </section>
 
 @if (Model.Detalle is { } detalle)
 {
     <div class="modal fade" id="ventaDetalleModal" tabindex="-1" aria-labelledby="ventaDetalleTitulo"
-         aria-hidden="true" data-auto-open="true">
+         aria-hidden="true" data-auto-open="true"
+         data-detalle-id="@detalle.Id" data-detalle-estado="@detalle.Estado">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
@@ -189,7 +203,7 @@
                         <dt class="col-sm-4">Cliente</dt><dd class="col-sm-8">@detalle.RazonSocialCliente</dd>
                         <dt class="col-sm-4">NIT/CI</dt><dd class="col-sm-8">@(detalle.NitCiCliente ?? "—")</dd>
                         <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@FormatoBolivia.FechaHora(detalle.Fecha)</dd>
-                        <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">@detalle.Estado</dd>
+                        <dt class="col-sm-4">Estado</dt><dd class="col-sm-8" role="status" aria-live="polite" data-detalle-texto-estado>@detalle.Estado</dd>
                         <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">@detalle.Usuario</dd>
                     </dl>
                     <div class="table-responsive">
@@ -218,11 +232,16 @@
                     </div>
                     <dl class="row mb-0">
                         <dt class="col-sm-8">Subtotal</dt><dd class="col-sm-4 text-end">@HistorialModel.FormatearMoneda(detalle.Subtotal)</dd>
-                        <dt class="col-sm-8">Descuento</dt><dd class="col-sm-4 text-end">@HistorialModel.FormatearMoneda(detalle.Descuento)</dd>
+                        <dt class="col-sm-12">@(detalle.EtiquetaDescuento ?? "Descuento: " + HistorialModel.FormatearMoneda(detalle.Descuento))</dt>
                         <dt class="col-sm-8 fs-5">Total</dt><dd class="col-sm-4 text-end fw-bold fs-5">@HistorialModel.FormatearMoneda(detalle.Total)</dd>
                         @if (!string.IsNullOrWhiteSpace(detalle.MotivoAnulacion))
                         {
                             <dt class="col-sm-4">@(detalle.Estado == "Cancelada" ? "Motivo de cancelación" : "Motivo de anulación")</dt><dd class="col-sm-8">@detalle.MotivoAnulacion</dd>
+                        }
+                        @if (detalle.Estado == "Pendiente")
+                        {
+                            <dt class="col-sm-4 d-none" data-detalle-motivo>Motivo de cancelación</dt>
+                            <dd class="col-sm-8 d-none" data-detalle-motivo data-detalle-texto-motivo></dd>
                         }
                         @if (detalle.Estado == "Anulada")
                         {
@@ -233,6 +252,11 @@
                     </dl>
                 </div>
                 <div class="modal-footer">
+                    <a class="btn btn-outline-primary @(detalle.Estado is "Confirmada" or "Anulada" ? null : "d-none")"
+                       target="_blank" rel="noopener noreferrer" asp-page="/Reportes/Comprobante" asp-route-ventaId="@detalle.Id"
+                       data-detalle-comprobante>
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Ver comprobante
+                    </a>
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
@@ -252,13 +276,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    @if (Model.MensajeMotivoError is not null)
-                    {
-                        <div class="alert alert-danger" role="alert">@Model.MensajeMotivoError</div>
-                    }
                     @if (Model.MensajeError is not null)
                     {
-                        <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+                        @await Html.PartialAsync("_Aviso", ("danger", Model.MensajeError))
                     }
                     <input type="hidden" name="id" value="@anulacion.Id" />
                     <p>
@@ -266,9 +286,13 @@
                         @HistorialModel.FormatearMoneda(anulacion.Total)? Esta acción devolverá el stock.
                     </p>
                     <label asp-for="Motivo" class="form-label">Motivo de anulación *</label>
-                    <textarea asp-for="Motivo" class="form-control" rows="3" maxlength="255"
-                              required aria-describedby="motivo-anulacion-ayuda"></textarea>
-                    <small id="motivo-anulacion-ayuda" class="text-secondary">El motivo admite hasta 255 caracteres.</small>
+                    <textarea asp-for="Motivo" class="form-control @(Model.MensajeMotivoError is null ? null : "is-invalid")" rows="3" maxlength="255"
+                              placeholder="Ej. El cliente devolvió los productos" required aria-describedby="motivo-anulacion-ayuda"></textarea>
+                    @if (Model.MensajeMotivoError is not null)
+                    {
+                        <div class="invalid-feedback d-block" role="alert">@Model.MensajeMotivoError</div>
+                    }
+                    <div id="motivo-anulacion-ayuda" class="form-text">El motivo admite hasta 255 caracteres.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>

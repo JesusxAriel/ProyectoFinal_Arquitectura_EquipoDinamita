@@ -1,18 +1,16 @@
 .venta-nueva .resumen-venta-card {
   position: sticky;
-  top: 1rem;
+  top: 6rem;
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
 }
 
 .venta-nueva .cliente-seleccionado {
   background-color: var(--bs-light, #f8f9fa);
 }
 
-.venta-nueva .resumen-venta-card [data-resumen-descuento] {
-  font-size: 0.875rem;
-}
-
 .venta-nueva .cantidad-columna {
-  width: 130px;
+  width: 170px;
 }
 
 .venta-nueva .quitar-columna {
@@ -34,8 +32,6 @@
   .venta-nueva [data-btn-registrar],
   .venta-nueva [data-buscar-cliente],
   .venta-nueva [data-buscar-producto],
-  .venta-nueva [data-btn-buscar-cliente],
-  .venta-nueva [data-btn-buscar-producto],
   .venta-nueva [data-quitar-id] {
     display: none !important;
   }
@@ -44,5 +40,6 @@
 @media (max-width: 991.98px) {
   .venta-nueva .resumen-venta-card {
     position: static;
+    max-height: none;
   }
 }

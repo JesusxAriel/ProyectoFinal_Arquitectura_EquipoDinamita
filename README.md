@@ -53,7 +53,7 @@ El detalle de los mensajes está en [docs/contratos/eventos.md](docs/contratos/e
 
 | Reporte | Servicios que lo alimentan |
 |---|---|
-| Comprobante de venta | Ventas (eventos) |
+| Comprobante de venta | Ventas (eventos; el texto del descuento por HTTP) |
 | Lista de ventas, ordenable por fecha, total o cliente | Ventas y Clientes (HTTP) |
 | Gráfico por producto | Ventas (eventos) |
 | Gráfico por día | Ventas (eventos) |
@@ -63,12 +63,28 @@ El detalle de los mensajes está en [docs/contratos/eventos.md](docs/contratos/e
 
 | Patrón | Dónde |
 |---|---|
-| Strategy | Descuento de la venta: [IEstrategiaDescuento](Servicio5.Ventas/src/PuntoMarket.Ventas.Domain/Descuentos/IEstrategiaDescuento.cs) y [SelectorDeEstrategia](Servicio5.Ventas/src/PuntoMarket.Ventas.Domain/Descuentos/SelectorDeEstrategia.cs) |
+| Strategy | Descuento por volumen de la venta: [IEstrategiaDescuento](Servicio5.Ventas/src/PuntoMarket.Ventas.Domain/Descuentos/IEstrategiaDescuento.cs) y [SelectorDeEstrategia](Servicio5.Ventas/src/PuntoMarket.Ventas.Domain/Descuentos/SelectorDeEstrategia.cs) (ejemplo abajo) |
 | Result | [Result de Ventas](Servicio5.Ventas/src/PuntoMarket.Ventas.Domain/Result.cs); cada servicio tiene el suyo |
 | Adapter | [ClientesHttpClient](Servicio5.Ventas/src/PuntoMarket.Ventas.Infrastructure/Clientes/ClientesHttpClient.cs) y [ReportesApiClient](Frontend/Reportes/ReportesApiClient.cs) |
 | Factory Method | [ClienteCreator](Servicio1.Clientes/src/PuntoMarket.Clientes.Domain/Creators/ClienteCreator.cs) y [ProveedorCreator](Servicio4.Proveedores/Proveedores.Domain/Creators/ProveedorCreator.cs) |
 | Singleton | [TokenProvider](Frontend/Auth/TokenProvider.cs) y la conexión a RabbitMQ registrada como singleton en [Ventas](Servicio5.Ventas/src/PuntoMarket.Ventas.Infrastructure/DependencyInjection.cs) |
 | Outbox | [OutboxEventPublisher](Servicio5.Ventas/src/PuntoMarket.Ventas.Infrastructure/Outbox/OutboxEventPublisher.cs) y [OutboxDispatcher](Servicio5.Ventas/src/PuntoMarket.Ventas.Infrastructure/Outbox/OutboxDispatcher.cs) |
+
+### Ejemplo de Strategy
+
+Cada tramo del descuento es una clase que implementa `IEstrategiaDescuento`:
+
+| Subtotal de la venta | Estrategia | Descuento |
+|---|---|---|
+| Menor que Bs. 200,00 | `SinDescuento` | 0 % |
+| Desde Bs. 200,00 y menor que Bs. 500,00 | `DescuentoBasico` | 3 % |
+| Desde Bs. 500,00 | `DescuentoPreferencial` | 5 % |
+
+```csharp
+var subtotal = Venta.CalcularSubtotal(lineas);
+var estrategia = SelectorDeEstrategia.Para(subtotal);   // elige el tramo
+var venta = Venta.Crear(..., estrategia, ...);          // Venta solo conoce la interfaz
+```
 
 ## Estructura de carpetas
 

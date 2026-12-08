@@ -10,27 +10,78 @@
         <div>
             <span class="eyebrow">PUNTOMARKET · REPORTES</span>
             <h1>Lista de ventas</h1>
-            <p class="text-secondary mb-0">Datos del servicio de Ventas y del servicio de Clientes. Use los encabezados para ordenar.</p>
+            <p class="text-secondary mb-0">Elija los filtros, ordene por cualquier columna y genere el reporte en PDF.</p>
         </div>
-        <a class="btn btn-outline-secondary" href="/Reportes/Resumen">Ver resumen</a>
+        <a class="btn btn-outline-secondary" href="/Reportes/VentasPorCategoria">Ver ventas por categoría</a>
     </div>
 
     @if (Model.ErrorReporte is not null)
     {
-        <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
+        @await Html.PartialAsync("_Aviso", ("warning", Model.ErrorReporte))
     }
     @if (Model.Reporte?.Aviso is { } aviso)
     {
-        <div class="alert alert-warning" role="alert">@aviso</div>
+        @await Html.PartialAsync("_Aviso", ("warning", aviso))
     }
+
+    <form method="get" class="directory-card p-3 mb-3" data-filtros-reporte>
+        <input type="hidden" name="OrdenarPor" value="@Model.OrdenarPor" />
+        <input type="hidden" name="Descendente" value="@(Model.Descendente ? "true" : "false")" />
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="Desde">Desde</label>
+                <input type="date" class="form-control" id="Desde" name="Desde" value="@Model.Desde" />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="Hasta">Hasta</label>
+                <input type="date" class="form-control" id="Hasta" name="Hasta" value="@Model.Hasta" />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="Estado">Estado</label>
+                <select class="form-select" id="Estado" name="Estado">
+                    @foreach (var estado in PuntoMarket.Frontend.Pages.Reportes.ListaVentasModel.Estados)
+                    {
+                        <option value="@estado" selected="@(Model.Estado == estado)">@estado</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-4 position-relative">
+                <label class="form-label" for="ClienteNombre">Cliente</label>
+                <input type="search" class="form-control" id="ClienteNombre" name="ClienteNombre" value="@Model.ClienteNombre"
+                       placeholder="Todos: escriba NIT/CI o razón social" maxlength="150" autocomplete="off" data-cliente-texto />
+                <input type="hidden" name="ClienteId" value="@Model.ClienteId" data-cliente-id />
+                <div class="list-group reportes-sugerencias d-none" data-cliente-sugerencias role="listbox" aria-label="Sugerencias de clientes"></div>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="TamanoPagina">Mostrar</label>
+                <select class="form-select" id="TamanoPagina" name="TamanoPagina" data-aplicar-al-elegir>
+                    @foreach (var n in new[] { 10, 25, 50, 100 })
+                    {
+                        <option value="@n" selected="@(Model.TamanoPagina == n)">@n</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel" aria-hidden="true"></i> Aplicar filtros
+            </button>
+            <button type="submit" class="btn btn-primary" name="handler" value="Pdf" formtarget="_blank">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Generar reporte
+            </button>
+            <button type="submit" class="btn btn-outline-secondary" name="handler" value="Descargar">
+                <i class="bi bi-download" aria-hidden="true"></i> Descargar PDF
+            </button>
+        </div>
+    </form>
 
     <section class="directory-card" aria-label="Lista paginada de ventas">
         <div class="directory-top">
             <div class="directory-title">
                 <span class="directory-icon"><i class="bi bi-table" aria-hidden="true"></i></span>
                 <div>
-                    <h2>Ventas registradas</h2>
-                    <p>Comprobante, fecha, cliente, NIT/CI, estado y total.</p>
+                    <h2>Ventas</h2>
+                    <p>Datos de Ventas y Clientes. Las ventas anuladas aparecen tachadas.</p>
                 </div>
             </div>
             <span class="directory-count">
@@ -40,61 +91,29 @@
             </span>
         </div>
 
-        <form method="get" class="search-toolbar">
-            <input type="hidden" name="OrdenarPor" value="@Model.OrdenarPor" />
-            <input type="hidden" name="Descendente" value="@(Model.Descendente ? "true" : "false")" />
-            <div class="toolbar-options">
-                <div class="client-filter">
-                    <label for="TamanoPagina">Mostrar</label>
-                    <select asp-for="TamanoPagina" class="form-select" onchange="this.form.submit()">
-                        @foreach (var n in new[] { 10, 25, 50, 100 })
-                        {
-                            <option value="@n">@n</option>
-                        }
-                    </select>
-                </div>
-            </div>
-        </form>
-
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 reportes-tabla">
                 <thead>
                     <tr>
-                        <th scope="col">N.º de comprobante</th>
-                        <th scope="col" aria-sort="@Model.EstadoDeOrden("fecha")">
-                            <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
-                               asp-route-TamanoPagina="@Model.TamanoPagina" asp-route-OrdenarPor="fecha"
-                               asp-route-Descendente="@Model.SentidoAlOrdenarPor("fecha")">
-                                Fecha <i class="bi @Model.IconoDeOrden("fecha")" aria-hidden="true"></i>
-                            </a>
-                        </th>
-                        <th scope="col" aria-sort="@Model.EstadoDeOrden("cliente")">
-                            <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
-                               asp-route-TamanoPagina="@Model.TamanoPagina" asp-route-OrdenarPor="cliente"
-                               asp-route-Descendente="@Model.SentidoAlOrdenarPor("cliente")">
-                                Cliente <i class="bi @Model.IconoDeOrden("cliente")" aria-hidden="true"></i>
-                            </a>
-                        </th>
-                        <th scope="col">NIT/CI</th>
-                        <th scope="col">Estado</th>
-                        <th scope="col" class="text-end" aria-sort="@Model.EstadoDeOrden("total")">
-                            <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
-                               asp-route-TamanoPagina="@Model.TamanoPagina" asp-route-OrdenarPor="total"
-                               asp-route-Descendente="@Model.SentidoAlOrdenarPor("total")">
-                                Total <i class="bi @Model.IconoDeOrden("total")" aria-hidden="true"></i>
-                            </a>
-                        </th>
-                        <th scope="col" class="text-end">Acciones</th>
+                        @foreach (var columna in PuntoMarket.Frontend.Pages.Reportes.ListaVentasModel.Columnas)
+                        {
+                            <th scope="col" class="@(columna.Numerica ? "text-end" : null)" aria-sort="@Model.EstadoDeOrden(columna.Clave)">
+                                <a class="text-reset text-decoration-none" asp-page="/Reportes/ListaVentas"
+                                   asp-all-route-data="Model.Ruta(1, columna.Clave, Model.SentidoAlOrdenarPor(columna.Clave))">
+                                    @columna.Titulo <i class="bi @Model.IconoDeOrden(columna.Clave)" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
                     @if (Model.Reporte is null)
                     {
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="empty-state">
                                     <h3>No se pudo cargar el reporte</h3>
-                                    <p class="mb-0">Revise el aviso anterior o inténtelo de nuevo más tarde.</p>
+                                    <p class="mb-0">Revise los filtros o inténtelo de nuevo más tarde.</p>
                                 </div>
                             </td>
                         </tr>
@@ -102,10 +121,10 @@
                     else if (Model.Reporte.Items.Count == 0)
                     {
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="empty-state">
-                                    <h3>No hay ventas registradas</h3>
-                                    <p class="mb-0">Aún no se registran ventas para mostrar en este reporte.</p>
+                                    <h3>No hay ventas con los filtros elegidos</h3>
+                                    <p class="mb-0">Cambie el período, el estado o el cliente.</p>
                                 </div>
                             </td>
                         </tr>
@@ -114,22 +133,42 @@
                     {
                         @foreach (var v in Model.Reporte.Items)
                         {
-                            <tr>
-                                <td class="fw-semibold">@v.NroComprobante</td>
-                                <td class="text-nowrap">@FormatoBolivia.FechaHora(v.Fecha)</td>
-                                <td>@v.RazonSocialCliente</td>
-                                <td>@(v.NitCiCliente ?? "—")</td>
-                                <td>@ListaVentasModel.EstadoVisible(v.Estado)</td>
-                                <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(v.Total)</td>
-                                <td class="text-end">
-                                    <a class="btn btn-sm btn-outline-primary" href="@($"/Reportes/Comprobante?ventaId={v.Id}")">
-                                        Ver comprobante
-                                    </a>
+                            var estado = PuntoMarket.Frontend.Pages.Reportes.ListaVentasModel.EstadoVisible(v.Estado);
+                            <tr class="@(estado == "Anulada" ? "venta-anulada" : null)">
+                                <td>@v.Id</td>
+                                <td class="fw-semibold text-nowrap">
+                                    @if (estado is "Confirmada" or "Anulada")
+                                    {
+                                        <a href="@($"/Reportes/Comprobante?ventaId={v.Id}")" target="_blank" rel="noopener noreferrer"
+                                           title="Ver comprobante">@v.NroComprobante</a>
+                                    }
+                                    else
+                                    {
+                                        @v.NroComprobante
+                                    }
                                 </td>
+                                <td class="text-nowrap">@FormatoBolivia.FechaHora(v.Fecha)</td>
+                                <td>@(v.NitCiCliente ?? "—")</td>
+                                <td>@v.RazonSocialCliente</td>
+                                <td>@v.Usuario</td>
+                                <td>@estado</td>
+                                <td class="text-end fw-semibold text-nowrap">Bs. @FormatoBolivia.Numero(v.Total)</td>
                             </tr>
                         }
                     }
                 </tbody>
+                @if (Model.Reporte?.Totales is { } totales && Model.Reporte.Items.Count > 0)
+                {
+                    <tfoot>
+                        <tr class="fila-totales">
+                            <th scope="row" colspan="7">
+                                Total confirmado (@totales.Confirmadas @(totales.Confirmadas == 1 ? "venta" : "ventas")) ·
+                                Anuladas: @totales.Anuladas
+                            </th>
+                            <td class="text-end text-nowrap">Bs. @FormatoBolivia.Numero(totales.MontoTotal)</td>
+                        </tr>
+                    </tfoot>
+                }
             </table>
         </div>
 
@@ -142,9 +181,7 @@
                     <ul class="pagination mb-0">
                         <li class="page-item @(Model.Pagina <= 1 ? "disabled" : "")">
                             <a class="page-link" asp-page="/Reportes/ListaVentas"
-                               asp-route-Pagina="@Math.Max(1, Model.Pagina - 1)"
-                               asp-route-TamanoPagina="@Model.TamanoPagina"
-                               asp-route-OrdenarPor="@Model.OrdenarPor" asp-route-Descendente="@Model.Descendente"
+                               asp-all-route-data="Model.Ruta(Math.Max(1, Model.Pagina - 1), Model.OrdenarPor, Model.Descendente)"
                                aria-label="Página anterior" aria-disabled="@(Model.Pagina <= 1)"
                                tabindex="@(Model.Pagina <= 1 ? "-1" : "0")">
                                 <i class="bi bi-chevron-left" aria-hidden="true"></i>
@@ -155,16 +192,12 @@
                             <li class="page-item @(n == Model.Pagina ? "active" : "")">
                                 <a class="page-link" aria-current="@(n == Model.Pagina ? "page" : null)"
                                    asp-page="/Reportes/ListaVentas"
-                                   asp-route-Pagina="@n"
-                                   asp-route-TamanoPagina="@Model.TamanoPagina"
-                                   asp-route-OrdenarPor="@Model.OrdenarPor" asp-route-Descendente="@Model.Descendente">@n</a>
+                                   asp-all-route-data="Model.Ruta(n, Model.OrdenarPor, Model.Descendente)">@n</a>
                             </li>
                         }
                         <li class="page-item @(Model.Pagina >= totalPags ? "disabled" : "")">
                             <a class="page-link" asp-page="/Reportes/ListaVentas"
-                               asp-route-Pagina="@Math.Min(totalPags, Model.Pagina + 1)"
-                               asp-route-TamanoPagina="@Model.TamanoPagina"
-                               asp-route-OrdenarPor="@Model.OrdenarPor" asp-route-Descendente="@Model.Descendente"
+                               asp-all-route-data="Model.Ruta(Math.Min(totalPags, Model.Pagina + 1), Model.OrdenarPor, Model.Descendente)"
                                aria-label="Página siguiente" aria-disabled="@(Model.Pagina >= totalPags)"
                                tabindex="@(Model.Pagina >= totalPags ? "-1" : "0")">
                                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
@@ -180,4 +213,8 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script type="module" src="~/js/reportes-filtros.mjs" asp-append-version="true"></script>
 }

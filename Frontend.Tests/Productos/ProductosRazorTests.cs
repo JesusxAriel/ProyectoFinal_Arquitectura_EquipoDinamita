@@ -115,7 +115,7 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
         Assert.Contains(ProductoFormVm.ErrorStockInicial, html);
-        Assert.Contains("value=\"SKU-1\"", html);
+        Assert.Contains("placeholder=\"Se genera automáticamente\"", html);
         Assert.Contains("value=\"Arroz de prueba\"", html);
         Assert.Matches(@"<option(?=[^>]*value=""1"")(?=[^>]*selected=""selected"")[^>]*>Alimentos", html);
         Assert.Matches(@"<option(?=[^>]*value=""2"")(?=[^>]*selected=""selected"")[^>]*>Bolsa", html);
@@ -182,7 +182,7 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
     {
         web.StockActual = 47;
         using var client = await web.ClienteAsync();
-        var datos = Datos(); datos["EditarId"] = "1"; datos["Form.Codigo"] = "";
+        var datos = Datos(); datos["EditarId"] = "1"; datos["Form.CategoriaId"] = "0";
         using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", datos);
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
         Assert.Matches(@"<output[^>]+id=""producto-stock-actual""[^>]*>47</output>", html);
@@ -247,12 +247,11 @@ public sealed class ProductosRazorTests : IClassFixture<ProductosWebFixture>
     {
         using var client = await web.ClienteAsync();
         var datos = Datos();
-        datos["Form.Codigo"] = "  " + new string('a', 50) + "  ";
         datos["Form.Nombre"] = "  " + new string('ñ', 150) + "  ";
         using var response = await ProductosWebFixture.PostAsync(client, "/Productos?handler=Guardar", datos);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var body = Assert.Single(web.Peticiones, p => p.Metodo == "POST").Cuerpo!.Value;
-        Assert.Equal(new string('a', 50), body.GetProperty("codigo").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("codigo").ValueKind);
         Assert.Equal(new string('ñ', 150), body.GetProperty("nombre").GetString());
     }
 

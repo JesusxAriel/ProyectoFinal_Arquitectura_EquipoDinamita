@@ -43,6 +43,18 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
         await CargarAsync(ct);
     }
 
+    // Consulta ligera para el detalle abierto de una venta todavía pendiente.
+    public async Task<IActionResult> OnGetEstadoVentaAsync(int id, CancellationToken ct)
+    {
+        if (id <= 0)
+            return BadRequest("El identificador de la venta no es válido.");
+
+        var detalle = await ventasApi.ObtenerAsync(id, ct);
+        return detalle.Ok && detalle.Data is not null
+            ? new JsonResult(new { ok = true, estado = detalle.Data.Estado, motivo = detalle.Data.MotivoAnulacion })
+            : new JsonResult(new { ok = false });
+    }
+
     public async Task<IActionResult> OnPostDetalleAsync(int id, CancellationToken ct)
     {
         if (id <= 0)

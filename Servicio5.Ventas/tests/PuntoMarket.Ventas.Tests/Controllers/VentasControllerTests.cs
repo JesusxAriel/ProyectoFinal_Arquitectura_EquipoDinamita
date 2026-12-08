@@ -237,6 +237,7 @@ public sealed class VentasControllerTests
     [InlineData(nameof(VentasController.Listar), Policies.RegistrarYConsultar)]
     [InlineData(nameof(VentasController.Obtener), Policies.RegistrarYConsultar)]
     [InlineData(nameof(VentasController.Anular), Policies.Anular)]
+    [InlineData(nameof(VentasController.DescuentoEstimado), Policies.RegistrarYConsultar)]
     public void Acciones_declaran_la_politica_contractual(string accion, string politica)
     {
         var atributo = Assert.Single(typeof(VentasController).GetMethod(accion)!.GetCustomAttributes(typeof(AuthorizeAttribute), false));
@@ -349,6 +350,46 @@ public sealed class VentasControllerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => api.EnviarAsync(metodo, ruta,
             ruta.EndsWith("/anular", StringComparison.Ordinal) ? """{"motivo":"Error"}""" : CrearJson,
             ct: cancelacion.Token));
+    }
+
+    [Fact]
+    public async Task Descuento_estimado_devuelve_porcentaje_monto_total_etiqueta_y_pista()
+    {
+        await using var api = new ApiDePrueba();
+
+        var respuesta = await api.EnviarAsync("GET", "/api/ventas/descuento-estimado?subtotal=455.00", rol: "Cajero");
+
+        Assert.Equal(200, respuesta.Estado);
+        Assert.Equal(3, respuesta.Json.GetProperty("porcentaje").GetInt32());
+        Assert.Equal(13.65m, respuesta.Json.GetProperty("monto").GetDecimal());
+        Assert.Equal(441.35m, respuesta.Json.GetProperty("total").GetDecimal());
+        Assert.Equal("Descuento por compra de Bs. 200 o más (3 %): − Bs. 13,65", respuesta.Json.GetProperty("etiqueta").GetString());
+        Assert.Equal("Agregue Bs. 45,00 más para obtener 5 % de descuento", respuesta.Json.GetProperty("pista").GetString());
+        Assert.Equal(0, api.Casos.TotalLlamadas);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?subtotal=-1")]
+    [InlineData("?subtotal=10.001")]
+    [InlineData("?subtotal=100000000")]
+    public async Task Descuento_estimado_rechaza_un_subtotal_no_valido(string consulta)
+    {
+        await using var api = new ApiDePrueba();
+
+        var respuesta = await api.EnviarAsync("GET", "/api/ventas/descuento-estimado" + consulta);
+
+        VerificarProblema(respuesta, 400);
+    }
+
+    [Fact]
+    public async Task Descuento_estimado_exige_sesion()
+    {
+        await using var api = new ApiDePrueba();
+
+        var respuesta = await api.EnviarAsync("GET", "/api/ventas/descuento-estimado?subtotal=200", rol: null);
+
+        Assert.Equal(401, respuesta.Estado);
     }
 
     private static void VerificarProblema(Respuesta respuesta, int estado)

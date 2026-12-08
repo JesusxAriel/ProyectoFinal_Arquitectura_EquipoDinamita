@@ -24,12 +24,15 @@ public sealed class CrearVenta(
         if (cliente.IsFail)
             return Result<VentaCreadaDto>.Fail(cliente.Error, cliente.ErrorType);
 
+        var lineas = Convertir(comando.Lineas);
+        var estrategia = SelectorDeEstrategia.Para(Venta.CalcularSubtotal(lineas));
+
         var creacion = Venta.Crear(
             comando.IdCliente,
             cliente.Value.NitCi,
             cliente.Value.RazonSocial,
-            Convertir(comando.Lineas),
-            SelectorDeEstrategia.Para(cliente.Value.EsGenerico),
+            lineas,
+            estrategia,
             usuario,
             reloj.Ahora);
 

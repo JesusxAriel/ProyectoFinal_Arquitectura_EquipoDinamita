@@ -16,8 +16,8 @@
 <i class="bi bi-plus-lg" aria-hidden="true">
 </i> Añadir</button>
 </form> }</section>
-@if(Model.Mensaje is not null) { <p class="alert alert-success" role="status">@Model.Mensaje</p> }
-@if(Model.ErrorActual is not null && !Model.MostrarFormulario) { <p class="alert alert-danger" role="alert">@Model.ErrorActual</p> }
+@if (Model.Mensaje is not null) { @await Html.PartialAsync("_Aviso", ("success", Model.Mensaje)) }
+@if (Model.ErrorActual is not null && !Model.MostrarFormulario) { @await Html.PartialAsync("_Aviso", ("danger", Model.ErrorActual)) }
 <section class="directory-card provider-directory producto-directory">
 <div class="directory-top">
 <div class="directory-title">
@@ -72,7 +72,7 @@
 </div>
 </div>
 </form>
-<div class="alert alert-danger" data-search-error role="alert" hidden>
+<div class="alert alert-danger" data-search-error data-aviso-auto role="alert" hidden>
 </div>
 <span class="visually-hidden" data-search-status role="status" aria-live="polite">
 </span>
@@ -182,30 +182,36 @@
                 </div>
                 <form method="post" data-loading asp-page-handler="Guardar" asp-all-route-data="@Model.Rutas()">
                     <div class="modal-body">
-                        @if(Model.ErrorActual is not null) { <div class="alert alert-danger" role="alert">@Model.ErrorActual</div> }
-                        @if(ViewData.ModelState.ErrorCount>0) { <div asp-validation-summary="All" class="text-danger" role="alert"></div> }
+                        @if (Model.ErrorActual is not null)
+                        {
+                            var marcados = ViewData.ModelState.Any(e => e.Key.StartsWith("Form.") && e.Value?.Errors.Count > 0);
+                            @await Html.PartialAsync("_Aviso", ("danger", marcados ? "Revise los campos marcados." : Model.ErrorActual))
+                        }
                         <p class="form-intro">* Campos obligatorios.</p>
                         <input type="hidden" asp-for="EditarId" />
                         <div class="producto-campos">
                             <div class="producto-campo">
-                                <label class="form-label mt-3" asp-for="Form.Codigo">Código *</label>
-                                <input asp-for="Form.Codigo" required class="form-control" maxlength="50" aria-describedby="producto-Codigo-error" />
+                                <label class="form-label mt-3" asp-for="Form.Codigo">Código</label>
+                                <input asp-for="Form.Codigo" readonly class="form-control bg-body-secondary" placeholder="Se genera automáticamente" aria-describedby="producto-Codigo-ayuda producto-Codigo-error" />
+                                <div id="producto-Codigo-ayuda" class="form-text">@(Model.EditarId.HasValue ? "El código no se puede cambiar." : "Se genera automáticamente al guardar.")</div>
                                 <span id="producto-Codigo-error" asp-validation-for="Form.Codigo" class="text-danger" aria-live="polite"></span>
                             </div>
                             <div class="producto-campo">
                                 <label class="form-label mt-3" asp-for="Form.Nombre">Nombre *</label>
-                                <input asp-for="Form.Nombre" required class="form-control" maxlength="150" aria-describedby="producto-Nombre-error" />
+                                <input asp-for="Form.Nombre" required class="form-control" maxlength="150" placeholder="Ej. Leche Entera PIL 1L" aria-describedby="producto-Nombre-error" />
                                 <span id="producto-Nombre-error" asp-validation-for="Form.Nombre" class="text-danger" aria-live="polite"></span>
                             </div>
                             <div class="producto-campo">
                                 <label class="form-label mt-3" asp-for="Form.Costo">Costo *</label>
-                                <input asp-for="Form.Costo" required class="form-control" type="number" step="0.01" min="0.01" aria-describedby="producto-Costo-error" />
+                                <input asp-for="Form.Costo" required class="form-control" type="number" step="0.01" min="0.01" placeholder="Ej. 5.50" aria-describedby="producto-Costo-error" />
                                 <span id="producto-Costo-error" asp-validation-for="Form.Costo" class="text-danger" aria-live="polite"></span>
+                                <div class="form-text">En bolivianos, mayor que cero.</div>
                             </div>
                             <div class="producto-campo">
                                 <label class="form-label mt-3" asp-for="Form.PrecioVenta">Precio de venta *</label>
-                                <input asp-for="Form.PrecioVenta" required class="form-control" type="number" step="0.01" min="0.01" aria-describedby="producto-PrecioVenta-error" />
+                                <input asp-for="Form.PrecioVenta" required class="form-control" type="number" step="0.01" min="0.01" placeholder="Ej. 7.00" aria-describedby="producto-PrecioVenta-error" />
                                 <span id="producto-PrecioVenta-error" asp-validation-for="Form.PrecioVenta" class="text-danger" aria-live="polite"></span>
+                                <div class="form-text">No puede ser menor que el costo.</div>
                             </div>
                             <div class="producto-campo">
                                 @if(Model.EditarId.HasValue) {
@@ -214,14 +220,15 @@
                                     <small>Solo lectura. Las existencias pueden cambiar mientras edita el producto.</small>
                                 } else {
                                     <label class="form-label mt-3" asp-for="Form.StockInicial">Stock inicial *</label>
-                                    <input asp-for="Form.StockInicial" required class="form-control" type="number" min="0" max="2147483647" step="1" inputmode="numeric" aria-describedby="producto-StockInicial-error" />
+                                    <input asp-for="Form.StockInicial" required class="form-control" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Ej. 24" aria-describedby="producto-StockInicial-error" />
                                     <span id="producto-StockInicial-error" asp-validation-for="Form.StockInicial" class="text-danger" aria-live="polite"></span>
+                                    <div class="form-text">Unidades enteras, cero o más.</div>
                                 }
                             </div>
                             <div class="producto-campo ">
                                 <label class="form-label mt-3" asp-for="Form.CategoriaId">Categoría *</label>
                                 <select asp-for="Form.CategoriaId" required class="form-select" aria-describedby="producto-CategoriaId-error">
-                                    <option value="">Seleccione</option>
+                                    <option value="">Seleccione una categoría</option>
                                     @foreach(var item in Model.Catalogos?.Categorias ?? []) { <option value="@item.Id">@item.Nombre</option> }
                                 </select>
                                 <span id="producto-CategoriaId-error" asp-validation-for="Form.CategoriaId" class="text-danger" aria-live="polite"></span>
@@ -229,7 +236,7 @@
                             <div class="producto-campo ">
                                 <label class="form-label mt-3" asp-for="Form.EmpaqueId">Empaque *</label>
                                 <select asp-for="Form.EmpaqueId" required class="form-select" aria-describedby="producto-EmpaqueId-error">
-                                    <option value="">Seleccione</option>
+                                    <option value="">Seleccione un empaque</option>
                                     @foreach(var item in Model.Catalogos?.Empaques ?? []) { <option value="@item.Id">@item.Nombre</option> }
                                 </select>
                                 <span id="producto-EmpaqueId-error" asp-validation-for="Form.EmpaqueId" class="text-danger" aria-live="polite"></span>
@@ -237,7 +244,7 @@
                             <div class="producto-campo producto-campo-completo">
                                 <label class="form-label mt-3" asp-for="Form.ProveedorId">Proveedor activo *</label>
                                 <select asp-for="Form.ProveedorId" required class="form-select" aria-describedby="producto-ProveedorId-error">
-                                    <option value="">Seleccione</option>
+                                    <option value="">Seleccione un proveedor</option>
                                     @foreach(var item in Model.Proveedores) { <option value="@item.Id">@item.NombreEmpresa</option> }
                                 </select>
                                 <span id="producto-ProveedorId-error" asp-validation-for="Form.ProveedorId" class="text-danger" aria-live="polite"></span>
@@ -245,8 +252,9 @@
                         </div>
                         @if(Model.EditarId.HasValue) {
                             <label class="form-label mt-3" asp-for="Form.MotivoCambioPrecio">Motivo del cambio de precio</label>
-                            <input data-precio-original="@Model.PrecioOriginal?.ToString(System.Globalization.CultureInfo.InvariantCulture)" asp-for="Form.MotivoCambioPrecio" class="form-control" maxlength="250" aria-describedby="producto-motivo-ayuda" />
-                            <small id="producto-motivo-ayuda">Obligatorio únicamente si cambia el precio de venta.</small>
+                            <input data-precio-original="@Model.PrecioOriginal?.ToString(System.Globalization.CultureInfo.InvariantCulture)" asp-for="Form.MotivoCambioPrecio" class="form-control" maxlength="250" placeholder="Ej. Cambio de precio del proveedor" aria-describedby="producto-motivo-ayuda" />
+                            <span asp-validation-for="Form.MotivoCambioPrecio" class="text-danger" aria-live="polite"></span>
+                            <div id="producto-motivo-ayuda" class="form-text">Obligatorio únicamente si cambia el precio de venta.</div>
                         }
                     </div>
                     <div class="modal-footer">
@@ -337,6 +345,8 @@
 @section Scripts { <script type="module" src="~/js/productos-busqueda.mjs" asp-append-version="true">
 </script>
 <script src="~/js/productos-formulario.js" asp-append-version="true">
+</script>
+<script type="module" src="~/js/productos-validacion.mjs" asp-append-version="true">
 </script>
 <script type="module" src="~/js/catalogos-modales.mjs" asp-append-version="true">
 </script> }

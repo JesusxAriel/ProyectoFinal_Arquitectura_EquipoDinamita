@@ -15,6 +15,14 @@ public static class FormatoBolivia
 
     public static string FechaHora(DateTime fecha) => AHoraBolivia(fecha).ToString("dd/MM/yyyy HH:mm", Cultura);
 
+    public static (string Desde, string Hasta) MesActual(DateTime utc)
+    {
+        var hoy = AHoraBolivia(utc);
+        var primero = new DateOnly(hoy.Year, hoy.Month, 1);
+        return (primero.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            primero.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
+
     public static string Numero(decimal monto) => monto.ToString("N2", Cultura);
 
     private static TimeZoneInfo BuscarZona()

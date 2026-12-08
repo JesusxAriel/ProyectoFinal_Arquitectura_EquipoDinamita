@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using PuntoMarket.Ventas.Application.Ports;
@@ -129,6 +130,58 @@ public class OutboxTests
 
         Assert.True(repositorio.Lecturas >= 2);
         Assert.Single(publicador.Publicados);
+    }
+
+    [Fact]
+    public async Task SinMensajesNuevos_LaBaseSeConsultaCadaDosSegundos()
+    {
+        var reloj = new RelojManual();
+        var aviso = new AvisoDeOutbox();
+        var dispatcher = new OutboxDispatcher(new RepositorioOutboxFalso(), new PublicadorFalso(),
+            NullLogger<OutboxDispatcher>.Instance, reloj, aviso);
+
+        Assert.True(dispatcher.DebeConsultar());
+        var consultas = 0;
+        for (var revision = 0; revision < 8; revision++)
+        {
+            reloj.Avanzar(TimeSpan.FromMilliseconds(500));
+            if (dispatcher.DebeConsultar()) consultas++;
+        }
+
+        Assert.Equal(2, consultas);
+    }
+
+    [Fact]
+    public async Task UnMensajeRecienGuardado_SeConsultaEnLaSiguienteRevision()
+    {
+        var reloj = new RelojManual();
+        var aviso = new AvisoDeOutbox();
+        var repositorio = new RepositorioOutboxFalso();
+        var publicador = new OutboxEventPublisher(repositorio, aviso);
+        var dispatcher = new OutboxDispatcher(repositorio, new PublicadorFalso(),
+            NullLogger<OutboxDispatcher>.Instance, reloj, aviso);
+        Assert.True(dispatcher.DebeConsultar());
+
+        await publicador.PublicarAsync("venta.creada", new { mensajeId = Guid.NewGuid().ToString() });
+        reloj.Avanzar(TimeSpan.FromMilliseconds(500));
+
+        Assert.True(dispatcher.DebeConsultar());
+        Assert.False(dispatcher.DebeConsultar());
+    }
+
+    [Theory]
+    [InlineData(null, 500)]
+    [InlineData("250", 250)]
+    [InlineData("0", 500)]
+    [InlineData("9000", 500)]
+    [InlineData("texto", 500)]
+    public void ElIntervaloDeRevisionEsConfigurable(string? valor, int esperado)
+    {
+        var configuracion = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Outbox:IntervaloMs"] = valor })
+            .Build();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(esperado), OutboxDependencyInjection.Revision(configuracion));
     }
 
     private sealed class RepositorioQueFallaAlLeer(IOutboxRepository interno) : IOutboxRepository

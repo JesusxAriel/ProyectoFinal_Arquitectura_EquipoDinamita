@@ -5,7 +5,7 @@
 }
 @if (TempData["MensajePermisos"] is string mensajePermisos)
 {
-    <div class="alert alert-warning shadow-sm" role="alert">@mensajePermisos</div>
+    @await Html.PartialAsync("_Aviso", ("warning", mensajePermisos))
 }
 <section class="inicio-hero mb-4" aria-labelledby="inicio-titulo">
     <span class="sale-label d-block mb-2">PuntoMarket · Gestión comercial</span>

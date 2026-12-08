@@ -35,6 +35,49 @@
   background-color: #ffffff;
 }
 
+.reportes-vista .reportes-tabla tr.venta-anulada td,
+.reportes-vista .reportes-tabla tr.venta-anulada td a {
+  color: #c2410c;
+  text-decoration: line-through;
+}
+
+.reportes-vista .reportes-tabla .fila-totales th,
+.reportes-vista .reportes-tabla .fila-totales td {
+  color: #1e293b;
+  background-color: #fef3c7;
+  font-weight: 700;
+  padding: 13px 23px;
+}
+
+.reportes-vista .reportes-sugerencias {
+  position: absolute;
+  z-index: 20;
+  left: calc(var(--bs-gutter-x) * 0.5);
+  right: calc(var(--bs-gutter-x) * 0.5);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.reportes-vista .reportes-tarjeta {
+  padding: 16px 18px;
+  border-left: 4px solid #f59e0b;
+}
+
+.reportes-vista .reportes-tarjeta span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.reportes-vista .reportes-tarjeta strong {
+  font-size: 20px;
+}
+
+.reportes-vista .reportes-grafico {
+  position: relative;
+  height: 260px;
+}
+
 @media print {
   .reportes-vista .no-imprimir,
   .navbar,

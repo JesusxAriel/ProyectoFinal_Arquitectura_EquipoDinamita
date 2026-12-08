@@ -6,5 +6,9 @@ public sealed class SinDescuento : IEstrategiaDescuento
 
     public string Nombre => NombreDeLaEstrategia;
 
+    public int Porcentaje => 0;
+
+    public string Etiqueta => $"Sin descuento (compra menor a {Importes.Entero(DescuentoBasico.Desde)})";
+
     public decimal CalcularDescuento(decimal subtotal) => decimal.Zero;
 }

@@ -55,6 +55,7 @@ public class GeneradorComprobanteHtmlTests
         Assert.Contains("Imprimir comprobante", html);
         Assert.DoesNotContain("ANULADA", html);
         Assert.DoesNotContain("Subtotal Bs", html);
+        Assert.Contains("Sin descuento", html);
     }
 
     [Fact]
@@ -83,10 +84,19 @@ public class GeneradorComprobanteHtmlTests
 
         Assert.Contains("Subtotal Bs.:", html);
         Assert.Contains("19,00", html);
-        Assert.Contains("Descuento Bs.:", html);
-        Assert.Contains("0,95", html);
+        Assert.Contains("Descuento: − Bs. 0,95", System.Net.WebUtility.HtmlDecode(html));
         Assert.Contains("18,05", html);
         Assert.Contains("Son dieciocho 05/100 bolivianos", html);
+    }
+
+    [Fact]
+    public void Muestra_el_texto_de_descuento_que_define_Ventas()
+    {
+        const string etiqueta = "Descuento por compra de Bs. 200 o más (3 %): − Bs. 7,50";
+
+        var html = System.Net.WebUtility.HtmlDecode(Html(Dto(descuento: 0.95m) with { EtiquetaDescuento = etiqueta }));
+
+        Assert.Contains(etiqueta, html);
     }
 
     [Fact]

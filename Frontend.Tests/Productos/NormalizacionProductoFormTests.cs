@@ -26,10 +26,9 @@ public sealed class NormalizacionProductoFormTests
         var form = ProductosApiClientTests.Formulario();
         form.Nombre = "  Café  con  piña 😀  ";
         Assert.Equal("Café con piña 😀", form.Nombre);
+        // Sin código el formulario es válido: lo genera el servidor.
         form.Codigo = "   ";
-        var errores = new List<ValidationResult>();
-        Assert.False(Validator.TryValidateObject(form, new ValidationContext(form), errores, true));
-        Assert.Contains(errores, e => e.MemberNames.Contains(nameof(ProductoFormVm.Codigo)));
+        Assert.True(Validator.TryValidateObject(form, new ValidationContext(form), new List<ValidationResult>(), true));
     }
 
     [Fact]

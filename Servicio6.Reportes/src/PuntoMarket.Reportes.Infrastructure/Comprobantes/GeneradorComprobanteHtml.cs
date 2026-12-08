@@ -173,10 +173,17 @@ public sealed class GeneradorComprobanteHtml : IGeneradorComprobante
         {EnLetras(comprobante)}
         """;
 
-    private static string Subtotales(ComprobanteDto comprobante) =>
-        comprobante.Descuento > 0
-            ? $"<dl class=\"subtotales\"><dt>Subtotal Bs.:</dt> <dd>{Dinero(comprobante.Subtotal)}</dd> <dt>Descuento Bs.:</dt> <dd>{Dinero(comprobante.Descuento)}</dd></dl>\n"
+    private static string Subtotales(ComprobanteDto comprobante)
+    {
+        // El texto lo define Ventas; sin él se muestran solo los importes guardados.
+        var etiqueta = comprobante.EtiquetaDescuento ?? (comprobante.Descuento > 0
+            ? $"Descuento: − Bs. {Dinero(comprobante.Descuento)}"
+            : "Sin descuento");
+        var subtotal = comprobante.Descuento > 0
+            ? $"<dl class=\"subtotales\"><dt>Subtotal Bs.:</dt> <dd>{Dinero(comprobante.Subtotal)}</dd></dl>\n"
             : string.Empty;
+        return $"{subtotal}<p class=\"subtotales\">{Esc(etiqueta)}</p>\n";
+    }
 
     private static string EnLetras(ComprobanteDto comprobante) =>
         string.IsNullOrWhiteSpace(comprobante.TotalEnLetras)

@@ -17,6 +17,8 @@ public sealed class FakeVentasClient : IVentasClient
         return Task.FromResult(Respuesta);
     }
 
+    public Task<string?> EtiquetaDeDescuentoAsync(int ventaId, CancellationToken ct) => Task.FromResult<string?>(null);
+
     public static VentaListadoDto Venta(int id, DateTime fecha, string cliente = "Juan Pérez") =>
         new(id, $"V-{id:0000}", fecha, 4, cliente, 18.05m, "Confirmada", "jperez");
 }

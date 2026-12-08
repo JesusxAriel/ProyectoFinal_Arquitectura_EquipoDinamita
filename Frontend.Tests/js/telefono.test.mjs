@@ -12,7 +12,7 @@ function validarTelefonoDeProveedor(valor) {
     name: "Form.NumeroEmpresa",
     value: valor,
     classList: { toggle() {} },
-    addEventListener(_evento, listener) { alEscribir = listener; },
+    addEventListener(evento, listener) { if (evento === "blur") alEscribir = listener; },
     closest: () => ({ querySelector: () => ({}) }),
     setAttribute() {},
     setCustomValidity(mensaje) { error = mensaje; }
@@ -27,7 +27,7 @@ function validarTelefonoDeProveedor(valor) {
   const origen = new URL("../../Frontend/wwwroot/js/proveedores-formulario.js", import.meta.url);
   vm.runInNewContext(readFileSync(origen, "utf8"), { document, window: { addEventListener() {} } });
   alCargar();
-  alEscribir();
+  alEscribir({});
   return error;
 }
 

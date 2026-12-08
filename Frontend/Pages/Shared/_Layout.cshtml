@@ -22,7 +22,7 @@
     <header>
         <nav class="navbar navbar-expand-lg navbar-dark bg-navy fixed-top shadow-sm py-3" aria-label="Navegación principal">
             <div class="container-fluid px-4 navbar-main-grid">
-                <a class="navbar-brand" asp-page="/Index" aria-label="PuntoMarket, inicio">
+                <a class="navbar-brand" asp-page="/Index" aria-label="Ir al inicio">
                     <img src="~/images/logo.jpg" alt="PuntoMarket" class="navbar-logo" />
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
@@ -31,10 +31,6 @@
                 </button>
                 <div class="collapse navbar-collapse" id="mainNavigation">
                     <ul class="navbar-nav navbar-center gap-lg-2 mx-auto mb-2 mb-lg-0">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a class="nav-link @(actual == "/Index" ? "active" : "")" aria-current="@(actual == "/Index" ? "page" : null)" asp-page="/Index">Inicio</a></li>
-                        }
                         @if (User.IsInRole("Administrador") || User.IsInRole("Cajero"))
                         {
                             <li class="nav-item"><a class="nav-link @(actual.StartsWith("/Productos") ? "active" : "")" asp-page="/Productos/Index">Productos</a></li>
@@ -51,7 +47,7 @@
                                 <button type="button" class="nav-link btn btn-link dropdown-toggle @(actual.StartsWith("/Reportes") ? "active" : "")" data-bs-toggle="dropdown" aria-expanded="false">Reportes</button>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" asp-page="/Reportes/ListaVentas">Lista de ventas</a></li>
-                                    <li><a class="dropdown-item" asp-page="/Reportes/Resumen">Resumen de ventas</a></li>
+                                    <li><a class="dropdown-item" asp-page="/Reportes/VentasPorCategoria">Ventas por categoría</a></li>
                                 </ul>
                             </li>
                         }
@@ -95,6 +91,7 @@
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="~/js/avisos-temporales.mjs" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

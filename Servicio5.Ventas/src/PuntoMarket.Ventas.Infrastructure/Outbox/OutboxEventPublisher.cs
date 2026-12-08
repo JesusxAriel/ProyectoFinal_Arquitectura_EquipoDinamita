@@ -3,7 +3,7 @@ using PuntoMarket.Ventas.Application.Ports;
 
 namespace PuntoMarket.Ventas.Infrastructure.Outbox;
 
-public sealed class OutboxEventPublisher(IOutboxRepository repositorio) : IEventPublisher
+public sealed class OutboxEventPublisher(IOutboxRepository repositorio, AvisoDeOutbox? aviso = null) : IEventPublisher
 {
     private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
 
@@ -23,5 +23,6 @@ public sealed class OutboxEventPublisher(IOutboxRepository repositorio) : IEvent
         }
 
         await repositorio.GuardarAsync(mensajeIdJson.GetString()!, routingKey, payload, ct);
+        aviso?.Marcar();
     }
 }

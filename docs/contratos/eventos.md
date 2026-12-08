@@ -41,11 +41,11 @@ Las colas son durables. Los consumidores usan `autoAck: false`, con `BasicAck` a
 // stock.fallido
 { "mensajeId": "guid", "ventaId": 12, "usuario": "jperez", "motivo": "Stock insuficiente del producto 7" }
 
-// venta.confirmada (lleva todo lo que Reportes necesita para armar el comprobante, sin llamar a nadie)
+// venta.confirmada (lleva los datos del comprobante; al mostrarlo, Reportes solo consulta a Ventas el texto del descuento)
 { "mensajeId": "guid", "ventaId": 12, "usuario": "jperez", "nroComprobante": "V-20261208-063000-0012",
   "fecha": "2026-12-08T10:30:00Z", "cliente": { "id": 4, "nitCi": "1234567", "razonSocial": "Juan Pérez" },
   "lineas": [ { "productoId": 3, "descripcion": "Arroz 1 kg", "cantidad": 2, "precioUnitario": 9.50, "subtotal": 19.00 } ],
-  "subtotal": 19.00, "descuento": 0.95, "total": 18.05 }
+  "subtotal": 19.00, "descuento": 0.00, "total": 19.00 }
 
 // venta.anulada
 { "mensajeId": "guid", "ventaId": 12, "usuario": "jperez", "motivo": "Error de digitación",

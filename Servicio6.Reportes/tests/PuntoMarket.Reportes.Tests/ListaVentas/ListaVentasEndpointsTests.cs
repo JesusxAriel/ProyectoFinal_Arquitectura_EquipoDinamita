@@ -64,7 +64,7 @@ public class ListaVentasEndpointsTests(ReportesApiFactory fabrica) : IClassFixtu
     [InlineData("pagina=0")]
     [InlineData("tamanoPagina=500")]
     [InlineData("tamanoPagina=0")]
-    [InlineData("ordenarPor=estado")]
+    [InlineData("ordenarPor=otro")]
     public async Task Parametros_invalidos_devuelven_400_con_mensaje(string consulta)
     {
         var r = await Cliente().GetAsync($"/api/reportes/lista-ventas?{consulta}");

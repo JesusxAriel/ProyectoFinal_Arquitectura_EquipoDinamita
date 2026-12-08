@@ -70,7 +70,7 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
     private async Task<Result<Producto>> GuardarAsync(int? id,DatosProducto d,string usuario,CancellationToken ct)
     {
         d=d.Normalizar();
-        var validacion=ProductoReglas.Validar(d);
+        var validacion=ProductoReglas.Validar(d,codigoOpcional:true);
         if(validacion.IsFailure) return Result.Failure<Producto>(validacion.Error);
         if(string.IsNullOrWhiteSpace(usuario)) return Result.Failure<Producto>(Error.Unauthorized("Usuario.NoAutenticado","Se requiere una identidad autenticada."));
         try {
@@ -87,18 +87,26 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
                 if(stock.IsFailure) return Result.Failure<Producto>(stock.Error);
                 precioAnterior=reader.GetDecimal(0);
             }
-            validacion=ProductoReglas.Validar(d,precioAnterior);
+            validacion=ProductoReglas.Validar(d,precioAnterior,codigoOpcional:true);
             if(validacion.IsFailure) return Result.Failure<Producto>(validacion.Error);
+            if(!id.HasValue && string.IsNullOrEmpty(d.Codigo)) {
+                var generado=await GenerarCodigoAsync(conn,tx,d.CategoriaId,ct);
+                if(generado is null) return Result.Failure<Producto>(Error.Validation("Producto.CatalogoInvalido", "La categoría o el empaque no existe."));
+                d=d with { Codigo=generado };
+            }
             var sql=id.HasValue
-                ? $"UPDATE producto SET codigo=@codigo,nombre=@nombre,costo=@costo,precio_venta=@precio,categoria_id=@categoria,empaque_id=@empaque,proveedor_id=@proveedor,id_usuario_actualizacion=@usuario,fecha_actualizacion=now() WHERE id=@id RETURNING {Columnas}"
+                ? $"UPDATE producto SET nombre=@nombre,costo=@costo,precio_venta=@precio,categoria_id=@categoria,empaque_id=@empaque,proveedor_id=@proveedor,id_usuario_actualizacion=@usuario,fecha_actualizacion=now() WHERE id=@id RETURNING {Columnas}"
                 : $"INSERT INTO producto(codigo,nombre,costo,precio_venta,categoria_id,empaque_id,proveedor_id,id_usuario_creacion,stock) VALUES(@codigo,@nombre,@costo,@precio,@categoria,@empaque,@proveedor,@usuario,@stock) RETURNING {Columnas}";
             await using var cmd=new NpgsqlCommand(sql,conn,tx);
-            cmd.Parameters.AddWithValue("codigo",d.Codigo!); cmd.Parameters.AddWithValue("nombre",d.Nombre!);
+            cmd.Parameters.AddWithValue("nombre",d.Nombre!);
             cmd.Parameters.AddWithValue("costo",d.Costo); cmd.Parameters.AddWithValue("precio",d.PrecioVenta);
             cmd.Parameters.AddWithValue("categoria",d.CategoriaId); cmd.Parameters.AddWithValue("empaque",d.EmpaqueId);
             cmd.Parameters.AddWithValue("proveedor",d.ProveedorId!); cmd.Parameters.AddWithValue("usuario",usuario);
             if(id.HasValue) cmd.Parameters.AddWithValue("id",id.Value);
-            else cmd.Parameters.AddWithValue("stock",d.Stock??0);
+            else {
+                cmd.Parameters.AddWithValue("codigo",d.Codigo!);
+                cmd.Parameters.AddWithValue("stock",d.Stock??0);
+            }
             Producto producto;
             await using(var reader=await cmd.ExecuteReaderAsync(ct)) { await reader.ReadAsync(ct); producto=Leer(reader); }
             if(precioAnterior.HasValue && precioAnterior!=d.PrecioVenta) {
@@ -109,6 +117,29 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
             }
             await tx.CommitAsync(ct); return Result.Success(producto);
         } catch(Exception e) when(Tecnico(e)) { return Result.Failure<Producto>(Traducir(e)); }
+    }
+    // Una secuencia por prefijo reparte números distintos a altas simultáneas; los códigos ya usados se saltan.
+    private static async Task<string?> GenerarCodigoAsync(NpgsqlConnection conn,NpgsqlTransaction tx,int categoriaId,CancellationToken ct)
+    {
+        await using var categoria=new NpgsqlCommand("SELECT nombre FROM categoria WHERE id=@id",conn,tx);
+        categoria.Parameters.AddWithValue("id",categoriaId);
+        if(await categoria.ExecuteScalarAsync(ct) is not string nombre) return null;
+        var prefijo=CodigoProducto.Prefijo(nombre);
+        // El prefijo solo contiene letras A-Z, por eso puede formar parte del nombre de la secuencia.
+        var secuencia=$"producto_codigo_{prefijo.ToLowerInvariant()}_seq";
+        await using var existe=new NpgsqlCommand("SELECT to_regclass(@secuencia) IS NOT NULL",conn,tx);
+        existe.Parameters.AddWithValue("secuencia",secuencia);
+        if(!(bool)(await existe.ExecuteScalarAsync(ct))!) {
+            await using var crear=new NpgsqlCommand($"SELECT pg_advisory_xact_lock(703002); CREATE SEQUENCE IF NOT EXISTS {secuencia}",conn,tx);
+            await crear.ExecuteNonQueryAsync(ct);
+        }
+        while(true) {
+            await using var siguiente=new NpgsqlCommand($"SELECT nextval('{secuencia}')",conn,tx);
+            var codigo=CodigoProducto.Formar(prefijo,(long)(await siguiente.ExecuteScalarAsync(ct))!);
+            await using var usado=new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM producto WHERE codigo=@codigo)",conn,tx);
+            usado.Parameters.AddWithValue("codigo",codigo);
+            if(!(bool)(await usado.ExecuteScalarAsync(ct))!) return codigo;
+        }
     }
     public async Task<Result> DesactivarAsync(int id,string usuario,CancellationToken ct)
     {

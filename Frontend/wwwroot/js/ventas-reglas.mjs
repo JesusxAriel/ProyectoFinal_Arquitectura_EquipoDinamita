@@ -39,25 +39,46 @@ export function superaStock(cantidad, stock) {
 }
 
 export function mensajeStockInsuficiente(descripcion, stock) {
-  if (stock <= 0) return `"${descripcion}" está agotado.`;
-  const disponibles = stock === 1 ? "solo hay 1 unidad disponible" : `solo hay ${stock} unidades disponibles`;
-  return `De "${descripcion}" ${disponibles}.`;
+  if (stock <= 0) return `${descripcion} está agotado.`;
+  const disponibles = stock === 1 ? "1 unidad disponible" : `${stock} unidades disponibles`;
+  return `Solo hay ${disponibles} de ${descripcion}.`;
 }
 
-export const PORCENTAJE_DESCUENTO = 5;
+export function validarCantidad(texto, stock, descripcion, entradaIlegible = false) {
+  const rechazar = (mensaje, cantidad = 0) => ({ cantidad, mensaje });
+  if (entradaIlegible) return rechazar("La cantidad debe ser un número entero.");
 
-export function estimarTotales(lineas, cliente) {
-  const subtotal = calcularSubtotalVenta(lineas);
-  const centavos = Math.round(subtotal * 100);
-  const aplicaDescuento = Boolean(cliente) && !cliente.esGenerico;
-  const descuentoCentavos = aplicaDescuento ? Math.round((centavos * PORCENTAJE_DESCUENTO) / 100) : 0;
-  const unidades = (lineas ?? []).reduce((total, linea) => total + (Number(linea.cantidad) || 0), 0);
+  const limpio = String(texto ?? "").trim();
+  if (limpio === "") return rechazar("Ingrese la cantidad.");
+
+  const numero = Number(limpio);
+  if (!Number.isFinite(numero)) return rechazar("La cantidad debe ser un número entero.");
+  if (numero <= 0) return rechazar("La cantidad debe ser mayor que cero.");
+  if (!Number.isInteger(numero)) return rechazar("La cantidad debe ser un número entero, sin decimales.");
+  if (superaStock(numero, stock)) return rechazar(mensajeStockInsuficiente(descripcion, stock), numero);
+  if (numero > 2147483647) return rechazar("La cantidad supera el máximo permitido.");
+  return { cantidad: numero, mensaje: "" };
+}
+
+export function calcularCambio(pago, total) {
+  const texto = String(pago ?? "").trim();
+  if (texto === "") return { mensaje: "", falta: false };
+
+  const monto = Number(texto);
+  if (!Number.isFinite(monto) || monto < 0) return { mensaje: "Ingrese un monto válido.", falta: true };
+
+  const diferencia = (Math.round(monto * 100) - Math.round(total * 100)) / 100;
+  return diferencia < 0
+    ? { mensaje: `Faltan ${formatearMoneda(-diferencia)}.`, falta: true }
+    : { mensaje: `Cambio a devolver: ${formatearMoneda(diferencia)}`, falta: false };
+}
+
+// El descuento y el total los calcula Ventas; aquí solo se suman las líneas.
+export function resumirLineas(lineas) {
   return {
     productos: (lineas ?? []).length,
-    unidades,
-    subtotal,
-    descuento: descuentoCentavos / 100,
-    total: (centavos - descuentoCentavos) / 100
+    unidades: (lineas ?? []).reduce((total, linea) => total + (Number(linea.cantidad) || 0), 0),
+    subtotal: calcularSubtotalVenta(lineas)
   };
 }
 
