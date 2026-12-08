@@ -20,6 +20,16 @@ public sealed class ConsultarCatalogos(IProductoRepository repo) : IConsultarCat
 {
     public Task<Result<CatalogosDto>> EjecutarAsync(CancellationToken ct) => repo.CatalogosAsync(ct);
 }
+// Solo informa el código que se asignaría ahora; no reserva ningún número.
+public sealed class SugerirCodigo(IProductoRepository repo) : ISugerirCodigo
+{
+    public Task<Result<string>> EjecutarAsync(string? nombre, CancellationToken ct) {
+        var texto = nombre?.Trim() ?? "";
+        return texto.Length is 0 or > 150
+            ? Task.FromResult(Result.Failure<string>(Error.Validation("Producto.NombreInvalido", "Indique un nombre de hasta 150 caracteres.")))
+            : repo.CodigoSugeridoAsync(texto, ct);
+    }
+}
 public sealed class CrearProducto(IProductoRepository repo, IProveedorApiClient proveedores, ICurrentUser usuario) : ICrearProducto
 {
     public async Task<Result<Producto>> EjecutarAsync(DatosProducto datos, CancellationToken ct) {

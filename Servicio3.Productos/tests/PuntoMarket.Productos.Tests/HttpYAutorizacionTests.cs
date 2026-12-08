@@ -139,6 +139,26 @@ public class HttpYAutorizacionTests
             Assert.Equal("Producto.StockDesactualizado",json.RootElement.GetProperty("code").GetString());
         }
     }
+    [Theory] [InlineData("Cajero")] [InlineData("Administrador")]
+    public async Task CodigoSugeridoRespondeAUsuariosAutenticados(string rol) {
+        await using var host=new ApiFactory(); using var client=host.CreateClient();
+        client.DefaultRequestHeaders.Authorization=new("Bearer",host.Token(rol));
+        using var respuesta=await client.GetAsync("/api/productos/codigo-sugerido?nombre="+Uri.EscapeDataString("Plátano"));
+        Assert.Equal(HttpStatusCode.OK,respuesta.StatusCode);
+        using var json=JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal("PLA-001",json.RootElement.GetProperty("codigo").GetString());
+    }
+    [Theory] [InlineData("")] [InlineData("?nombre=%20%20")]
+    public async Task CodigoSugeridoExigeUnNombre(string consulta) {
+        await using var host=new ApiFactory(); using var client=host.CreateClient();
+        client.DefaultRequestHeaders.Authorization=new("Bearer",host.Token("Administrador"));
+        using var respuesta=await client.GetAsync("/api/productos/codigo-sugerido"+consulta);
+        Assert.Equal(HttpStatusCode.BadRequest,respuesta.StatusCode);
+    }
+    [Fact] public async Task CodigoSugeridoSinSesionEsRechazado() {
+        await using var host=new ApiFactory(); using var client=host.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync("/api/productos/codigo-sugerido?nombre=Arroz")).StatusCode);
+    }
     private sealed class ApiFactory(int stockInicial=0):WebApplicationFactory<Program> {
         private readonly SymmetricSecurityKey key=new(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
         protected override void ConfigureWebHost(IWebHostBuilder builder) {

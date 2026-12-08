@@ -9,7 +9,7 @@ namespace PuntoMarket.Productos.Adapters.In.Api.Controllers;
 
 [ApiController, Route("api/productos"), Authorize(Policy=Policies.Lectura)]
 public sealed class ProductosController(IListarProductos listar,IObtenerProducto obtener,ICrearProducto crear,
-    IActualizarProducto actualizar,IDesactivarProducto desactivar,IConsultarCatalogos catalogos) : ControllerBase
+    IActualizarProducto actualizar,IDesactivarProducto desactivar,IConsultarCatalogos catalogos,ISugerirCodigo sugerir) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] ListarProductosQuery query,CancellationToken ct) {
@@ -22,6 +22,10 @@ public sealed class ProductosController(IListarProductos listar,IObtenerProducto
     [HttpGet("catalogos")]
     public async Task<IActionResult> Catalogos(CancellationToken ct) {
         var r=await catalogos.EjecutarAsync(ct); return r.IsSuccess?Ok(r.Value):this.ToProblem(r.Error);
+    }
+    [HttpGet("codigo-sugerido")]
+    public async Task<IActionResult> CodigoSugerido([FromQuery] string? nombre,CancellationToken ct) {
+        var r=await sugerir.EjecutarAsync(nombre,ct); return r.IsSuccess?Ok(new{codigo=r.Value}):this.ToProblem(r.Error);
     }
     [HttpPost,Authorize(Policy=Policies.Gestion)]
     public async Task<IActionResult> Crear(DatosProducto datos,CancellationToken ct) {
