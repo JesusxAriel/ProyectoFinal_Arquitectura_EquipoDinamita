@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
     <ProjectReference Include="..\PuntoMarket.Productos.Application\PuntoMarket.Productos.Application.csproj" />
+    <ProjectReference Include="..\PuntoMarket.Productos.Adapters.In.Messaging\PuntoMarket.Productos.Adapters.In.Messaging.csproj" />
     <ProjectReference Include="..\PuntoMarket.Productos.Adapters.Out.Persistence\PuntoMarket.Productos.Adapters.Out.Persistence.csproj" />
   </ItemGroup>
 

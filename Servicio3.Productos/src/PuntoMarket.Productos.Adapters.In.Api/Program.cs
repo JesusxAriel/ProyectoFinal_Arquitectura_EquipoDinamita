@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
+using PuntoMarket.Productos.Adapters.In.Messaging;
 using PuntoMarket.Productos.Application.Ports.In;
 using PuntoMarket.Productos.Application.Ports.Out;
 using PuntoMarket.Productos.Application.UseCases;
@@ -28,6 +29,15 @@ builder.Services.AddHttpClient<IProveedorApiClient,ProveedorApiAdapter>(http => 
 });
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = _ =>
     new BadRequestObjectResult(new ProblemDetails {Status=400,Title="Datos inválidos",Detail="Revise los tipos y formatos de la solicitud.",Extensions={["code"]="Solicitud.Invalida"}}));
+// PENDIENTE (Leo): repositorio de stock (IStockRepository) y de mensajes procesados
+// (IMensajesProcesadosRepository). Al descomentar esta línea se activa el consumidor.
+// builder.Services.AddProductosStock();
+
+// Consumidor de RabbitMQ (venta.creada y venta.anulada). Solo se registra si ya están sus
+// repositorios: sin ellos no podría procesar nada y RabbitMQ descartaría las ventas recibidas.
+if (builder.Services.Any(s => s.ServiceType == typeof(IStockRepository))
+    && builder.Services.Any(s => s.ServiceType == typeof(IMensajesProcesadosRepository)))
+    builder.Services.AddProductosMensajeria(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 var app=builder.Build();
