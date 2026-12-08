@@ -87,13 +87,14 @@
 <th scope="col">Nombre</th>
 <th scope="col">Costo</th>
 <th scope="col">Venta</th>
+<th scope="col">Stock</th>
 <th scope="col">Estado</th>
 <th scope="col">Acciones</th>
 </tr>
 </thead>
 <tbody>
     @if(resultado.Items.Count==0) { <tr>
-<td colspan="6">
+<td colspan="7">
 <div class="empty-state">
 <span>
 <i class="bi bi-search" aria-hidden="true">
@@ -110,6 +111,7 @@
 <td>@p.Nombre</td>
 <td>@FormatoBolivia.Numero(p.Costo)</td>
 <td>@FormatoBolivia.Numero(p.PrecioVenta)</td>
+<td>@p.Stock</td>
 <td>@(p.EstaActivo?"Activo":"Inactivo")</td>
 <td>
 <div class="row-actions">
@@ -205,6 +207,17 @@
                                 <input asp-for="Form.PrecioVenta" required class="form-control" type="number" step="0.01" min="0.01" aria-describedby="producto-PrecioVenta-error" />
                                 <span id="producto-PrecioVenta-error" asp-validation-for="Form.PrecioVenta" class="text-danger" aria-live="polite"></span>
                             </div>
+                            <div class="producto-campo">
+                                @if(Model.EditarId.HasValue) {
+                                    <span class="form-label mt-3" id="producto-stock-etiqueta">Stock actual</span>
+                                    <output id="producto-stock-actual" class="form-control-plaintext" aria-labelledby="producto-stock-etiqueta">@(Model.StockActual?.ToString() ?? "No disponible")</output>
+                                    <small>Solo lectura. Las existencias pueden cambiar mientras edita el producto.</small>
+                                } else {
+                                    <label class="form-label mt-3" asp-for="Form.StockInicial">Stock inicial *</label>
+                                    <input asp-for="Form.StockInicial" required class="form-control" type="number" min="0" max="2147483647" step="1" inputmode="numeric" aria-describedby="producto-StockInicial-error" />
+                                    <span id="producto-StockInicial-error" asp-validation-for="Form.StockInicial" class="text-danger" aria-live="polite"></span>
+                                }
+                            </div>
                             <div class="producto-campo ">
                                 <label class="form-label mt-3" asp-for="Form.CategoriaId">Categoría *</label>
                                 <select asp-for="Form.CategoriaId" required class="form-select" aria-describedby="producto-CategoriaId-error">
@@ -291,6 +304,8 @@
 <dd>@FormatoBolivia.Numero(d.Costo)</dd>
 <dt>Precio de venta</dt>
 <dd>@FormatoBolivia.Numero(d.PrecioVenta)</dd>
+<dt>Stock</dt>
+<dd>@d.Stock</dd>
 <dt>Categoría</dt>
 <dd>@(Model.Catalogos?.Categorias.FirstOrDefault(c=>c.Id==d.CategoriaId)?.Nombre ?? d.CategoriaId.ToString())</dd>
 <dt>Empaque</dt>

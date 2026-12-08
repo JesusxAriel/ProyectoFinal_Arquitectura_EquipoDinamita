@@ -84,13 +84,14 @@ public class ReglasYCasesTests
         public Task<Result> ValidarActivoAsync(string id,CancellationToken ct) {Llamadas++;return Task.FromResult(Respuesta);}
     }
     internal sealed class Repo : IProductoRepository {
-        public int Escrituras; public string? Actor; public bool Activo=true;
-        private Producto Producto => new(1,"SKU-1","Producto",10,15,1,1,"proveedor-externo",Activo,"creador",null,DateTime.UtcNow,null);
+        public int Escrituras; public string? Actor; public bool Activo=true; public int Stock;
+        public DatosProducto? DatosGuardados;
+        private Producto Producto => new(1,"SKU-1","Producto",10,15,1,1,"proveedor-externo",Activo,"creador",null,DateTime.UtcNow,null,Stock);
         public Task<Result<Producto>> ObtenerAsync(int id,CancellationToken ct)=>Task.FromResult(Result.Success(Producto));
         public Task<Result<PaginaResultado<Producto>>> ListarAsync(ListarProductosQuery q,CancellationToken ct)=>Task.FromResult(Result.Success(new PaginaResultado<Producto>([Producto],1,10,1,1)));
         public Task<Result<CatalogosDto>> CatalogosAsync(CancellationToken ct)=>Task.FromResult(Result.Success(new CatalogosDto([],[])));
-        public Task<Result<Producto>> CrearAsync(DatosProducto d,string u,CancellationToken ct) {Escrituras++;Actor=u;return Task.FromResult(Result.Success(Producto));}
-        public Task<Result<Producto>> ActualizarAsync(int id,DatosProducto d,string u,CancellationToken ct)=>CrearAsync(d,u,ct);
+        public Task<Result<Producto>> CrearAsync(DatosProducto d,string u,CancellationToken ct) {Escrituras++;Actor=u;DatosGuardados=d;Stock=d.Stock??0;return Task.FromResult(Result.Success(Producto));}
+        public Task<Result<Producto>> ActualizarAsync(int id,DatosProducto d,string u,CancellationToken ct) {Escrituras++;Actor=u;DatosGuardados=d;return Task.FromResult(Result.Success(Producto));}
         public Task<Result> DesactivarAsync(int id,string u,CancellationToken ct) {Activo=false;Actor=u;return Task.FromResult(Result.Success());}
     }
 }

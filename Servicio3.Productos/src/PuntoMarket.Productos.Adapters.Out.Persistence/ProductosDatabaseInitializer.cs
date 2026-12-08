@@ -10,7 +10,7 @@ public sealed class ProductosDatabaseInitializer(NpgsqlDataSource source)
         // Serializa la migración entre réplicas del servicio.
         await using(var cmd = new NpgsqlCommand("SELECT pg_advisory_xact_lock(703001)",conn,tx)) await cmd.ExecuteNonQueryAsync(ct);
         var assembly=typeof(ProductosDatabaseInitializer).Assembly;
-        foreach(var nombre in new[]{"001_productos.sql",seedDesarrollo?"Seed_desarrollo.sql":null}.Where(x=>x is not null)) {
+        foreach(var nombre in new[]{"001_productos.sql","002_stock.sql",seedDesarrollo?"Seed_desarrollo.sql":null}.Where(x=>x is not null)) {
             var recurso=assembly.GetManifestResourceNames().Single(n=>n.EndsWith(nombre!,StringComparison.Ordinal));
             using var stream=assembly.GetManifestResourceStream(recurso)!;
             using var reader=new StreamReader(stream);

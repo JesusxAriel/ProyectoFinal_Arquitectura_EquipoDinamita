@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <EmbeddedResource Include="Migrations/*.sql" />
     <ProjectReference Include="..\PuntoMarket.Productos.Application\PuntoMarket.Productos.Application.csproj" />
   </ItemGroup>

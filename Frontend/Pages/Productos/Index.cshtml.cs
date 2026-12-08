@@ -20,6 +20,7 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         ["Descendente"]=Descendente.ToString(), ["TamanoPagina"]=TamanoPagina.ToString(), ["Pagina"]=(pagina??Pagina).ToString()
     };
     public decimal? PrecioOriginal {get;private set;}
+    public int? StockActual {get;private set;}
     public ProductoVm? Detalle {get;private set;}
     public async Task<IActionResult> OnPostDetalleAsync(int id,CancellationToken ct) {
         if(!PuedeConsultar) return StatusCode(403);
@@ -41,7 +42,7 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         foreach(var key in ModelState.Keys.Where(k=>k.Equals(nameof(Form),StringComparison.OrdinalIgnoreCase)
             || k.StartsWith("Form.",StringComparison.OrdinalIgnoreCase) || campos.Contains(k)
             || k.Equals(nameof(EditarId),StringComparison.OrdinalIgnoreCase)).ToArray()) ModelState.Remove(key);
-        Form=new(); EditarId=null; PrecioOriginal=null;
+        Form=new(); EditarId=null; PrecioOriginal=null; StockActual=null;
         ModelState.SetModelValue("Form.Costo",string.Empty,string.Empty);
         ModelState.SetModelValue("Form.PrecioVenta",string.Empty,string.Empty);
         MostrarFormulario=true; await Cargar(ct); return Page();
@@ -52,7 +53,7 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         LimpiarValidacionFormulario();
         var r=await api.ObtenerAsync(id,ct);
         if(r.Ok && r.Data is {EstaActivo:true} p) {
-            PrecioOriginal=p.PrecioVenta; EditarId=p.Id; Form=new(){Codigo=p.Codigo,Nombre=p.Nombre,Costo=p.Costo,PrecioVenta=p.PrecioVenta,CategoriaId=p.CategoriaId,EmpaqueId=p.EmpaqueId,ProveedorId=p.ProveedorId};
+            PrecioOriginal=p.PrecioVenta; StockActual=p.Stock; EditarId=p.Id; Form=new(){Codigo=p.Codigo,Nombre=p.Nombre,Costo=p.Costo,PrecioVenta=p.PrecioVenta,CategoriaId=p.CategoriaId,EmpaqueId=p.EmpaqueId,ProveedorId=p.ProveedorId};
             MostrarFormulario=true;
         } else ErrorActual=MensajeApi(r)??"El producto está desactivado.";
         await Cargar(ct); return Page();
@@ -60,6 +61,12 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
     public async Task<IActionResult> OnPostGuardarAsync(CancellationToken ct) {
         if(!EsAdministrador) return StatusCode(403);
         if(EditarId is <=0) return BadRequest("El identificador no es válido.");
+        if(EditarId.HasValue) {
+            // El stock inicial solo pertenece al alta; no se valida ni se utiliza en una edición.
+            ModelState.Remove("Form.StockInicial");
+            ModelState.Remove(nameof(ProductoFormVm.StockInicial));
+            Form.StockInicial=null;
+        }
         if(EditarId is null) {
             // Keep validation attached to the rendered Form.* inputs even for an empty POST.
             foreach(var propiedad in typeof(ProductoFormVm).GetProperties()) {
@@ -74,18 +81,22 @@ public class IndexModel(IProductosApiClient api,IProveedoresApiClient proveedore
         // MVC puede generar mensajes de conversión en inglés; la página mantiene sus errores en español.
         foreach(var entry in ModelState.Where(e=>e.Value?.Errors.Count>0).ToArray()) {
             entry.Value!.Errors.Clear();
-            ModelState.AddModelError(entry.Key,"Revise el valor y el formato de este campo.");
+            ModelState.AddModelError(entry.Key,entry.Key.Equals("Form.StockInicial",StringComparison.OrdinalIgnoreCase)
+                ? ProductoFormVm.ErrorStockInicial : "Revise el valor y el formato de este campo.");
         }
         if(EditarId is {} actual) {
             var anterior=await api.ObtenerAsync(actual,ct);
-            if(anterior.Ok && anterior.Data is {} producto) PrecioOriginal=producto.PrecioVenta;
+            if(anterior.Ok && anterior.Data is {} producto) {PrecioOriginal=producto.PrecioVenta;StockActual=producto.Stock;}
         }
         if(ModelState.IsValid) {
             var r=await api.GuardarAsync(EditarId,Form,ct);
             if(r.Ok) {Mensaje="Producto guardado correctamente.";return RedirectToPage(Rutas());}
             ErrorActual=MensajeApi(r);
-            if(r.ErroresCampos is {} campos) foreach(var (campo,errores) in campos)
-                foreach(var error in errores) ModelState.AddModelError("Form."+char.ToUpperInvariant(campo[0])+campo[1..],error);
+            if(r.ErroresCampos is {} campos) foreach(var (campo,errores) in campos) {
+                var propiedad=EditarId is null && campo.Equals("stock",StringComparison.OrdinalIgnoreCase)
+                    ? nameof(ProductoFormVm.StockInicial) : char.ToUpperInvariant(campo[0])+campo[1..];
+                foreach(var error in errores) ModelState.AddModelError("Form."+propiedad,error);
+            }
         } else ErrorActual="Revise los datos del formulario.";
         MostrarFormulario=true; await Cargar(ct); return Page();
     }

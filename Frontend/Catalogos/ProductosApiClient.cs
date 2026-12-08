@@ -14,7 +14,13 @@ public sealed class ProductosApiClient(HttpClient http) : IProductosApiClient
         RespuestaGateway.Enviar<PaginaProductosVm>(http,HttpMethod.Get,$"api/productos?busqueda={Uri.EscapeDataString(b??"")}&estado={Uri.EscapeDataString(e)}&ordenarPor={Uri.EscapeDataString(o)}&descendente={d}&pagina={p}&tamanoPagina={t}",null,ct);
     public Task<ResultadoOperacion<ProductoVm>> ObtenerAsync(int id,CancellationToken ct) => RespuestaGateway.Enviar<ProductoVm>(http,HttpMethod.Get,$"api/productos/{id}",null,ct);
     public Task<ResultadoOperacion<CatalogosProductosVm>> CatalogosAsync(CancellationToken ct) => RespuestaGateway.Enviar<CatalogosProductosVm>(http,HttpMethod.Get,"api/productos/catalogos",null,ct);
-    public Task<ResultadoOperacion<ProductoVm>> GuardarAsync(int? id,ProductoFormVm form,CancellationToken ct) =>
-        RespuestaGateway.Enviar<ProductoVm>(http,id.HasValue?HttpMethod.Put:HttpMethod.Post,id.HasValue?$"api/productos/{id}":"api/productos",form,ct);
+    public Task<ResultadoOperacion<ProductoVm>> GuardarAsync(int? id,ProductoFormVm form,CancellationToken ct)
+    {
+        // La edición comercial nunca envía inventario, aunque el formulario haya sido manipulado.
+        object cuerpo = id.HasValue
+            ? new { form.Codigo,form.Nombre,form.Costo,form.PrecioVenta,form.CategoriaId,form.EmpaqueId,form.ProveedorId,form.MotivoCambioPrecio }
+            : new { form.Codigo,form.Nombre,form.Costo,form.PrecioVenta,form.CategoriaId,form.EmpaqueId,form.ProveedorId,form.MotivoCambioPrecio,Stock=form.StockInicial??0 };
+        return RespuestaGateway.Enviar<ProductoVm>(http,id.HasValue?HttpMethod.Put:HttpMethod.Post,id.HasValue?$"api/productos/{id}":"api/productos",cuerpo,ct);
+    }
     public Task<ResultadoOperacion<object>> DesactivarAsync(int id,CancellationToken ct) => RespuestaGateway.Enviar<object>(http,HttpMethod.Delete,$"api/productos/{id}",null,ct);
 }

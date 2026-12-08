@@ -9,11 +9,12 @@ public sealed record ListarProductosQuery(string? Busqueda = null, string Estado
 {
     public Result<ListarProductosQuery> Normalizar()
     {
-        if (Busqueda?.Length > 150 || Busqueda?.Any(char.IsControl) == true ||
+        var busqueda = Busqueda?.Trim();
+        if (busqueda?.Length > 150 || Busqueda?.Any(char.IsControl) == true ||
             Estado is not ("Activos" or "Inactivos" or "Todos") ||
             OrdenarPor is not ("Nombre" or "Codigo" or "Costo" or "PrecioVenta" or "FechaCreacion"))
             return Result.Failure<ListarProductosQuery>(Error.Validation("Producto.ConsultaInvalida", "Revise la búsqueda, el estado y la columna de ordenación."));
         var size = Math.Clamp(TamanoPagina, 1, 100);
-        return Result.Success(this with { Busqueda = Busqueda?.Trim(), TamanoPagina = size, Pagina = Math.Clamp(Pagina, 1, int.MaxValue / size) });
+        return Result.Success(this with { Busqueda = busqueda, TamanoPagina = size, Pagina = Math.Clamp(Pagina, 1, int.MaxValue / size) });
     }
 }
