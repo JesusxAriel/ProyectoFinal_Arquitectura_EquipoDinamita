@@ -17,7 +17,6 @@
     </div>
 
     <div class="alert alert-danger d-none" data-venta-error data-aviso-auto role="alert"></div>
-    <div class="alert alert-info d-none" data-venta-estado data-aviso-auto role="status" aria-live="polite"></div>
 
     <div class="row g-4 align-items-start">
         <div class="col-lg-8">
@@ -127,22 +126,6 @@
                             <i class="bi bi-check2-circle" aria-hidden="true"></i> Registrar venta
                         </button>
                     </div>
-
-                    <div class="mt-3 d-none" data-accion-comprobante>
-                        <a class="btn btn-success w-100" href="#" target="_blank" rel="noopener noreferrer" data-link-comprobante>
-                            <i class="bi bi-printer" aria-hidden="true"></i> Ver comprobante
-                        </a>
-                    </div>
-                    <div class="mt-2 d-none" data-accion-revisar-estado>
-                        <button type="button" class="btn btn-outline-primary w-100" data-btn-revisar-estado>
-                            Volver a consultar el estado
-                        </button>
-                    </div>
-                    <div class="mt-2 d-none" data-accion-nueva-venta>
-                        <button type="button" class="btn btn-outline-secondary w-100" data-btn-nueva-venta>
-                            Iniciar una nueva venta
-                        </button>
-                    </div>
                 </section>
             </aside>
         </div>
@@ -173,6 +156,30 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
                     <button type="button" class="btn btn-primary" data-btn-confirmar-venta>Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="procesoVentaModal" tabindex="-1" aria-labelledby="procesoVentaTitulo" aria-hidden="true"
+         data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center p-4">
+                    <div class="spinner-border text-primary mb-3" role="status" data-proceso-cargando>
+                        <span class="visually-hidden">Cargando</span>
+                    </div>
+                    <i class="d-none" aria-hidden="true" data-proceso-icono></i>
+                    <h2 class="h4" id="procesoVentaTitulo" data-proceso-titulo>Procesando venta…</h2>
+                    <p class="mb-0 text-break" role="status" aria-live="polite" data-proceso-mensaje></p>
+                </div>
+                <div class="modal-footer justify-content-center d-none" data-proceso-acciones>
+                    <a class="btn btn-primary d-none" href="#" target="_blank" rel="noopener noreferrer" data-proceso-comprobante>
+                        <i class="bi bi-printer" aria-hidden="true"></i> Ver comprobante
+                    </a>
+                    <a class="btn btn-primary d-none" asp-page="/Ventas/Historial" data-proceso-historial>Ir al historial</a>
+                    <button type="button" class="btn btn-outline-secondary d-none" data-bs-dismiss="modal" data-proceso-nueva>Nueva venta</button>
+                    <button type="button" class="btn btn-primary d-none" data-bs-dismiss="modal" data-proceso-reintentar>Volver a intentar</button>
                 </div>
             </div>
         </div>

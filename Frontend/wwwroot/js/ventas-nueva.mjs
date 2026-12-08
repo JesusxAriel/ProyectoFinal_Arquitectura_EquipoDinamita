@@ -14,9 +14,7 @@ import { crearBusquedaDinamica } from "./proveedores-busqueda.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
 import { crearEstimadorDeDescuento, textosDeDescuento } from "./ventas-descuento.mjs";
-
-const MAX_INTENTOS_ESTADO = 20;
-const INTERVALO_ESTADO_MS = 1500;
+import { seguirVenta, vistaDelProceso } from "./ventas-proceso.mjs";
 
 function obtenerTokenAntiForgery(contenedor) {
   return contenedor.querySelector('input[name="__RequestVerificationToken"]')?.value ?? "";
@@ -42,16 +40,6 @@ function mensajeDeRespuesta(data, predeterminado) {
   return [data?.mensaje ?? data?.detail ?? data?.title, ...errores].filter(Boolean).join(" ") || predeterminado;
 }
 
-function estadoVentaCanonico(estado) {
-  switch (typeof estado === "string" ? estado.trim().toLowerCase() : "") {
-    case "pendiente": return "Pendiente";
-    case "confirmada": return "Confirmada";
-    case "anulada": return "Anulada";
-    case "cancelada": return "Cancelada";
-    default: return "";
-  }
-}
-
 function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nueva]")) {
   if (!contenedor) return;
 
@@ -59,11 +47,9 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   let lineas = [];
   let registrando = false;
   let edicionBloqueada = false;
-  let ventaActual = null;
-  let temporizadorEstado = null;
+  let seguimiento = null;
 
   const errorBox = contenedor.querySelector("[data-venta-error]");
-  const estadoBox = contenedor.querySelector("[data-venta-estado]");
   const buscarClienteInput = contenedor.querySelector("[data-buscar-cliente]");
   const errorCliente = contenedor.querySelector("[data-error-cliente]");
   const resultadosCliente = contenedor.querySelector("[data-resultados-cliente]");
@@ -85,22 +71,15 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const cambioEl = contenedor.querySelector("[data-cambio]");
   const totalEl = contenedor.querySelector("[data-resumen-total]");
   const btnRegistrar = contenedor.querySelector("[data-btn-registrar]");
-  const accionComprobante = contenedor.querySelector("[data-accion-comprobante]");
-  const linkComprobante = contenedor.querySelector("[data-link-comprobante]");
-  const accionRevisarEstado = contenedor.querySelector("[data-accion-revisar-estado]");
-  const btnRevisarEstado = contenedor.querySelector("[data-btn-revisar-estado]");
-  const accionNuevaVenta = contenedor.querySelector("[data-accion-nueva-venta]");
-  const btnNuevaVenta = contenedor.querySelector("[data-btn-nueva-venta]");
-
   const modalConfirmarEl = document.querySelector("#confirmarVentaModal");
   const btnConfirmarVenta = modalConfirmarEl?.querySelector("[data-btn-confirmar-venta]");
+  const modalProcesoEl = document.querySelector("#procesoVentaModal");
   const modalClienteEl = document.querySelector("#clienteRapidoModal");
   let formClienteRapido = modalClienteEl?.querySelector("[data-form-cliente-rapido]");
   const errorClienteRapido = modalClienteEl?.querySelector("[data-cliente-rapido-error]");
   let camposClienteRapido = [];
   let botonGuardarCliente = null;
   let guardandoCliente = false;
-  let ultimoErrorConsultaEstado = "";
 
   function mostrarError(mensaje) {
     if (!errorBox) return;
@@ -111,18 +90,6 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     }
     errorBox.textContent = mensaje;
     errorBox.classList.remove("d-none");
-  }
-
-  function mostrarEstado(mensaje, variante = "alert-info") {
-    if (!estadoBox) return;
-    if (!mensaje) {
-      estadoBox.textContent = "";
-      estadoBox.className = "alert d-none";
-      return;
-    }
-    estadoBox.className = `alert ${variante}`;
-    estadoBox.textContent = mensaje;
-    estadoBox.classList.remove("d-none");
   }
 
   function establecerEdicionBloqueada(bloqueada) {
@@ -214,9 +181,8 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   }
 
   function iniciarNuevaVentaLimpia() {
-    detenerConsultaEstado();
+    seguimiento?.detener();
     establecerEdicionBloqueada(false);
-    ventaActual = null;
     clienteSeleccionado = null;
     lineas = [];
     buscadorClientes.cancelar();
@@ -232,13 +198,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     resultadosCliente.classList.add("d-none");
     resultadosProducto.replaceChildren();
     resultadosProducto.classList.add("d-none");
-    accionComprobante.classList.add("d-none");
-    accionRevisarEstado.classList.add("d-none");
-    accionNuevaVenta.classList.add("d-none");
-    linkComprobante.href = "#";
     mostrarError("");
-    mostrarEstado("");
-    ultimoErrorConsultaEstado = "";
 
     if (formClienteRapido) {
       formClienteRapido.reset();
@@ -526,95 +486,53 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     return buscador;
   }
 
-  function detenerConsultaEstado() {
-    if (temporizadorEstado) {
-      clearTimeout(temporizadorEstado);
-      temporizadorEstado = null;
-    }
+  function pintarProceso(vista) {
+    const buscar = selector => modalProcesoEl.querySelector(selector);
+    const mostrar = (selector, visible) => buscar(selector).classList.toggle("d-none", !visible);
+
+    buscar("[data-proceso-titulo]").textContent = vista.titulo;
+    const mensaje = buscar("[data-proceso-mensaje]");
+    mensaje.textContent = vista.mensaje;
+    mensaje.classList.toggle("text-danger", vista.tono === "danger");
+    mensaje.classList.toggle("fw-semibold", vista.tono === "danger");
+    buscar("[data-proceso-icono]").className = vista.icono
+      ? `bi ${vista.icono} text-${vista.tono} fs-1 d-block mb-2`
+      : "d-none";
+    mostrar("[data-proceso-cargando]", vista.procesando);
+    mostrar("[data-proceso-acciones]", !vista.procesando);
+    mostrar("[data-proceso-comprobante]", Boolean(vista.comprobante));
+    mostrar("[data-proceso-historial]", vista.historial);
+    mostrar("[data-proceso-nueva]", vista.nueva);
+    mostrar("[data-proceso-reintentar]", vista.reintentar);
+    buscar("[data-proceso-comprobante]").href = vista.comprobante || "#";
   }
 
-  function consultarEstadoPeriodico(ventaId, nroComprobante, intento = 1) {
-    detenerConsultaEstado();
-    accionRevisarEstado.classList.add("d-none");
-    if (intento > MAX_INTENTOS_ESTADO) {
-      const mensaje = ultimoErrorConsultaEstado
-        ? `No se pudo confirmar el estado de la venta ${nroComprobante}. ${ultimoErrorConsultaEstado} La venta sigue bloqueada para evitar duplicados.`
-        : `La venta ${nroComprobante} sigue Pendiente. La edición permanece bloqueada para evitar duplicados.`;
-      mostrarEstado(mensaje, "alert-warning");
-      accionRevisarEstado.classList.remove("d-none");
-      return;
+  async function consultarEstado(ventaId) {
+    const resp = await fetch(`?handler=EstadoVenta&id=${ventaId}`);
+    const data = await leerJsonRespuesta(resp);
+    if (resp.status === 401 || resp.status === 403) {
+      return { sinPermiso: mensajeDeRespuesta(data, "No se pudo consultar el estado de la venta.") };
+    }
+    return resp.ok && data.ok ? { venta: data.venta } : null;
+  }
+
+  function seguirProceso(ventaId, numero, lineasEnviadas) {
+    const contexto = { numero, lineas: lineasEnviadas, formatear: formatearMoneda };
+
+    function terminar(resultado) {
+      // Solo una venta cancelada conserva los datos para corregirlos; el resto limpia para no duplicar.
+      if (debeMantenerVentaBloqueada(resultado.estado)) iniciarNuevaVentaLimpia();
+      else establecerEdicionBloqueada(false);
+      pintarProceso(vistaDelProceso(resultado, contexto));
     }
 
-    temporizadorEstado = setTimeout(async () => {
-      try {
-        const resp = await fetch(`?handler=EstadoVenta&id=${ventaId}`);
-        const data = await leerJsonRespuesta(resp);
-        if (!resp.ok || !data.ok || !data.venta) {
-          ultimoErrorConsultaEstado = mensajeDeRespuesta(data, "No se pudo consultar el estado de la venta.");
-          if (resp.status === 401 || resp.status === 403) {
-            mostrarEstado(ultimoErrorConsultaEstado, "alert-warning");
-            return;
-          }
-          consultarEstadoPeriodico(ventaId, nroComprobante, intento + 1);
-          return;
-        }
-
-        if (typeof data.venta.descuento === "number") {
-          descuentoEl.textContent = formatearMoneda(data.venta.descuento);
-        }
-        if (typeof data.venta.total === "number") {
-          totalEl.textContent = formatearMoneda(data.venta.total);
-        }
-
-        const estado = estadoVentaCanonico(data.venta.estado);
-        if (estado === "Pendiente") {
-          ultimoErrorConsultaEstado = "";
-          establecerEdicionBloqueada(true);
-          mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Pendiente.`, "alert-info");
-          consultarEstadoPeriodico(ventaId, nroComprobante, intento + 1);
-          return;
-        }
-
-        if (estado === "Confirmada") {
-          establecerEdicionBloqueada(debeMantenerVentaBloqueada(estado));
-          accionNuevaVenta.classList.remove("d-none");
-          mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Confirmada.`, "alert-success");
-          if (linkComprobante && accionComprobante) {
-            if (data.venta.urlComprobante) {
-              linkComprobante.href = data.venta.urlComprobante;
-              accionComprobante.classList.remove("d-none");
-            } else {
-              mostrarError("La venta se confirmó, pero no se pudo obtener el enlace al comprobante.");
-            }
-          }
-          return;
-        }
-
-        if (estado === "Cancelada") {
-          establecerEdicionBloqueada(debeMantenerVentaBloqueada(estado));
-          accionNuevaVenta.classList.add("d-none");
-          const textoMotivo = recortarTexto(data.venta.motivoAnulacion);
-          const motivo = textoMotivo
-            ? ` Motivo: ${textoMotivo}${/[.!?…]$/u.test(textoMotivo) ? "" : "."}`
-            : "";
-          mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Cancelada.${motivo} Puede corregir los datos y volver a intentarlo.`, "alert-danger");
-          return;
-        }
-
-        if (estado === "Anulada") {
-          establecerEdicionBloqueada(debeMantenerVentaBloqueada(estado));
-          accionNuevaVenta.classList.remove("d-none");
-          mostrarEstado(`Venta ${nroComprobante} registrada. Estado: Anulada.`, "alert-warning");
-          return;
-        }
-
-        establecerEdicionBloqueada(true);
-        mostrarEstado("El servidor devolvió un estado de venta no reconocido.", "alert-warning");
-      } catch {
-        ultimoErrorConsultaEstado = "Ocurrió un problema de conexión.";
-        consultarEstadoPeriodico(ventaId, nroComprobante, intento + 1);
-      }
-    }, INTERVALO_ESTADO_MS);
+    pintarProceso(vistaDelProceso({ estado: "Procesando" }, contexto));
+    bootstrap.Modal.getOrCreateInstance(modalProcesoEl).show();
+    if (!Number.isSafeInteger(ventaId) || ventaId <= 0) {
+      terminar({ estado: "EnProceso" });
+      return;
+    }
+    seguimiento = seguirVenta({ consultar: () => consultarEstado(ventaId), alTerminar: terminar });
   }
 
   function solicitarConfirmacion() {
@@ -645,16 +563,14 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   function confirmarVenta() {
     if (btnConfirmarVenta.disabled) return;
     btnConfirmarVenta.disabled = true;
+    // Se espera al cierre para no superponer los dos modales.
+    modalConfirmarEl.addEventListener("hidden.bs.modal", registrarVenta, { once: true });
     bootstrap.Modal.getOrCreateInstance(modalConfirmarEl).hide();
-    registrarVenta();
   }
 
   async function registrarVenta() {
     if (registrando || edicionBloqueada) return;
     mostrarError("");
-    accionComprobante?.classList.add("d-none");
-    accionRevisarEstado.classList.add("d-none");
-    accionNuevaVenta.classList.add("d-none");
 
     const errorValidacion = validarVentaAntesDeEnviar({
       cliente: clienteSeleccionado,
@@ -701,23 +617,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       }
 
       ventaAceptada = true;
-      ventaActual = {
-        id: Number(data.ventaId),
-        nroComprobante: String(data.nroComprobante ?? "")
-      };
-      const estadoInicial = estadoVentaCanonico(data.estado);
-      mostrarEstado(estadoInicial === "Pendiente"
-        ? `Venta ${data.nroComprobante} registrada. Estado: Pendiente.`
-        : "La venta se registró, pero el estado inicial recibido no es válido.",
-      estadoInicial === "Pendiente" ? "alert-info" : "alert-warning");
-      ultimoErrorConsultaEstado = "";
-      if (!Number.isSafeInteger(ventaActual.id) || ventaActual.id <= 0 || !ventaActual.nroComprobante) {
-        mostrarEstado(
-          "El servidor aceptó la venta, pero no devolvió datos válidos para consultar su estado. Revise el historial de ventas antes de intentar registrar otra.",
-          "alert-warning");
-        return;
-      }
-      consultarEstadoPeriodico(ventaActual.id, ventaActual.nroComprobante, 1);
+      seguirProceso(Number(data.ventaId), String(data.nroComprobante ?? ""), lineasNormalizadas);
     } catch (error) {
       mostrarError(error instanceof Error && error.name === "Error"
         ? error.message
@@ -725,7 +625,6 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     } finally {
       registrando = false;
       if (!ventaAceptada) {
-        ventaActual = null;
         establecerEdicionBloqueada(false);
       }
     }
@@ -869,12 +768,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   btnLimpiarCliente?.addEventListener("click", limpiarCliente);
   btnRegistrar?.addEventListener("click", solicitarConfirmacion);
   btnConfirmarVenta?.addEventListener("click", confirmarVenta);
-  btnRevisarEstado?.addEventListener("click", () => {
-    if (!ventaActual || registrando) return;
-    ultimoErrorConsultaEstado = "";
-    consultarEstadoPeriodico(ventaActual.id, ventaActual.nroComprobante, 1);
-  });
-  btnNuevaVenta?.addEventListener("click", iniciarNuevaVentaLimpia);
+  modalProcesoEl?.addEventListener("hidden.bs.modal", () => buscarProductoInput.focus());
   renderizarGrilla();
 }
 
