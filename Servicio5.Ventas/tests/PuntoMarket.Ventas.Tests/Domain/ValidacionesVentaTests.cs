@@ -59,7 +59,7 @@ public class ValidacionesVentaTests
         var resultado = ValidacionesVenta.MayorACero(valor, "La cantidad");
 
         Assert.True(resultado.IsFail);
-        Assert.Equal("La cantidad debe ser mayor a cero.", resultado.Error);
+        Assert.Equal("La cantidad debe ser mayor que cero.", resultado.Error);
     }
 
     [Fact]
