@@ -12,7 +12,7 @@ namespace PuntoMarket.Ventas.Infrastructure.Persistence;
 /// Los importes deben ser representables exactamente en DECIMAL(12,2).
 /// Las fechas se envían tal como las proporciona la entidad; el esquema DATETIME conserva
 /// segundos, sin fracciones ni zona horaria. Al leer se restituye la convención UTC.
-/// No registrar en DI hasta completar CambiarEstadoAsync.
+/// El registro en DI corresponde a un bloque posterior.
 /// </remarks>
 public sealed class MySqlVentaRepository : IVentaRepository
 {
@@ -201,9 +201,57 @@ public sealed class MySqlVentaRepository : IVentaRepository
         return new PaginaResultado<VentaResumenDto>(items, consulta.Pagina, consulta.TamanoPagina, total, totalPaginas);
     }
 
-    // Pendiente del siguiente bloque. El repositorio aún no se registra en DI.
-    public Task CambiarEstadoAsync(int id, EstadoVenta estado, string usuario, string? motivo, CancellationToken ct) =>
-        throw new NotImplementedException("El cambio de estado corresponde a un bloque posterior.");
+    /// <summary>Persiste el estado y su auditoría mediante una escritura condicional atómica.</summary>
+    /// <remarks>
+    /// Application valida la operación con el dominio. El origen del UPDATE protege la persistencia
+    /// frente a una escritura incompatible que haya ganado la carrera; no sustituye esas reglas.
+    /// Cero filas produce DBConcurrencyException: el puerto no distingue ausencia y conflicto.
+    /// No se reintenta automáticamente ni se garantiza atomicidad con otros pasos de la saga.
+    /// </remarks>
+    public async Task CambiarEstadoAsync(int id, EstadoVenta estado, string usuario, string? motivo, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(usuario);
+        var destino = EstadoSqlCambio(estado);
+        var origen = estado switch
+        {
+            EstadoVenta.Confirmada or EstadoVenta.Cancelada => "PENDIENTE",
+            EstadoVenta.Anulada => "CONFIRMADA",
+            // Pendiente se introduce al crear; no hay una transición hacia él en el dominio.
+            _ => throw new InvalidOperationException("No hay un estado de origen definido para persistir este cambio.")
+        };
+        var anular = estado == EstadoVenta.Anulada;
+        var sql = anular ? """
+            UPDATE Venta
+            SET estado = @estado, usuarioModificacion = @usuario, fechaModificacion = UTC_TIMESTAMP(),
+                motivoAnulacion = @motivo, usuarioAnulacion = @usuario, fechaAnulacion = UTC_TIMESTAMP()
+            WHERE id = @id AND estado = @origen
+            """ : """
+            UPDATE Venta
+            SET estado = @estado, usuarioModificacion = @usuario, fechaModificacion = UTC_TIMESTAMP()
+            WHERE id = @id AND estado = @origen
+            """;
+        await using var conexion = await conexiones.AbrirConexionAsync(ct);
+        await using var comando = new MySqlCommand(sql, conexion);
+        Agregar(comando, "@id", MySqlDbType.Int32, id);
+        Agregar(comando, "@estado", MySqlDbType.VarChar, destino);
+        Agregar(comando, "@origen", MySqlDbType.VarChar, origen);
+        Agregar(comando, "@usuario", MySqlDbType.VarChar, usuario);
+        if (anular) Agregar(comando, "@motivo", MySqlDbType.VarChar, (object?)motivo ?? DBNull.Value);
+        // UTC_TIMESTAMP() conserva segundos y devuelve el mismo instante en toda la sentencia.
+        var filas = await comando.ExecuteNonQueryAsync(ct);
+        if (filas != 1)
+            throw new DBConcurrencyException("No se pudo actualizar la venta: no existe o su estado ya no coincide con el origen esperado.");
+    }
+
+    private static string EstadoSqlCambio(EstadoVenta estado) => estado switch
+    {
+        EstadoVenta.Pendiente => "PENDIENTE",
+        EstadoVenta.Confirmada => "CONFIRMADA",
+        EstadoVenta.Cancelada => "CANCELADA",
+        EstadoVenta.Anulada => "ANULADA",
+        _ => throw new ArgumentOutOfRangeException(nameof(estado), "El estado de venta no es válido.")
+    };
 
     private static string? EstadoSqlListado(string? estado) => estado switch
     {

@@ -506,6 +506,348 @@ public sealed class MySqlVentaRepositoryIntegrationTests
         }
     }
 
+    [MySqlFact]
+    public Task Cambio_Pendiente_a_Confirmada_conserva_snapshot_y_audita_en_UTC() =>
+        VerificarCambioSimpleAsync(EstadoVenta.Confirmada, "CONFIRMADA");
+
+    [MySqlFact]
+    public Task Cambio_Pendiente_a_Cancelada_no_utiliza_el_motivo_como_anulacion() =>
+        VerificarCambioSimpleAsync(EstadoVenta.Cancelada, "CANCELADA");
+
+    [MySqlFact]
+    public async Task Cambio_Confirmada_a_Anulada_persiste_motivo_usuario_y_fechas_coherentes()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        var detalles = await LeerDetallesPersistidosAsync(bd, id);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, "confirmador", null, bd.Ct);
+        var antes = await HoraUtcServidorAsync(bd);
+        const string responsable = "admin.o'hara.ñ";
+        const string motivo = "Corrección '); SELECT 1; -- con tildes y ñ.";
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, responsable, motivo, bd.Ct);
+        var despues = await HoraUtcServidorAsync(bd);
+
+        var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        VerificarReconstruida(original, venta, id);
+        Assert.Equal(EstadoVenta.Anulada, venta.Estado);
+        Assert.Equal(responsable, venta.UsuarioModificacion);
+        Assert.Equal(responsable, venta.UsuarioAnulacion);
+        Assert.Equal(motivo, venta.MotivoAnulacion);
+        VerificarFechaModificacion(venta, antes, despues);
+        Assert.Equal(venta.FechaModificacion, venta.FechaAnulacion);
+        Assert.Equal(DateTimeKind.Utc, venta.FechaAnulacion!.Value.Kind);
+        Assert.Equal(detalles, await LeerDetallesPersistidosAsync(bd, id));
+        Assert.Equal("ANULADA", await EstadoPersistidoAsync(bd, id));
+        var listado = await repositorio.ListarAsync(new(1, 10, "Anulada"), bd.Ct);
+        var resumen = Assert.Single(listado.Items);
+        Assert.Equal(id, resumen.Id);
+        Assert.Equal("Anulada", resumen.Estado);
+        Assert.Equal(original.Total, resumen.Total);
+        Assert.Equal(original.UsuarioCreacion, resumen.Usuario);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_venta_inexistente_informa_conflicto_sin_simular_exito()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        foreach (var estado in new[] { EstadoVenta.Confirmada, EstadoVenta.Cancelada, EstadoVenta.Anulada })
+            await Assert.ThrowsAsync<DBConcurrencyException>(() => repositorio.CambiarEstadoAsync(12345, estado, Usuario, "motivo", bd.Ct));
+        Assert.Equal(0L, await ContarAsync(bd, "Venta"));
+        Assert.Equal(0L, await ContarAsync(bd, "DetalleVenta"));
+    }
+
+    [MySqlFact]
+    public async Task Cambio_enum_invalido_se_rechaza_sin_modificar_estado_ni_auditoria()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        foreach (var valor in new[] { -1, 4, int.MinValue, int.MaxValue })
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => repositorio.CambiarEstadoAsync(id, (EstadoVenta)valor, Usuario, null, bd.Ct));
+        await VerificarAlmacenadoAsync(bd, id, original);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_hacia_Pendiente_no_inventa_un_origen_ni_reabre_ventas()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
+        foreach (var estado in new[] { "PENDIENTE", "CONFIRMADA", "CANCELADA", "ANULADA" })
+        {
+            await EjecutarAsync(bd, "UPDATE Venta SET estado = @estado WHERE id = @id",
+                new MySqlParameter("@estado", estado), new MySqlParameter("@id", id));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => repositorio.CambiarEstadoAsync(id, EstadoVenta.Pendiente, Usuario, null, bd.Ct));
+            Assert.Equal(estado, await EstadoPersistidoAsync(bd, id));
+            var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+            Assert.Null(venta.UsuarioModificacion);
+            Assert.Null(venta.FechaModificacion);
+        }
+    }
+
+    [MySqlFact]
+    public async Task Cambio_repetido_no_sobrescribe_la_auditoria_de_la_confirmacion()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, "primero", null, bd.Ct);
+        var antes = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        await Assert.ThrowsAsync<DBConcurrencyException>(() => repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, "atrasado", null, bd.Ct));
+        var despues = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        Assert.Equal(antes.Estado, despues.Estado);
+        Assert.Equal("primero", despues.UsuarioModificacion);
+        Assert.Equal(antes.FechaModificacion, despues.FechaModificacion);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_confirmacion_y_cancelacion_desactualizadas_no_se_sobrescriben()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        foreach (var (primero, atrasado) in new[]
+        {
+            (EstadoVenta.Confirmada, EstadoVenta.Cancelada),
+            (EstadoVenta.Cancelada, EstadoVenta.Confirmada)
+        })
+        {
+            var original = Snapshot($"CONFLICTO-{primero}", 10m, 0m, [DetalleVenta.Reconstruir(7, "Producto", 1, 10m)]);
+            var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+            await repositorio.CambiarEstadoAsync(id, primero, "ganador", null, bd.Ct);
+            await Assert.ThrowsAsync<DBConcurrencyException>(() => repositorio.CambiarEstadoAsync(id, atrasado, "atrasado", "no anular", bd.Ct));
+            var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+            Assert.Equal(primero, venta.Estado);
+            Assert.Equal("ganador", venta.UsuarioModificacion);
+            VerificarSinAnulacion(venta);
+            VerificarReconstruida(original, venta, id);
+        }
+    }
+
+    [MySqlFact]
+    public async Task Cambio_anulacion_no_persiste_si_no_hay_una_confirmacion_previa()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        await Assert.ThrowsAsync<DBConcurrencyException>(() => repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, Usuario, "motivo", bd.Ct));
+        await VerificarAlmacenadoAsync(bd, id, original);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_concurrente_confirmacion_contra_cancelacion_solo_persiste_un_ganador()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        var detalles = await LeerDetallesPersistidosAsync(bd, id);
+        var puerta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var confirmar = IntentarCambioAsync(repositorio, id, EstadoVenta.Confirmada, "confirmador.ñ", null, puerta.Task, bd.Ct);
+        var cancelar = IntentarCambioAsync(repositorio, id, EstadoVenta.Cancelada, "cancelador.ñ", "no es anulación", puerta.Task, bd.Ct);
+        puerta.SetResult();
+        var resultados = await Task.WhenAll(confirmar, cancelar).WaitAsync(bd.Ct);
+        Assert.Single(resultados, ex => ex is null);
+        Assert.IsType<DBConcurrencyException>(Assert.Single(resultados, ex => ex is not null));
+        var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        Assert.Equal(resultados[0] is null ? EstadoVenta.Confirmada : EstadoVenta.Cancelada, venta.Estado);
+        Assert.Equal(resultados[0] is null ? "confirmador.ñ" : "cancelador.ñ", venta.UsuarioModificacion);
+        VerificarSinAnulacion(venta);
+        VerificarReconstruida(original, venta, id);
+        Assert.Equal(detalles, await LeerDetallesPersistidosAsync(bd, id));
+    }
+
+    [MySqlFact]
+    public async Task Cambio_dos_anulaciones_concurrentes_no_reemplazan_motivo_ni_auditoria_del_ganador()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, "confirmador", null, bd.Ct);
+        var puerta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var uno = IntentarCambioAsync(repositorio, id, EstadoVenta.Anulada, "admin.uno", "Motivo uno ' ñ", puerta.Task, bd.Ct);
+        var dos = IntentarCambioAsync(repositorio, id, EstadoVenta.Anulada, "admin.dos", "Motivo dos ' ñ", puerta.Task, bd.Ct);
+        puerta.SetResult();
+        var resultados = await Task.WhenAll(uno, dos).WaitAsync(bd.Ct);
+        Assert.Single(resultados, ex => ex is null);
+        Assert.IsType<DBConcurrencyException>(Assert.Single(resultados, ex => ex is not null));
+        var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        Assert.Equal(EstadoVenta.Anulada, venta.Estado);
+        Assert.Equal(resultados[0] is null ? "admin.uno" : "admin.dos", venta.UsuarioAnulacion);
+        Assert.Equal(venta.UsuarioAnulacion, venta.UsuarioModificacion);
+        Assert.Equal(resultados[0] is null ? "Motivo uno ' ñ" : "Motivo dos ' ñ", venta.MotivoAnulacion);
+        Assert.Equal(venta.FechaAnulacion, venta.FechaModificacion);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_atrasado_no_reabre_una_venta_anulada_ni_borra_su_motivo()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, "caja", null, bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, "admin", "Motivo conservado", bd.Ct);
+        var antes = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        foreach (var destino in new[] { EstadoVenta.Confirmada, EstadoVenta.Cancelada, EstadoVenta.Anulada })
+            await Assert.ThrowsAsync<DBConcurrencyException>(() => repositorio.CambiarEstadoAsync(id, destino, "atrasado", "otro motivo", bd.Ct));
+        var despues = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        Assert.Equal(EstadoVenta.Anulada, despues.Estado);
+        Assert.Equal(antes.MotivoAnulacion, despues.MotivoAnulacion);
+        Assert.Equal(antes.UsuarioModificacion, despues.UsuarioModificacion);
+        Assert.Equal(antes.UsuarioAnulacion, despues.UsuarioAnulacion);
+        Assert.Equal(antes.FechaModificacion, despues.FechaModificacion);
+        Assert.Equal(antes.FechaAnulacion, despues.FechaAnulacion);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_cancelacion_previa_no_modifica_estado_auditoria_ni_lineas()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        using var cancelacion = new CancellationTokenSource();
+        cancelacion.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, Usuario, null, cancelacion.Token));
+        await VerificarAlmacenadoAsync(bd, id, original);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_propaga_el_error_real_si_la_tabla_no_existe()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync(inicializar: false);
+        var error = await Assert.ThrowsAsync<MySqlException>(() => new MySqlVentaRepository(bd.Fabrica).CambiarEstadoAsync(1, EstadoVenta.Confirmada, Usuario, null, bd.Ct));
+        Assert.Equal(1146, error.Number);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_fallo_de_longitudes_en_SQL_no_deja_auditoria_ni_estados_parciales()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        var usuarioLargo = await Assert.ThrowsAsync<MySqlException>(() => repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, new string('u', 101), null, bd.Ct));
+        Assert.Equal(1406, usuarioLargo.Number);
+        await VerificarAlmacenadoAsync(bd, id, original);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, "confirmador", null, bd.Ct);
+        var antes = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        var motivoLargo = await Assert.ThrowsAsync<MySqlException>(() => repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, Usuario, new string('m', 256), bd.Ct));
+        Assert.Equal(1406, motivoLargo.Number);
+        var despues = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        Assert.Equal(EstadoVenta.Confirmada, despues.Estado);
+        Assert.Equal(antes.UsuarioModificacion, despues.UsuarioModificacion);
+        Assert.Equal(antes.FechaModificacion, despues.FechaModificacion);
+        VerificarSinAnulacion(despues);
+        VerificarReconstruida(original, despues, id);
+    }
+
+    [MySqlFact]
+    public async Task Cambio_motivo_nulo_respeta_el_puerto_sin_inventar_validaciones_comerciales()
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(VentaParaCambio(), bd.Ct);
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Confirmada, Usuario, null, bd.Ct);
+        // El puerto y SQL permiten NULL; Application debe validar el motivo con Venta.Anular.
+        await repositorio.CambiarEstadoAsync(id, EstadoVenta.Anulada, Usuario, null, bd.Ct);
+        var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        Assert.Equal(EstadoVenta.Anulada, venta.Estado);
+        Assert.Null(venta.MotivoAnulacion);
+        Assert.Equal(Usuario, venta.UsuarioAnulacion);
+        Assert.Equal(venta.FechaAnulacion, venta.FechaModificacion);
+    }
+
+    private static async Task VerificarCambioSimpleAsync(EstadoVenta destino, string estadoSql)
+    {
+        await using var bd = await BaseDatosVentasPrueba.CrearAsync();
+        var original = VentaParaCambio();
+        var repositorio = new MySqlVentaRepository(bd.Fabrica);
+        var id = await repositorio.CrearPendienteAsync(original, bd.Ct);
+        var detalles = await LeerDetallesPersistidosAsync(bd, id);
+        var antes = await HoraUtcServidorAsync(bd);
+        const string responsable = "supervisor.o'hara.ñ";
+        await repositorio.CambiarEstadoAsync(id, destino, responsable, "No es un motivo de anulación", bd.Ct);
+        var despues = await HoraUtcServidorAsync(bd);
+        var venta = Assert.IsType<Venta>(await repositorio.ObtenerAsync(id, bd.Ct));
+        VerificarReconstruida(original, venta, id);
+        Assert.Equal(destino, venta.Estado);
+        Assert.Equal(responsable, venta.UsuarioModificacion);
+        VerificarFechaModificacion(venta, antes, despues);
+        VerificarSinAnulacion(venta);
+        Assert.Equal(detalles, await LeerDetallesPersistidosAsync(bd, id));
+        Assert.Equal(estadoSql, await EstadoPersistidoAsync(bd, id));
+        var resumen = Assert.Single((await repositorio.ListarAsync(new(1, 10, destino.ToString()), bd.Ct)).Items);
+        Assert.Equal(id, resumen.Id);
+        Assert.Equal(destino.ToString(), resumen.Estado);
+        Assert.Equal(original.UsuarioCreacion, resumen.Usuario);
+    }
+
+    private static Venta VentaParaCambio() => Snapshot("AUDITORIA-ORIGINAL-'ñ", 123.45m, 7.89m,
+        [DetalleVenta.Reconstruir(7, "Primera ' ñ", 2, 5m), DetalleVenta.Reconstruir(3, "Segunda", 1, 2m)]);
+
+    private static void VerificarSinAnulacion(Venta venta)
+    {
+        Assert.Null(venta.MotivoAnulacion);
+        Assert.Null(venta.UsuarioAnulacion);
+        Assert.Null(venta.FechaAnulacion);
+    }
+
+    private static void VerificarFechaModificacion(Venta venta, DateTime antes, DateTime despues)
+    {
+        Assert.NotNull(venta.FechaModificacion);
+        Assert.Equal(DateTimeKind.Utc, venta.FechaModificacion.Value.Kind);
+        Assert.InRange(venta.FechaModificacion.Value, antes, despues);
+        Assert.Equal(0L, venta.FechaModificacion.Value.Ticks % TimeSpan.TicksPerSecond);
+    }
+
+    private static async Task<DateTime> HoraUtcServidorAsync(BaseDatosVentasPrueba bd)
+    {
+        await using var conexion = await bd.Fabrica.AbrirConexionAsync(bd.Ct);
+        await using var comando = new MySqlCommand("SELECT UTC_TIMESTAMP()", conexion);
+        return DateTime.SpecifyKind(Convert.ToDateTime(await comando.ExecuteScalarAsync(bd.Ct)), DateTimeKind.Utc);
+    }
+
+    private static async Task<string> EstadoPersistidoAsync(BaseDatosVentasPrueba bd, int id)
+    {
+        await using var conexion = await bd.Fabrica.AbrirConexionAsync(bd.Ct);
+        await using var comando = new MySqlCommand("SELECT estado FROM Venta WHERE id = @id", conexion);
+        comando.Parameters.AddWithValue("@id", id);
+        return (string)(await comando.ExecuteScalarAsync(bd.Ct))!;
+    }
+
+    private static async Task<Exception?> IntentarCambioAsync(MySqlVentaRepository repositorio, int id,
+        EstadoVenta estado, string usuario, string? motivo, Task puerta, CancellationToken ct)
+    {
+        await puerta.WaitAsync(ct);
+        try { await repositorio.CambiarEstadoAsync(id, estado, usuario, motivo, ct); return null; }
+        catch (DBConcurrencyException ex) { return ex; }
+    }
+
+    private sealed record DetallePersistido(int Id, int VentaId, int ProductoId, string Descripcion,
+        int Cantidad, decimal Precio, decimal Subtotal, string Usuario, DateTime Fecha);
+
+    private static async Task<IReadOnlyList<DetallePersistido>> LeerDetallesPersistidosAsync(BaseDatosVentasPrueba bd, int id)
+    {
+        await using var conexion = await bd.Fabrica.AbrirConexionAsync(bd.Ct);
+        await using var comando = new MySqlCommand("""
+            SELECT id, idVenta, idProducto, descripcion, cantidad, precioUnitario, subtotal,
+                   usuarioCreacion, fechaCreacion FROM DetalleVenta WHERE idVenta = @id ORDER BY id
+            """, conexion);
+        comando.Parameters.AddWithValue("@id", id);
+        await using var lector = await comando.ExecuteReaderAsync(bd.Ct);
+        var filas = new List<DetallePersistido>();
+        while (await lector.ReadAsync(bd.Ct))
+            filas.Add(new DetallePersistido(lector.GetInt32(0), lector.GetInt32(1), lector.GetInt32(2),
+                lector.GetString(3), lector.GetInt32(4), lector.GetDecimal(5), lector.GetDecimal(6),
+                lector.GetString(7), lector.GetDateTime(8)));
+        return filas;
+    }
+
     private static async Task<int[]> PrepararListadoAsync(BaseDatosVentasPrueba bd)
     {
         var repositorio = new MySqlVentaRepository(bd.Fabrica);
