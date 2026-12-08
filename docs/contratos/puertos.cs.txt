@@ -1,8 +1,5 @@
 // =====================================================================================
 // Contrato de puertos (interfaces de C#), casos de uso, clases de eventos y esquema SQL.
-// Contrato congelado: si algo debe cambiar, se pide a Ari y se actualiza este archivo.
-//
-// Cada persona programa contra estas interfaces y usa una versión falsa en memoria para probar.
 // Result y Result<T> NO se comparten: cada servicio usa el suyo (por ejemplo
 //   Servicio2.Usuarios/src/PuntoMarket.Usuarios.Domain/Result.cs  -> namespace PuntoMarket.Usuarios.Domain
 //   Servicio3.Productos/src/PuntoMarket.Productos.Domain/Result.cs -> namespace PuntoMarket.Productos.Domain
@@ -45,12 +42,12 @@ public sealed record LineaStock(int ProductoId, int Cantidad);
 
 public interface IStockRepository
 {
-    Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct); // todo o nada, en una transacción
-    Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, CancellationToken ct);
+    Task<Result> DescontarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct); // todo o nada, en una transacción
+    Task RestaurarAsync(IReadOnlyList<LineaStock> lineas, string usuario, CancellationToken ct);
 }
 // Productos también define IEventPublisher y IMensajesProcesadosRepository con las mismas firmas de arriba.
 
-// ---- Servicio5.Ventas / Application / UseCases (interfaces; Ale las implementa) ----
+// ---- Servicio5.Ventas / Application / UseCases (interfaces) ----
 public sealed record LineaVentaCommand(int ProductoId, string Descripcion, int Cantidad, decimal PrecioUnitario);
 public sealed record CrearVentaCommand(int IdCliente, IReadOnlyList<LineaVentaCommand> Lineas);
 public sealed record VentaCreadaDto(int VentaId, string NroComprobante, string Estado);
@@ -59,7 +56,7 @@ public interface ICrearVenta        { Task<Result<VentaCreadaDto>> EjecutarAsync
 public interface IAnularVenta       { Task<Result> EjecutarAsync(int ventaId, string motivo, string usuario, CancellationToken ct); }
 public interface IConsultarVentas   { Task<Result<PaginaResultado<VentaResumenDto>>> ListarAsync(ListarVentasQuery consulta, CancellationToken ct);
                                       Task<Result<VentaDetalleDto>> ObtenerAsync(int ventaId, CancellationToken ct); }
-// Los consumidores de RabbitMQ (los escribe Ori) llaman a estos dos casos de uso:
+// Los consumidores de RabbitMQ llaman a estos dos casos de uso:
 public interface IProcesarStockDescontado { Task EjecutarAsync(StockDescontadoEvento evento, CancellationToken ct); }
 public interface IProcesarStockFallido    { Task EjecutarAsync(StockFallidoEvento evento, CancellationToken ct); }
 
@@ -133,7 +130,7 @@ CREATE TABLE IF NOT EXISTS DetalleVenta (
   CONSTRAINT CK_DetalleVenta_valores CHECK (cantidad > 0 AND precioUnitario >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Un registro por paso de la saga (lo que el magíster va a mirar en la base).
+-- Un registro por paso de la saga.
 CREATE TABLE IF NOT EXISTS BitacoraSaga (
   id BIGINT NOT NULL AUTO_INCREMENT,
   idVenta INT NOT NULL,
@@ -146,14 +143,14 @@ CREATE TABLE IF NOT EXISTS BitacoraSaga (
   KEY IX_BitacoraSaga_venta (idVenta, fecha)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Idempotencia (igual que ProcessedMessages del demo).
+-- Idempotencia: mensajes ya procesados.
 CREATE TABLE IF NOT EXISTS ProcessedMessages (
   messageId VARCHAR(64) NOT NULL,
   processedAt DATETIME NOT NULL,
   PRIMARY KEY (messageId)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Outbox (plus; lo construye Ariel): eventos pendientes de publicar y su estado.
+-- Outbox: eventos pendientes de publicar y su estado.
 CREATE TABLE IF NOT EXISTS Outbox (
   id BIGINT NOT NULL AUTO_INCREMENT,
   mensajeId VARCHAR(64) NOT NULL,

@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS DetalleVenta (
   CONSTRAINT CK_DetalleVenta_valores CHECK (cantidad > 0 AND precioUnitario >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Un registro por paso de la saga (lo que el magíster va a mirar en la base).
+-- Un registro por paso de la saga.
 CREATE TABLE IF NOT EXISTS BitacoraSaga (
   id BIGINT NOT NULL AUTO_INCREMENT,
   idVenta INT NOT NULL,
@@ -52,14 +52,14 @@ CREATE TABLE IF NOT EXISTS BitacoraSaga (
   KEY IX_BitacoraSaga_venta (idVenta, fecha)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Idempotencia (igual que ProcessedMessages del demo).
+-- Idempotencia: mensajes ya procesados.
 CREATE TABLE IF NOT EXISTS ProcessedMessages (
   messageId VARCHAR(64) NOT NULL,
   processedAt DATETIME NOT NULL,
   PRIMARY KEY (messageId)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Outbox (plus; lo construye Ariel): eventos pendientes de publicar y su estado.
+-- Outbox: eventos pendientes de publicar y su estado.
 CREATE TABLE IF NOT EXISTS Outbox (
   id BIGINT NOT NULL AUTO_INCREMENT,
   mensajeId VARCHAR(64) NOT NULL,

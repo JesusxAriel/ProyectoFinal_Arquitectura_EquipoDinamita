@@ -1,7 +1,5 @@
 # Contrato de la API de Reportes
 
-> Contrato congelado. Si algún servicio necesita cambiar algo, se pide a Ari y se actualiza este archivo.
-
 Todo pasa por el Gateway (`http://localhost:5000`) con el token de Keycloak. Los nombres de los campos son **camelCase**. El servicio escucha en el puerto interno `8080` (`http://reportes-ms:8080`) y se publica en `127.0.0.1:5007`.
 
 ## Rutas (`/api/reportes`)
@@ -9,7 +7,7 @@ Todo pasa por el Gateway (`http://localhost:5000`) con el token de Keycloak. Los
 | Método y ruta | Respuesta |
 |---|---|
 | `GET /api/reportes/salud` | `200` (sin token; solo para comprobar que el servicio está activo) |
-| `POST /api/reportes/comprobantes/{ventaId}` | Genera (o regenera) el comprobante; `200` con `{ "ventaId", "nroComprobante" }` |
+| `POST /api/reportes/comprobantes/{ventaId}` | Regenera el comprobante y registra quién y cuándo; `200` con `{ "ventaId", "nroComprobante" }` |
 | `GET /api/reportes/comprobantes/{ventaId}` | El comprobante en HTML listo para imprimir a PDF desde el navegador. Un comprobante anulado muestra la marca **ANULADA** bien visible |
 | `GET /api/reportes/lista-ventas?pagina=1&tamanoPagina=10` | Reporte 2: ventas ordenadas por fecha descendente con el nombre del cliente (mismo formato de página que el listado de ventas: `items`, `pagina`, `tamanoPagina`, `total`, `totalPaginas`) |
 | `GET /api/reportes/resumen` | Reporte 3: `{ "porProducto": [ { "productoId", "descripcion", "unidades", "monto" } ], "porDia": [ { "fecha", "total" } ] }` para el gráfico |
