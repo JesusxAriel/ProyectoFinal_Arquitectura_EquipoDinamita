@@ -10,8 +10,8 @@ public sealed class PostgresProductoRepositoryCreator(NpgsqlDataSource source) :
 }
 public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProductoRepository
 {
-    private const string Columnas = "id,codigo,nombre,costo,precio_venta,categoria_id,empaque_id,proveedor_id,esta_activo,id_usuario_creacion,id_usuario_actualizacion,fecha_creacion,fecha_actualizacion";
-    private static Producto Leer(NpgsqlDataReader r) => new(r.GetInt32(0),r.GetString(1),r.GetString(2),r.GetDecimal(3),r.GetDecimal(4),r.GetInt32(5),r.GetInt32(6),r.GetString(7),r.GetBoolean(8),r.GetString(9),r.IsDBNull(10)?null:r.GetString(10),r.GetDateTime(11),r.IsDBNull(12)?null:r.GetDateTime(12));
+    private const string Columnas = "id,codigo,nombre,costo,precio_venta,categoria_id,empaque_id,proveedor_id,esta_activo,id_usuario_creacion,id_usuario_actualizacion,fecha_creacion,fecha_actualizacion,stock";
+    private static Producto Leer(NpgsqlDataReader r) => new(r.GetInt32(0),r.GetString(1),r.GetString(2),r.GetDecimal(3),r.GetDecimal(4),r.GetInt32(5),r.GetInt32(6),r.GetString(7),r.GetBoolean(8),r.GetString(9),r.IsDBNull(10)?null:r.GetString(10),r.GetDateTime(11),r.IsDBNull(12)?null:r.GetDateTime(12),r.GetInt32(13));
     private static Error NoExiste => Error.NotFound("Producto.NoEncontrado", "El producto no existe.");
     private static Error Inactivo => Error.Conflict("Producto.Inactivo", "El producto ya está desactivado.");
     private static Error Traducir(Exception e) => e switch {
@@ -79,11 +79,14 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
             await using var tx=await conn.BeginTransactionAsync(ct);
             decimal? precioAnterior=null;
             if(id.HasValue) {
-                await using var read=new NpgsqlCommand("SELECT precio_venta,esta_activo FROM producto WHERE id=@id FOR UPDATE",conn,tx);
+                await using var read=new NpgsqlCommand("SELECT precio_venta,esta_activo,stock FROM producto WHERE id=@id FOR UPDATE",conn,tx);
                 read.Parameters.AddWithValue("id",id.Value);
                 await using var reader=await read.ExecuteReaderAsync(ct);
                 if(!await reader.ReadAsync(ct)) return Result.Failure<Producto>(NoExiste);
                 if(!reader.GetBoolean(1)) return Result.Failure<Producto>(Inactivo);
+                // Se comprueba otra vez bajo bloqueo: pudo cambiar tras la lectura de Application.
+                var stock = ProductoReglas.ValidarStockEnEdicion(d.Stock,reader.GetInt32(2));
+                if(stock.IsFailure) return Result.Failure<Producto>(stock.Error);
                 precioAnterior=reader.GetDecimal(0);
             }
             // Revalidar con la fila bloqueada para proteger cambios concurrentes de precio.
@@ -91,13 +94,14 @@ public sealed class PostgresProductoRepository(NpgsqlDataSource source) : IProdu
             if(validacion.IsFailure) return Result.Failure<Producto>(validacion.Error);
             var sql=id.HasValue
                 ? $"UPDATE producto SET codigo=@codigo,nombre=@nombre,costo=@costo,precio_venta=@precio,categoria_id=@categoria,empaque_id=@empaque,proveedor_id=@proveedor,id_usuario_actualizacion=@usuario,fecha_actualizacion=now() WHERE id=@id RETURNING {Columnas}"
-                : $"INSERT INTO producto(codigo,nombre,costo,precio_venta,categoria_id,empaque_id,proveedor_id,id_usuario_creacion) VALUES(@codigo,@nombre,@costo,@precio,@categoria,@empaque,@proveedor,@usuario) RETURNING {Columnas}";
+                : $"INSERT INTO producto(codigo,nombre,costo,precio_venta,categoria_id,empaque_id,proveedor_id,id_usuario_creacion,stock) VALUES(@codigo,@nombre,@costo,@precio,@categoria,@empaque,@proveedor,@usuario,@stock) RETURNING {Columnas}";
             await using var cmd=new NpgsqlCommand(sql,conn,tx);
             cmd.Parameters.AddWithValue("codigo",d.Codigo!); cmd.Parameters.AddWithValue("nombre",d.Nombre!);
             cmd.Parameters.AddWithValue("costo",d.Costo); cmd.Parameters.AddWithValue("precio",d.PrecioVenta);
             cmd.Parameters.AddWithValue("categoria",d.CategoriaId); cmd.Parameters.AddWithValue("empaque",d.EmpaqueId);
             cmd.Parameters.AddWithValue("proveedor",d.ProveedorId!); cmd.Parameters.AddWithValue("usuario",usuario);
             if(id.HasValue) cmd.Parameters.AddWithValue("id",id.Value);
+            else cmd.Parameters.AddWithValue("stock",d.Stock??0);
             Producto producto;
             await using(var reader=await cmd.ExecuteReaderAsync(ct)) { await reader.ReadAsync(ct); producto=Leer(reader); }
             if(precioAnterior.HasValue && precioAnterior!=d.PrecioVenta) {

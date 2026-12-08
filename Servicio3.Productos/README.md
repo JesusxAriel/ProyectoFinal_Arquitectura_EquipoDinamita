@@ -4,7 +4,7 @@ Microservicio .NET 10 con PostgreSQL y arquitectura hexagonal. Se completa el es
 
 ## Contrato HTTP
 
-Prefijo `/api/productos` en API y Gateway. Lectura: Administrador o Cajero. Escritura: solo Administrador. JWT obligatorio también en la API: firma, issuer, audience y vigencia. Auditoría: claim `sub` como texto, nunca un campo del formulario.
+Prefijo `/api/productos` en API y Gateway. Lectura: Administrador o Cajero. Escritura: solo Administrador. JWT obligatorio también en la API: firma, issuer, audience y vigencia. Auditoría: claim `preferred_username` como texto, nunca un campo del formulario.
 
 | Método | Ruta | Resultado |
 |---|---|---|
@@ -21,10 +21,14 @@ Listado: `busqueda` (código o nombre, literal, hasta 150 caracteres), `estado=A
 Cuerpo de alta y edición (PUT completo):
 
 ```json
-{"codigo":"SKU-001","nombre":"Producto de ejemplo","costo":10.00,"precioVenta":15.00,"categoriaId":1,"empaqueId":1,"proveedorId":"ID-TEXTO-DEL-PROVEEDOR","motivoCambioPrecio":null}
+{"codigo":"SKU-001","nombre":"Producto de ejemplo","costo":10.00,"precioVenta":15.00,"categoriaId":1,"empaqueId":1,"proveedorId":"ID-TEXTO-DEL-PROVEEDOR","motivoCambioPrecio":null,"stock":50}
 ```
 
-Usar IDs reales obtenidos de los selectores. No enviar usuario, estado ni fechas. Salida: los campos comerciales más `id`, `estaActivo`, `idUsuarioCreacion`, `idUsuarioActualizacion`, `fechaCreacion` y `fechaActualizacion` UTC. Al cambiar precio de venta, enviar `motivoCambioPrecio`; el historial guarda precio anterior/nuevo, motivo, usuario y fecha en la misma transacción de la edición. No se agrega historial por alta o por cambio de costo sin cambio del precio de venta.
+Usar IDs reales obtenidos de los selectores. No enviar usuario, estado ni fechas. Salida: los campos comerciales y `stock` entero más `id`, `estaActivo`, `idUsuarioCreacion`, `idUsuarioActualizacion`, `fechaCreacion` y `fechaActualizacion` UTC. Al cambiar precio de venta, enviar `motivoCambioPrecio`; el historial guarda precio anterior/nuevo, motivo, usuario y fecha en la misma transacción de la edición. No se agrega historial por alta o por cambio de costo sin cambio del precio de venta.
+
+`stock` admite enteros entre 0 y 2.147.483.647. En POST, omitirlo o enviar null crea el producto con cero; un valor explícito establece el stock inicial. En PUT, omitirlo o enviar null conserva el inventario. Un valor explícito igual al vigente permite la edición comercial; uno distinto devuelve 409 con `code=Producto.StockDesactualizado`, sin modificar el producto ni su historial. Un stock negativo devuelve 400 con `code=Producto.StockInvalido` y `errors.stock`; tipos o rangos incompatibles devuelven 400 `Solicitud.Invalida`.
+
+Esta política conserva clientes anteriores que no envían stock. Los ajustes intencionales de inventario quedan pendientes de acordar con Ari; el PUT comercial no los realiza. La comprobación se repite con la fila bloqueada y el UPDATE enumera columnas sin escribir stock, para no sobrescribir un descuento concurrente. No se agrega un campo de versión ni se cambian contratos de eventos. El formulario se incorporará en una etapa posterior.
 
 Errores de negocio usan ProblemDetails con `code` estable, `detail` en español y `errors` por campo cuando corresponde: 400 validación/catálogos/proveedor inválido, 404 producto inexistente, 409 código duplicado o producto inactivo, 503 persistencia o Proveedores no disponible. Identidad ausente/inválida: 401; rol insuficiente: 403. Los errores técnicos no exponen SQL, credenciales ni respuestas internas.
 
@@ -39,7 +43,7 @@ El código previo de este servicio solo contenía Result y salud: no había lím
 - Motivo obligatorio si cambia la venta, hasta 250 caracteres sin controles ni HTML. No se editan productos inactivos; no hay reactivación en este CRUD.
 - La fila se bloquea durante edición/baja. Se vuelve a validar el precio contra la fila bloqueada y se guarda historial atómicamente. No se implementa ETag: dos formularios antiguos pueden tener la política de última escritura; cada cambio efectivo de precio queda auditado.
 - La comprobación remota del proveedor es previa a la transacción local. No hay transacción distribuida: un proveedor puede cambiar de estado después de validarlo. No se activa el bloqueo de bajas de Proveedores.
-- Sin stock, sincronización, lotes ni ventas.
+- Stock inicial no negativo en el CRUD y adaptadores PostgreSQL para descuento/restauración y registro de mensajes procesados. El consumidor permanece sin activar en Program.cs. No se implementan ajustes manuales de stock, sincronización ni lotes en esta etapa.
 
 ## Esquema y migración
 
@@ -55,6 +59,7 @@ erDiagram
         string codigo UK
         decimal costo
         decimal precio_venta
+        int stock
         string proveedor_id "ID externo sin FK"
         boolean esta_activo
         string id_usuario_creacion
@@ -72,7 +77,13 @@ erDiagram
 
 `src/PuntoMarket.Productos.Adapters.Out.Persistence/Migrations/001_productos.sql` es la migración 001 aditiva/repetible, integrada como recurso del ensamblado. `ProductosDatabaseInitializer.cs` la ejecuta en transacción y con advisory lock por base; `productos_migracion` registra la versión. No borra datos. `CREATE TABLE IF NOT EXISTS` presupone una instalación vacía o previamente creada por esta migración; no reconcilia esquemas ajenos incompatibles. Futuras modificaciones requieren nuevas migraciones versionadas.
 
-`Migrations/Seed_desarrollo.sql` inserta únicamente categorías (Alimentos, Bebidas, Limpieza) y empaques (Unidad, Caja, Bolsa) con ON CONFLICT; no sobreescribe nombres ni siembra proveedores/productos ficticios. No asumir IDs de catálogo: consultar `/catalogos`.
+La migración `002_stock.sql` se ejecuta después de 001 y antes del seed en la misma transacción. Añade `producto.stock integer NOT NULL DEFAULT 0 CHECK (stock >= 0)` y `mensajes_procesados(mensaje_id varchar(64) PRIMARY KEY, procesado_en timestamptz NOT NULL DEFAULT now())`, y registra la versión 2. Las filas anteriores comienzan en cero; repetir la migración no restablece cantidades ni elimina mensajes. Una columna stock preexistente con un esquema incompatible requiere revisión: `IF NOT EXISTS` no la reconcilia.
+
+`Migrations/Seed_desarrollo.sql` conserva categorías (Alimentos, Bebidas, Limpieza) y empaques (Unidad, Caja, Bolsa) con ON CONFLICT. Opcionalmente crea `DEV-ARROZ-1KG`, `DEV-AGUA-1L` y `DEV-DETERGENTE`, todos con stock inicial 50. Resuelve los IDs de catálogo por nombre, sin suponer IDs numéricos fijos.
+
+Para crear esos productos se debe configurar un proveedor real y activo de Proveedores en la opción PostgreSQL `Options=-c puntomarket.seed_proveedor_id=<ID_PROVEEDOR_REAL>` de la cadena de conexión de desarrollo. Sin ese valor se insertan únicamente catálogos: no se inventa un ID externo. El seed SQL no llama a Proveedores ni acredita su existencia/estado; quien configura el entorno debe comprobarlos. La opción no se añadió a .env ni a Program.cs. `Productos:SeedEnabled` sigue siendo el control general y debe permanecer deshabilitado en producción.
+
+El INSERT de productos usa `ON CONFLICT(codigo) DO NOTHING`, sin UPDATE. Si un código ya existe, no altera cantidades, precios, proveedor, estado ni auditoría. Repetir migraciones/seed o reiniciar el servicio no repone unidades vendidas. Los productos nuevos reciben el actor técnico `seed-desarrollo`; las pruebas usan un proveedor ficticio únicamente dentro de su esquema aislado.
 
 ## Evidencia de los patrones
 
@@ -95,13 +106,31 @@ Variables:
 - `Productos__InitializeOnStartup=true`: aplica migración; desactivar solo cuando se haya aplicado externamente.
 - `Productos__SeedEnabled=false`: seed local opcional. Compose de desarrollo lo habilita; puede desactivarse tras preparar catálogos.
 - `ProveedoresApi__BaseUrl=http://proveedores-ms:8080/`: API real por red común, timeout 10 segundos. Reenvía el mismo Bearer del usuario. Para ejecución local configurar el destino alcanzable o el Gateway. No se añade depends_on que cree ciclos Gateway/Productos.
-- `Authentication__Jwt__Authority=http://keycloak:8080/realms/puntomarket`, `Audience=productos-api`, `UserIdClaim=sub`, roles en `realm_access.roles` y `resource_access.productos-api.roles`. Administrador/admin y Cajero/cajero se mapean a los roles internos. `RequireHttpsMetadata=false` corresponde exclusivamente al Keycloak HTTP del entorno común de desarrollo; usar HTTPS y true en producción. Si se separa discovery interno, `MetadataAddress` no sustituye el issuer del token.
+- `Authentication__Jwt__Authority=http://keycloak:8080/realms/puntomarket`, `Audience=productos-api`, `UserIdClaim=preferred_username`, roles en `realm_access.roles` y `resource_access.productos-api.roles`. Administrador/admin y Cajero/cajero se mapean a los roles internos. `RequireHttpsMetadata=false` corresponde exclusivamente al Keycloak HTTP del entorno común de desarrollo; usar HTTPS y true en producción. Si se separa discovery interno, `MetadataAddress` no sustituye el issuer del token.
 
 Se contrastó el mapper `audiencia-productos-api` en `docker/keycloak/realm-puntomarket.json` y las políticas de Clientes/Proveedores. Clientes permite a Cajero crear clientes por caja; Productos sigue la escritura solo para Administrador solicitada, como Proveedores. La API Proveedores exige también `proveedores-api` en el JWT reenviado: un 401/403 remoto se informa como imposibilidad de verificar (503), nunca como inexistencia ni validación exitosa. El archivo de importación no demuestra las audiences del realm persistido. No se desactivan firma, audiencia, issuer ni vencimiento.
 
 Se comprobó en `Servicio4.Proveedores/Proveedores.Infrastructure/Integrations/ProductosApiSettings.cs` el contrato inverso propuesto: `GET api/productos/proveedor/{proveedorId}/activos/conteo` → `200 {"cantidad":entero >= 0}`. **No se implementa ese endpoint ni se activa ProductosApi o se modifica el CRUD de Proveedores**; sigue siendo una integración futura, que necesitará autenticación y acuerdo del equipo.
 
 ## Ejecución y pruebas
+
+### Adaptadores PostgreSQL de stock y mensajes
+
+`PostgresStockRepository` implementa `IStockRepository` sin cambiar sus firmas. Antes de abrir una conexión valida listas no nulas ni vacías, líneas no nulas, IDs positivos y cantidades mayores que cero. Agrupa las repeticiones con suma comprobada contra `int.MaxValue`, sin modificar las líneas originales, y procesa los IDs en orden ascendente. Así evita descuentos parciales por duplicados y reduce los interbloqueos entre operaciones del adaptador.
+
+Cada llamada abre una conexión de vida corta y una transacción. El descuento ejecuta `UPDATE ... SET stock=stock-@cantidad WHERE id=@id AND esta_activo AND stock>=@cantidad`; la condición se vuelve a evaluar después de esperar un bloqueo concurrente. Si una línea falla, devuelve Result con `Stock.ProductoNoEncontrado`, `Stock.ProductoInactivo` o `Stock.Insuficiente` y revierte todas las líneas anteriores. Las entradas inválidas devuelven `Stock.LineasInvalidas` de tipo Validation. Solo confirma cuando todas las líneas tuvieron éxito. Las excepciones PostgreSQL y de infraestructura, así como las cancelaciones, se propagan y provocan rollback; no se convierten en un rechazo de negocio.
+
+La restauración incrementa stock atómicamente, también para productos inactivos, con condición `stock<=int.MaxValue-cantidad`. No ignora productos ausentes ni permite exceder el rango entero. Como el puerto devuelve Task sin Result, usa `ArgumentException` para líneas inválidas o suma de cantidades fuera de rango, `InvalidOperationException` para un producto inexistente y `OverflowException` para stock resultante fuera de rango. Cualquier fallo revierte la restauración completa. No se cambia la firma oficial.
+
+Ambas operaciones actualizan `fecha_actualizacion` con `now()`, igual que el CRUD. No fabrican un usuario: el puerto no recibe el actor y el trabajador de mensajes no tiene contexto HTTP. Por ello no cambian `id_usuario_actualizacion`; ese campo conserva el último actor del CRUD y no acredita la autoría del movimiento de Saga. Incorporar auditoría completa exige coordinar el contexto de procesamiento con Ori y Ari.
+
+`PostgresMensajesProcesadosRepository` consulta con `SELECT EXISTS` y registra con `INSERT ... ON CONFLICT(mensaje_id) DO NOTHING`. La clave primaria hace único el registro concurrente del mismo texto y el conflicto no cambia su fecha original. Exige un GUID no vacío, longitud máxima 64 y ausencia de espacios exteriores; rechaza argumentos inválidos mediante ArgumentException. Conserva literalmente el identificador aceptado: no aplica Trim, no cambia mayúsculas ni reformatea GUIDs. Dos representaciones textuales distintas siguen siendo claves distintas.
+
+**Límite de idempotencia:** consultar y marcar son operaciones independientes del movimiento de stock y de RabbitMQ. No reservan el mensaje ni garantizan efectos únicos. Los casos de uso actuales aún pueden repetir descuentos/restauraciones tras un fallo parcial o procesar duplicados simultáneos. Una anulación con otro ID tampoco prueba que corresponda a un descuento anterior. No hay Outbox ni transacción compartida entre estos pasos; los adaptadores no resuelven por sí solos la idempotencia completa de la Saga.
+
+`AddProductosStock()` registra ambos puertos como Scoped mediante TryAddScoped, conserva registros previos y reutiliza el NpgsqlDataSource Singleton del host. No abre conexiones, no crea conexiones globales compartidas, no migra datos ni inicia consumidores. Persistencia declara explícitamente `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.0, ya disponible transitivamente; Domain y Application no incorporan paquetes nuevos.
+
+La integración final permanece pendiente: Ari debe registrar `builder.Services.AddProductosStock()` antes de la condición de mensajería en Program.cs, con `using PuntoMarket.Productos.Adapters.Out.Persistence;` y el NpgsqlDataSource existente. **La condición actual activará entonces el consumidor RabbitMQ**: coordinar antes con Ori configuración, auditoría, compensaciones y limitaciones de idempotencia. Program.cs no se modificó y no se activó RabbitMQ en esta etapa.
 
 Desde la raíz, con .env privado configurado (sin sobrescribir uno existente):
 
@@ -144,7 +173,33 @@ docker stop productos-ec3-pruebas
 
 Ese contenedor no usa volúmenes ni las bases del Compose común. La autenticación trust solo corresponde al proceso desechable publicado exclusivamente en loopback; no utilizarla para el servicio común.
 
-Para cerrar el smoke funcional con la pila real: login Administrador → listar → alta con proveedor real activo → editar con motivo → precio menor al costo (mostrar error y conservar datos) → baja → consultar inactivos → reiniciar solo Productos y volver a consultar persistencia. Repetir lectura con Cajero y comprobar 403 de POST/PUT/DELETE, más 401 sin Bearer. Revisar sub de auditoría sin imprimir tokens. Este recorrido con Keycloak queda separado de los resultados automatizados.
+Para cerrar el smoke funcional con la pila real: login Administrador → listar → alta con proveedor real activo → editar con motivo → precio menor al costo (mostrar error y conservar datos) → baja → consultar inactivos → reiniciar solo Productos y volver a consultar persistencia. Repetir lectura con Cajero y comprobar 403 de POST/PUT/DELETE, más 401 sin Bearer. Revisar preferred_username de auditoría sin imprimir tokens. Este recorrido con Keycloak queda separado de los resultados automatizados.
+
+## Verificación del backend de stock — etapa 1, 7 de diciembre de 2026
+
+Se ejecutaron `dotnet build Servicio3.Productos/PuntoMarket.Productos.slnx` y `dotnet test Servicio3.Productos/PuntoMarket.Productos.slnx --no-build` con las variables `PRODUCTOS_TEST_POSTGRES` y `PRODUCTOS_TEST_RABBITMQ` vacías únicamente en el proceso de pruebas. Compilación: cero errores y advertencias. Pruebas: 326 aprobadas, cero fallidas y 20 omitidas. La línea base era 297 aprobadas y 15 omitidas; se añadieron 29 casos ejecutados y cinco pruebas PostgreSQL que permanecen omitidas. No se eliminaron pruebas existentes.
+
+Las nuevas pruebas ejecutadas verifican validación con Result, stock cero/positivo/negativo, trimeo conservado, alta y consultas con stock, permisos HTTP existentes, tipos/rangos inválidos, compatibilidad sin el campo y conflicto 409 ante stock distinto. Cinco pruebas PostgreSQL preparadas cubren actualización de esquema 001 a 002, repetición sin reiniciar cantidades, persistencia del CRUD, restricciones SQL, mensajes únicos y edición concurrente con un descuento SQL simulado. Esas cinco pruebas no se ejecutaron; tampoco acreditan una Saga real.
+
+En esa primera etapa, la repetibilidad de la migración y la protección concurrente en PostgreSQL quedaron pendientes de ejecución posterior en una base aislada. No se ejecutaron migraciones ni seeds contra bases existentes. Program.cs, Compose, frontend, consumidores y casos de uso de eventos permanecieron sin cambios. Todavía no se habían implementado los repositorios de stock/mensajes ni Outbox.
+
+## Verificación de adaptadores PostgreSQL — etapa 2
+
+Docker Desktop Linux estaba disponible. Se creó únicamente `productos-stock-pg17-pruebas-20261207-79722e`, imagen postgres:17, con PostgreSQL 17.12, puerto publicado exclusivamente en 127.0.0.1:55439 y datos en tmpfs de 512 MiB. La inspección confirmó cero montajes de volúmenes existentes. No se utilizó el PostgreSQL 18 de Windows ni el contenedor común de Productos. PRODUCTOS_TEST_POSTGRES se definió solo en los procesos de pruebas y PRODUCTOS_TEST_RABBITMQ permaneció vacío.
+
+| Comprobación | Resultado |
+|---|---|
+| `dotnet build Servicio3.Productos/PuntoMarket.Productos.slnx` | Correcto, cero errores y advertencias |
+| `dotnet test Servicio3.Productos/PuntoMarket.Productos.slnx --no-build` | 373 aprobadas, cero fallidas, 14 omitidas de RabbitMQ |
+| Pruebas PostgreSQL reales | 20 aprobadas, ninguna fallida ni omitida |
+| Línea base de etapa 1 | Se conservan las 326 pruebas aprobadas; seis antes omitidas de PostgreSQL se ejecutan ahora |
+| Casos añadidos en etapa 2 | 27 unitarios y 14 de integración PostgreSQL |
+
+Las pruebas reales cubren agotamiento exacto, rechazo por insuficiencia, productos ausentes/inactivos, repetidos, sumas fuera de rango, operaciones de varias líneas, rollback ante fallos de negocio y errores PostgreSQL, descuentos que compiten por las últimas unidades, restauraciones concurrentes sin perder incrementos, cancelación durante un bloqueo y registro concurrente de mensajes sin duplicar filas. También se ejecutaron las pruebas de migración y CRUD de la etapa anterior.
+
+La nueva prueba del seed configura el proveedor únicamente en su conexión de pruebas: crea productos nuevos con stock 50, conserva íntegro un producto previo con el mismo código y mantiene el stock en 47 después de descontar tres unidades y repetir dos veces la inicialización. No acredita la existencia de ese proveedor en un servicio real ni una Saga completa.
+
+Los esquemas creados por estas pruebas se retiran al terminar. Las pruebas no arrancaron RabbitMQ ni el Compose completo y no modificaron datos, volúmenes o contenedores preexistentes. La integración final en Program.cs, la auditoría por actor de eventos y la idempotencia completa de Saga continúan pendientes; no hay Outbox en Productos.
 
 ## Evidencia de verificación — 21 de noviembre de 2026
 

@@ -24,7 +24,7 @@ public sealed class CrearProducto(IProductoRepository repo, IProveedorApiClient 
 {
     public async Task<Result<Producto>> EjecutarAsync(DatosProducto datos, CancellationToken ct) {
         if (string.IsNullOrWhiteSpace(usuario.UserId)) return Result.Failure<Producto>(Error.Unauthorized("Usuario.NoAutenticado", "Se requiere una identidad autenticada."));
-        var d = datos.Normalizar(); var r = ProductoReglas.Validar(d);
+        var d = datos.Normalizar() with { Stock = datos.Stock ?? 0 }; var r = ProductoReglas.Validar(d);
         if (r.IsFailure) return Result.Failure<Producto>(r.Error);
         var proveedor = await proveedores.ValidarActivoAsync(d.ProveedorId!, ct);
         return proveedor.IsFailure ? Result.Failure<Producto>(proveedor.Error) : await repo.CrearAsync(d, usuario.UserId, ct);
@@ -39,6 +39,8 @@ public sealed class ActualizarProducto(IProductoRepository repo, IProveedorApiCl
         var anterior = await repo.ObtenerAsync(id, ct);
         if (anterior.IsFailure) return anterior;
         if (!anterior.Value.EstaActivo) return Result.Failure<Producto>(Error.Conflict("Producto.Inactivo", "No se puede editar un producto desactivado."));
+        var stock = ProductoReglas.ValidarStockEnEdicion(d.Stock, anterior.Value.Stock);
+        if (stock.IsFailure) return Result.Failure<Producto>(stock.Error);
         var reglas = ProductoReglas.Validar(d, anterior.Value.PrecioVenta);
         if (reglas.IsFailure) return Result.Failure<Producto>(reglas.Error);
         var proveedor = await proveedores.ValidarActivoAsync(d.ProveedorId!, ct);

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 namespace PuntoMarket.Productos.Domain;
 
 public sealed record DatosProducto(string? Codigo, string? Nombre, decimal Costo, decimal PrecioVenta,
-    int CategoriaId, int EmpaqueId, string? ProveedorId, string? MotivoCambioPrecio = null)
+    int CategoriaId, int EmpaqueId, string? ProveedorId, string? MotivoCambioPrecio = null, int? Stock = null)
 {
     public DatosProducto Normalizar() => this with {
         Codigo = Codigo?.Trim().ToUpperInvariant(), Nombre = Nombre?.Trim(),
@@ -22,6 +22,8 @@ public static class ProductoReglas
             return Invalido("Costo", "El costo debe ser positivo, con hasta 10 enteros y 2 decimales.");
         if (d.PrecioVenta < d.Costo || d.PrecioVenta > 9999999999.99m || decimal.Round(d.PrecioVenta, 2) != d.PrecioVenta)
             return Invalido("PrecioVenta", "El precio de venta debe ser mayor o igual al costo, con hasta 10 enteros y 2 decimales.");
+        if (d.Stock is < 0)
+            return Invalido("Stock", "El stock debe ser un entero mayor o igual a cero.");
         if (d.CategoriaId <= 0) return Invalido("CategoriaId", "Seleccione una categoría válida.");
         if (d.EmpaqueId <= 0) return Invalido("EmpaqueId", "Seleccione un empaque válido.");
         if (string.IsNullOrWhiteSpace(d.ProveedorId) || d.ProveedorId.Length > 100 || d.ProveedorId.Any(char.IsControl))
@@ -32,6 +34,12 @@ public static class ProductoReglas
             return Invalido("MotivoCambioPrecio", "Indique el motivo del cambio de precio de venta.");
         return Result.Success();
     }
+    // Omitir stock conserva el inventario. Enviar otro valor no autoriza un ajuste.
+    public static Result ValidarStockEnEdicion(int? stockSolicitado, int stockActual) =>
+        stockSolicitado.HasValue && stockSolicitado.Value != stockActual
+            ? Result.Failure(Error.Conflict("Producto.StockDesactualizado",
+                "El stock enviado no coincide con el actual. Recargue el producto. Los ajustes de stock requieren una operación específica todavía no habilitada."))
+            : Result.Success();
     private static Result Invalido(string campo, string mensaje) => Result.Failure(
         Error.Validation("Producto." + campo + "Invalido", mensaje) with {
             Fields = new Dictionary<string, string[]> { [char.ToLowerInvariant(campo[0]) + campo[1..]] = [mensaje] }
@@ -39,4 +47,4 @@ public static class ProductoReglas
 }
 public sealed record Producto(int Id, string Codigo, string Nombre, decimal Costo, decimal PrecioVenta,
     int CategoriaId, int EmpaqueId, string ProveedorId, bool EstaActivo,
-    string IdUsuarioCreacion, string? IdUsuarioActualizacion, DateTime FechaCreacion, DateTime? FechaActualizacion);
+    string IdUsuarioCreacion, string? IdUsuarioActualizacion, DateTime FechaCreacion, DateTime? FechaActualizacion, int Stock = 0);
