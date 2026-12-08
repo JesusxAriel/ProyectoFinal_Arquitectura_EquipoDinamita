@@ -25,6 +25,7 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
     public FakeConsultasResumen Consultas { get; } = new();
     public FakeProductosClient Productos { get; } = new();
     public FakeClientesClient Clientes { get; } = new();
+    public FakeConsultaLineas Lineas { get; } = new();
 
     public ReportesApiFactory()
     {
@@ -47,6 +48,8 @@ public sealed class ReportesApiFactory : WebApplicationFactory<Program>
             servicios.RemoveAll<IConsultaTendenciaDeVentas>();
             servicios.AddSingleton<IConsultaProductosMasVendidos>(Consultas);
             servicios.AddSingleton<IConsultaTendenciaDeVentas>(Consultas);
+            servicios.RemoveAll<IConsultaLineasVendidas>();
+            servicios.AddSingleton<IConsultaLineasVendidas>(Lineas);
             servicios.RemoveAll<IVentasClient>();
             servicios.AddSingleton<IVentasClient>(Ventas);
             servicios.RemoveAll<IProductosClient>();

@@ -13,6 +13,14 @@ public sealed class ProductosHttpClient(
     private const int TamanoPagina = 100;
     private const string SinCategoria = "Sin categoría";
 
+    public async Task<Result<IReadOnlyList<string>>> NombresDeCategoriasAsync(CancellationToken ct)
+    {
+        var catalogos = await ConsultarAsync<Catalogos>("api/productos/catalogos", ct);
+        return catalogos?.Categorias is null
+            ? Result<IReadOnlyList<string>>.Fail(MensajeNoDisponible, TipoError.NoDisponible)
+            : Result<IReadOnlyList<string>>.Ok(catalogos.Categorias.Select(c => c.Nombre).ToList());
+    }
+
     public async Task<Result<IReadOnlyDictionary<int, string>>> CategoriasDeAsync(
         IReadOnlyCollection<int> productoIds, CancellationToken ct)
     {
