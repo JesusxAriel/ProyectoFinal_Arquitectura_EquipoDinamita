@@ -41,7 +41,7 @@ Cada tramo implementa `IEstrategiaDescuento`; `SelectorDeEstrategia` elige segú
 
 ## Confiabilidad
 
-- **Outbox:** los eventos se guardan en la tabla `Outbox`; `OutboxDispatcher` los publica y reintenta sin límite con espera creciente hasta 60 segundos.
+- **Outbox:** los eventos se guardan en la tabla `Outbox`; `OutboxDispatcher` los publica y reintenta sin límite con espera creciente hasta 60 segundos. Revisa cada 500 ms (`Outbox:IntervaloMs`) si se guardó un mensaje nuevo; la base solo se consulta en ese caso o cada 2 segundos.
 - **Idempotencia:** la tabla `ProcessedMessages` evita aplicar dos veces una respuesta de stock.
 
 ## Configuración

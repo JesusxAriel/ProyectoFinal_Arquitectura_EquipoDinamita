@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -24,16 +25,25 @@ public static class OutboxDependencyInjection
 
         services.Remove(publicadorReal);
         services.TryAddSingleton<IOutboxRepository, OutboxMySqlRepository>();
+        services.TryAddSingleton<AvisoDeOutbox>();
         services.AddSingleton<OutboxEventPublisher>();
         services.AddSingleton<IEventPublisher>(proveedor => proveedor.GetRequiredService<OutboxEventPublisher>());
         services.AddSingleton(proveedor => new OutboxDispatcher(
             proveedor.GetRequiredService<IOutboxRepository>(),
             CrearPublicadorReal(proveedor, publicadorReal),
             proveedor.GetRequiredService<ILogger<OutboxDispatcher>>(),
-            proveedor.GetService<TimeProvider>()));
+            proveedor.GetService<TimeProvider>(),
+            proveedor.GetRequiredService<AvisoDeOutbox>(),
+            Revision(proveedor.GetService<IConfiguration>())));
         services.AddHostedService(proveedor => proveedor.GetRequiredService<OutboxDispatcher>());
         return services;
     }
+
+    // Entre 50 y 2000 ms; fuera de ese rango se usa el valor predeterminado.
+    public static TimeSpan Revision(IConfiguration? configuracion) =>
+        int.TryParse(configuracion?["Outbox:IntervaloMs"], out var ms) && ms is >= 50 and <= 2000
+            ? TimeSpan.FromMilliseconds(ms)
+            : OutboxDispatcher.RevisionPredeterminada;
 
     private static IEventPublisher CrearPublicadorReal(IServiceProvider proveedor, ServiceDescriptor descriptor)
     {

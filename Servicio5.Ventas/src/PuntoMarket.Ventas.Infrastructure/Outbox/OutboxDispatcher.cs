@@ -9,13 +9,20 @@ public sealed class OutboxDispatcher(
     IOutboxRepository repositorio,
     IEventPublisher publicadorReal,
     ILogger<OutboxDispatcher> logger,
-    TimeProvider? reloj = null) : BackgroundService
+    TimeProvider? reloj = null,
+    AvisoDeOutbox? aviso = null,
+    TimeSpan? revision = null) : BackgroundService
 {
+    // Cada cuánto se mira si hay un mensaje nuevo (Outbox:IntervaloMs).
+    public static readonly TimeSpan RevisionPredeterminada = TimeSpan.FromMilliseconds(500);
+
+    // Sin mensajes nuevos la base se consulta cada 2 segundos, también para los reintentos.
     private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan EsperaMaxima = TimeSpan.FromSeconds(60);
     private const int TamanoLote = 100;
     private readonly TimeProvider reloj = reloj ?? TimeProvider.System;
     private readonly Dictionary<long, DateTimeOffset> proximosIntentos = [];
+    private DateTimeOffset ultimaConsulta = DateTimeOffset.MinValue;
 
     public static TimeSpan EsperaTras(int fallos)
     {
@@ -32,7 +39,8 @@ public sealed class OutboxDispatcher(
         {
             try
             {
-                await ProcesarPendientesAsync(stoppingToken);
+                if (DebeConsultar())
+                    await ProcesarPendientesAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -43,8 +51,19 @@ public sealed class OutboxDispatcher(
                 logger.LogError(ex, "No se pudo procesar el Outbox. Se reintentará en {Segundos} segundos.", Intervalo.TotalSeconds);
             }
 
-            await Task.Delay(Intervalo, stoppingToken);
+            await Task.Delay(revision ?? RevisionPredeterminada, stoppingToken);
         }
+    }
+
+    public bool DebeConsultar()
+    {
+        var ahora = reloj.GetUtcNow();
+        var hayNuevos = aviso?.Tomar() ?? false;
+        if (!hayNuevos && ahora - ultimaConsulta < Intervalo)
+            return false;
+
+        ultimaConsulta = ahora;
+        return true;
     }
 
     public async Task ProcesarPendientesAsync(CancellationToken ct = default)
