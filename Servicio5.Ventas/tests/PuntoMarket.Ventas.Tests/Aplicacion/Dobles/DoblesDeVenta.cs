@@ -93,12 +93,19 @@ internal sealed class MensajesProcesadosFalso : IMensajesProcesadosRepository
 
 internal sealed class PublicadorDeVentasFalso : IEventPublisher
 {
+    public Exception? ExcepcionAlPublicar { get; set; }
+    public int Intentos { get; private set; }
     public List<(string RoutingKey, object Evento)> Publicados { get; } = [];
 
     public IReadOnlyList<string> RoutingKeys => Publicados.Select(publicado => publicado.RoutingKey).ToArray();
 
     public Task PublicarAsync(string routingKey, object evento, CancellationToken ct = default)
     {
+        Intentos++;
+
+        if (ExcepcionAlPublicar is not null)
+            throw ExcepcionAlPublicar;
+
         Publicados.Add((routingKey, evento));
         return Task.CompletedTask;
     }

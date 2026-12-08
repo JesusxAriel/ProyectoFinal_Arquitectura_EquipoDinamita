@@ -76,15 +76,18 @@ public class ProcesarStockDescontadoTests
     }
 
     [Fact]
-    public async Task El_mensaje_publicado_lleva_un_identificador_propio()
+    public async Task El_mensaje_publicado_lleva_un_identificador_propio_y_deterministico()
     {
-        var escenario = Preparar();
+        var primero = Preparar();
+        var segundo = Preparar();
 
-        await escenario.Caso.EjecutarAsync(Evento(), CancellationToken.None);
+        await primero.Caso.EjecutarAsync(Evento(), CancellationToken.None);
+        await segundo.Caso.EjecutarAsync(Evento(), CancellationToken.None);
 
-        var evento = escenario.Publicador.Unico<VentaConfirmadaEvento>();
-        Assert.False(string.IsNullOrWhiteSpace(evento.MensajeId));
-        Assert.NotEqual(VentasDePrueba.MensajeId, evento.MensajeId);
+        var unoDeDos = primero.Publicador.Unico<VentaConfirmadaEvento>().MensajeId;
+        Assert.False(string.IsNullOrWhiteSpace(unoDeDos));
+        Assert.NotEqual(VentasDePrueba.MensajeId, unoDeDos);
+        Assert.Equal(unoDeDos, segundo.Publicador.Unico<VentaConfirmadaEvento>().MensajeId);
     }
 
     [Fact]
@@ -139,19 +142,66 @@ public class ProcesarStockDescontadoTests
     }
 
     [Theory]
-    [InlineData(EstadoVenta.Confirmada)]
     [InlineData(EstadoVenta.Anulada)]
     [InlineData(EstadoVenta.Cancelada)]
-    public async Task Si_la_venta_ya_no_esta_pendiente_solo_marca_el_mensaje(EstadoVenta estado)
+    public async Task Si_la_venta_ya_esta_cerrada_solo_marca_el_mensaje(EstadoVenta estado)
     {
         var escenario = Preparar(estado);
 
         await escenario.Caso.EjecutarAsync(Evento(), CancellationToken.None);
 
         Assert.Empty(escenario.Publicador.Publicados);
+        Assert.Equal(0, escenario.Publicador.Intentos);
         Assert.Empty(escenario.Repositorio.Cambios);
         Assert.Empty(escenario.Bitacora.Registros);
         Assert.Equal(VentasDePrueba.MensajeId, Assert.Single(escenario.Mensajes.Marcados));
+    }
+
+    [Fact]
+    public async Task Si_la_publicacion_falla_no_marca_el_mensaje_para_que_el_consumidor_reintente()
+    {
+        var escenario = Preparar();
+        escenario.Publicador.ExcepcionAlPublicar = new InvalidOperationException("RabbitMQ no responde.");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => escenario.Caso.EjecutarAsync(Evento(), CancellationToken.None));
+
+        Assert.Empty(escenario.Mensajes.Marcados);
+        Assert.Empty(escenario.Publicador.Publicados);
+        Assert.Single(escenario.Repositorio.Cambios);
+        Assert.Equal(2, escenario.Bitacora.Registros.Count);
+    }
+
+    [Fact]
+    public async Task Al_reintentar_una_venta_ya_confirmada_vuelve_a_publicar_y_recien_marca()
+    {
+        var escenario = Preparar(EstadoVenta.Confirmada);
+
+        await escenario.Caso.EjecutarAsync(Evento(), CancellationToken.None);
+
+        Assert.Equal([RoutingKeysDeVentas.VentaConfirmada], escenario.Publicador.RoutingKeys);
+        Assert.Equal(VentasDePrueba.MensajeId, Assert.Single(escenario.Mensajes.Marcados));
+        Assert.Empty(escenario.Repositorio.Cambios);
+        Assert.Empty(escenario.Bitacora.Registros);
+    }
+
+    [Fact]
+    public async Task El_reintento_repite_el_mismo_mensaje_para_que_reportes_no_duplique()
+    {
+        var falla = Preparar();
+        falla.Publicador.ExcepcionAlPublicar = new InvalidOperationException("RabbitMQ no responde.");
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => falla.Caso.EjecutarAsync(Evento(), CancellationToken.None));
+
+        var reintento = Preparar(EstadoVenta.Confirmada);
+        await reintento.Caso.EjecutarAsync(Evento(), CancellationToken.None);
+
+        var exitoso = Preparar();
+        await exitoso.Caso.EjecutarAsync(Evento(), CancellationToken.None);
+
+        Assert.Equal(
+            exitoso.Publicador.Unico<VentaConfirmadaEvento>().MensajeId,
+            reintento.Publicador.Unico<VentaConfirmadaEvento>().MensajeId);
     }
 
     [Fact]

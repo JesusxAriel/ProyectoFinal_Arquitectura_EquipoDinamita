@@ -28,28 +28,36 @@ public sealed class ProcesarStockDescontado(
             return;
         }
 
-        if (venta.Confirmar(evento.Usuario, reloj.Ahora).IsFail)
+        if (venta.Estado == EstadoVenta.Pendiente)
+        {
+            if (venta.Confirmar(evento.Usuario, reloj.Ahora).IsFail)
+            {
+                await mensajesProcesados.MarcarAsync(evento.MensajeId, ct);
+                return;
+            }
+
+            await repositorio.CambiarEstadoAsync(venta.Id, venta.Estado, evento.Usuario, motivo: null, ct);
+
+            await bitacora.RegistrarAsync(venta.Id, PasosDeLaSaga.StockDescontado, EstadosDelPaso.Exitoso,
+                evento.Usuario, detalle: null, ct);
+            await bitacora.RegistrarAsync(venta.Id, PasosDeLaSaga.VentaConfirmada, EstadosDelPaso.Exitoso,
+                evento.Usuario, venta.NroComprobante, ct);
+        }
+        else if (venta.Estado != EstadoVenta.Confirmada)
         {
             await mensajesProcesados.MarcarAsync(evento.MensajeId, ct);
             return;
         }
 
-        await repositorio.CambiarEstadoAsync(venta.Id, venta.Estado, evento.Usuario, motivo: null, ct);
-
-        await bitacora.RegistrarAsync(venta.Id, PasosDeLaSaga.StockDescontado, EstadosDelPaso.Exitoso,
-            evento.Usuario, detalle: null, ct);
-        await bitacora.RegistrarAsync(venta.Id, PasosDeLaSaga.VentaConfirmada, EstadosDelPaso.Exitoso,
-            evento.Usuario, venta.NroComprobante, ct);
-
-        await publicador.PublicarAsync(RoutingKeysDeVentas.VentaConfirmada, Confirmada(venta, evento.Usuario), ct);
+        await publicador.PublicarAsync(RoutingKeysDeVentas.VentaConfirmada, Confirmada(venta, evento), ct);
 
         await mensajesProcesados.MarcarAsync(evento.MensajeId, ct);
     }
 
-    private static VentaConfirmadaEvento Confirmada(Venta venta, string usuario) =>
-        new(IdentificadorDeMensaje.Nuevo(),
+    private static VentaConfirmadaEvento Confirmada(Venta venta, StockDescontadoEvento evento) =>
+        new(IdentificadorDeMensaje.Derivado(evento.MensajeId, RoutingKeysDeVentas.VentaConfirmada),
             venta.Id,
-            usuario,
+            evento.Usuario,
             venta.NroComprobante,
             venta.Fecha,
             new ClienteEvento(venta.IdCliente, venta.NitCiCliente, venta.RazonSocialCliente),
