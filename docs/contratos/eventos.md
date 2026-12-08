@@ -44,7 +44,7 @@ Las colas son durables. Los consumidores usan `autoAck: false`, con `BasicAck` a
 { "mensajeId": "guid", "ventaId": 12, "usuario": "jperez", "motivo": "Stock insuficiente del producto 7" }
 
 // venta.confirmada (lleva todo lo que Reportes necesita para armar el comprobante, sin llamar a nadie)
-{ "mensajeId": "guid", "ventaId": 12, "usuario": "jperez", "nroComprobante": "V-20261208-0012",
+{ "mensajeId": "guid", "ventaId": 12, "usuario": "jperez", "nroComprobante": "V-20261208-063000-0012",
   "fecha": "2026-12-08T10:30:00Z", "cliente": { "id": 4, "nitCi": "1234567", "razonSocial": "Juan Pérez" },
   "lineas": [ { "productoId": 3, "descripcion": "Arroz 1 kg", "cantidad": 2, "precioUnitario": 9.50, "subtotal": 19.00 } ],
   "subtotal": 19.00, "descuento": 0.95, "total": 18.05 }
@@ -54,9 +54,11 @@ Las colas son durables. Los consumidores usan `autoAck: false`, con `BasicAck` a
   "lineas": [ { "productoId": 3, "cantidad": 2 } ] }
 ```
 
+El `nroComprobante` tiene el formato `V-aaaaMMdd-HHmmss-NNNN`: fecha y hora de Bolivia (UTC−4) y un sufijo aleatorio de cuatro dígitos.
+
 ## Idempotencia
 
-El consumidor de cada servicio guarda el `mensajeId` en una tabla `ProcessedMessages` y, si el mensaje ya se procesó, no hace nada. Es el mismo mecanismo del demo del magíster (`CuentaService.ApplyDepositAsync` y `CuentaRepository.HasProcessedMessageAsync`).
+El consumidor de cada servicio guarda el `mensajeId` en una tabla de mensajes procesados (`ProcessedMessages` en Ventas y Reportes; `mensajes_procesados` en Productos) y, si el mensaje ya se procesó, no hace nada. Es el mismo mecanismo del demo del magíster (`CuentaService.ApplyDepositAsync` y `CuentaRepository.HasProcessedMessageAsync`).
 
 ## Configuración de RabbitMQ en los servicios
 

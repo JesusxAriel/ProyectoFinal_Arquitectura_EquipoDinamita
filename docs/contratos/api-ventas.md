@@ -9,7 +9,7 @@ Todo pasa por el Gateway (`http://localhost:5000`) con el token de Keycloak (`Au
 | Método y ruta | Cuerpo | Respuesta |
 |---|---|---|
 | `GET /api/ventas/salud` | — | `200` (sin token; solo para comprobar que el servicio está activo) |
-| `POST /api/ventas` | `{ "idCliente": 4, "lineas": [ { "productoId": 3, "descripcion": "Arroz 1 kg", "cantidad": 2, "precioUnitario": 9.50 } ] }` | `202 Accepted` con `{ "ventaId": 12, "nroComprobante": "V-20261208-0012", "estado": "Pendiente" }` |
+| `POST /api/ventas` | `{ "idCliente": 4, "lineas": [ { "productoId": 3, "descripcion": "Arroz 1 kg", "cantidad": 2, "precioUnitario": 9.50 } ] }` | `202 Accepted` con `{ "ventaId": 12, "nroComprobante": "V-20261208-063000-0012", "estado": "Pendiente" }` |
 | `GET /api/ventas?pagina=1&tamanoPagina=10&estado=` | — | `{ "items": [ { "id", "nroComprobante", "fecha", "idCliente", "razonSocialCliente", "total", "estado", "usuario" } ], "pagina", "tamanoPagina", "total", "totalPaginas" }` |
 | `GET /api/ventas/{id}` | — | Venta completa: los mismos campos del listado más `subtotal`, `descuento`, `motivoAnulacion` y `lineas` (`productoId`, `descripcion`, `cantidad`, `precioUnitario`, `subtotal`) |
 | `POST /api/ventas/{id}/anular` | `{ "motivo": "texto" }` (solo rol Administrador) | `202 Accepted` con `{ "ventaId": 12, "estado": "Anulada" }` |
