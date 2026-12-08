@@ -44,16 +44,66 @@ public sealed class ReportesApiClient(HttpClient http) : IReportesApiClient
     }
 
     public Task<ResultadoOperacion<ListaVentasReporteVm>> ListarVentasAsync(
-        int pagina, int tamanoPagina, string ordenarPor, bool descendente, CancellationToken ct) =>
-        RespuestaGateway.Enviar<ListaVentasReporteVm>(
-            http,
-            HttpMethod.Get,
-            $"api/reportes/lista-ventas?pagina={pagina}&tamanoPagina={tamanoPagina}&ordenarPor={Uri.EscapeDataString(ordenarPor)}&descendente={(descendente ? "true" : "false")}",
-            null,
-            ct);
+        FiltroListaVentas filtro, int pagina, int tamanoPagina, CancellationToken ct) =>
+        RespuestaGateway.Enviar<ListaVentasReporteVm>(http, HttpMethod.Get,
+            $"api/reportes/lista-ventas?pagina={pagina}&tamanoPagina={tamanoPagina}&{filtro.Consulta()}", null, ct);
 
-    public Task<ResultadoOperacion<ResumenReportesVm>> ObtenerResumenAsync(CancellationToken ct) =>
-        RespuestaGateway.Enviar<ResumenReportesVm>(http, HttpMethod.Get, "api/reportes/resumen", null, ct);
+    public Task<ResultadoOperacion<VentasPorCategoriaVm>> VentasPorCategoriaAsync(
+        FiltroVentasPorCategoria filtro, CancellationToken ct) =>
+        RespuestaGateway.Enviar<VentasPorCategoriaVm>(http, HttpMethod.Get,
+            $"api/reportes/ventas-por-categoria?{filtro.Consulta()}", null, ct);
+
+    public Task<ResultadoOperacion<PdfReporte>> PdfListaVentasAsync(FiltroListaVentas filtro, CancellationToken ct) =>
+        DescargarPdfAsync($"api/reportes/lista-ventas/pdf?{filtro.Consulta()}", "lista-ventas.pdf", ct);
+
+    public Task<ResultadoOperacion<PdfReporte>> PdfVentasPorCategoriaAsync(
+        FiltroVentasPorCategoria filtro, CancellationToken ct) =>
+        DescargarPdfAsync($"api/reportes/ventas-por-categoria/pdf?{filtro.Consulta()}", "ventas-por-categoria.pdf", ct);
+
+    private async Task<ResultadoOperacion<PdfReporte>> DescargarPdfAsync(string ruta, string nombre, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await http.GetAsync(ruta, ct);
+            var status = (int)response.StatusCode;
+            if (!response.IsSuccessStatusCode)
+                return new(false, status, null, await MensajeDePdfAsync(response, ct));
+            if (response.Content.Headers.ContentType?.MediaType != "application/pdf")
+                return new(false, 502, null, "El servicio devolvió una respuesta que no es un PDF.");
+
+            var archivo = response.Content.Headers.ContentDisposition?.FileName?.Trim('"') ?? nombre;
+            return new(true, status, new PdfReporte(await response.Content.ReadAsByteArrayAsync(ct), archivo), null);
+        }
+        catch (HttpRequestException)
+        {
+            return new(false, 503, null, "No se pudo conectar con el servicio de reportes.");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new(false, 504, null, "El servicio de reportes tardó demasiado en responder.");
+        }
+    }
+
+    private static async Task<string> MensajeDePdfAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        var mensaje = response.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized => "La sesión no permite continuar. Vuelva a iniciar sesión.",
+            HttpStatusCode.Forbidden => "No tiene permiso para generar este reporte.",
+            _ => "No se pudo generar el reporte. Inténtelo de nuevo más tarde."
+        };
+        if (response.StatusCode != HttpStatusCode.BadRequest) return mensaje;
+
+        try
+        {
+            using var documento = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            return documento.RootElement.TryGetProperty("detail", out var detalle) ? detalle.GetString() ?? mensaje : mensaje;
+        }
+        catch (JsonException)
+        {
+            return mensaje;
+        }
+    }
 
     public string UrlComprobante(int ventaId) => $"/Reportes/Comprobante?ventaId={ventaId}";
 

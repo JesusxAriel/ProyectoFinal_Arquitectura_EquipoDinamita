@@ -1,6 +1,6 @@
 # Servicio de Reportes
 
-Genera el comprobante de venta, la lista de ventas y el resumen con gráficos.
+Genera el comprobante de venta (Reporte 1), la lista de ventas (Reporte 2) y las ventas por categoría (Reporte 3). Los reportes 2 y 3 se descargan en PDF.
 
 ## Endpoints
 
@@ -8,7 +8,8 @@ Genera el comprobante de venta, la lista de ventas y el resumen con gráficos.
 |---|---|---|
 | `GET /api/reportes/comprobantes/{ventaId}` | Administrador, Cajero | Comprobante en HTML |
 | `POST /api/reportes/comprobantes/{ventaId}` | Administrador, Cajero | Regenera y registra quién y cuándo |
-| `GET /api/reportes/lista-ventas` | Administrador, Cajero | Lista de ventas; `ordenarPor` = `fecha`, `total` o `cliente`, y `descendente` |
+| `GET /api/reportes/lista-ventas` y `/pdf` | Administrador, Cajero | Lista de ventas; filtros `desde`, `hasta`, `estado`, `clienteId`; orden `ordenarPor` (`numero`, `comprobante`, `fecha`, `nit`, `cliente`, `usuario`, `estado`, `total`) y `descendente`; máximo 1000 ventas |
+| `GET /api/reportes/ventas-por-categoria` y `/pdf` | Administrador, Cajero | Ventas confirmadas por categoría; filtros `desde`, `hasta`, `categoria`, `primeras` |
 | `GET /api/reportes/resumen` | Administrador, Cajero | Datos sumariados para los gráficos |
 | `GET /api/reportes/salud` | Anónimo | Estado del servicio |
 

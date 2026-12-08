@@ -49,7 +49,7 @@ public sealed class ReportesApiClientFalso : IReportesApiClient
     }
 
     public Task<ResultadoOperacion<ListaVentasReporteVm>> ListarVentasAsync(
-        int pagina, int tamanoPagina, string ordenarPor, bool descendente, CancellationToken ct)
+        FiltroListaVentas filtro, int pagina, int tamanoPagina, CancellationToken ct)
     {
         var baseFecha = DateTime.UtcNow;
         var todas = new List<VentaResumenVm>
@@ -73,30 +73,25 @@ public sealed class ReportesApiClientFalso : IReportesApiClient
             null));
     }
 
-    public Task<ResultadoOperacion<ResumenReportesVm>> ObtenerResumenAsync(CancellationToken ct)
-    {
-        var resumen = new ResumenReportesVm(
-            PorProducto:
-            [
-                new(1, "Arroz 1 kg", 18, 171.00m),
-                new(2, "Aceite 900 ml", 12, 168.00m),
-                new(3, "Azúcar 1 kg", 15, 105.00m),
-                new(4, "Fideo 500 g", 20, 90.00m),
-                new(5, "Leche 1 L", 10, 75.00m)
-            ],
-            PorDia:
-            [
-                new(new DateOnly(2026, 12, 1), 120.50m),
-                new(new DateOnly(2026, 12, 2), 95.00m),
-                new(new DateOnly(2026, 12, 3), 140.00m),
-                new(new DateOnly(2026, 12, 4), 110.25m),
-                new(new DateOnly(2026, 12, 5), 165.80m),
-                new(new DateOnly(2026, 12, 6), 210.00m),
-                new(new DateOnly(2026, 12, 7), 108.80m)
-            ]);
+    public Task<ResultadoOperacion<VentasPorCategoriaVm>> VentasPorCategoriaAsync(
+        FiltroVentasPorCategoria filtro, CancellationToken ct) =>
+        Task.FromResult(new ResultadoOperacion<VentasPorCategoriaVm>(true, 200, new VentasPorCategoriaVm(
+            171.00m, 18,
+            [new("Abarrotes", 18, 171.00m, 100m)],
+            [new(new DateOnly(2026, 12, 7), 171.00m)],
+            [new("Arroz 1 kg", "Abarrotes", 18, 171.00m)],
+            ["Abarrotes"],
+            "Abarrotes"), null));
 
-        return Task.FromResult(new ResultadoOperacion<ResumenReportesVm>(true, 200, resumen, null));
-    }
+    public Task<ResultadoOperacion<PdfReporte>> PdfListaVentasAsync(FiltroListaVentas filtro, CancellationToken ct) =>
+        PdfDeEjemplo("lista-ventas.pdf");
+
+    public Task<ResultadoOperacion<PdfReporte>> PdfVentasPorCategoriaAsync(
+        FiltroVentasPorCategoria filtro, CancellationToken ct) =>
+        PdfDeEjemplo("ventas-por-categoria.pdf");
+
+    private static Task<ResultadoOperacion<PdfReporte>> PdfDeEjemplo(string nombre) =>
+        Task.FromResult(new ResultadoOperacion<PdfReporte>(true, 200, new PdfReporte("%PDF-1.7"u8.ToArray(), nombre), null));
 
     public string UrlComprobante(int ventaId) => $"/Reportes/Comprobante?ventaId={ventaId}";
 }

@@ -1,0 +1,183 @@
+@page "/Reportes/VentasPorCategoria"
+@model PuntoMarket.Frontend.Pages.Reportes.VentasPorCategoriaModel
+@using PuntoMarket.Frontend.Compartido
+@{
+    ViewData["Title"] = "Ventas por categoría";
+}
+
+<div class="catalogo reportes-vista">
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="eyebrow">PUNTOMARKET · REPORTES</span>
+            <h1>Ventas por categoría</h1>
+            <p class="text-secondary mb-0">Datos de Ventas y Productos. Montos de ventas confirmadas, antes del descuento por cliente.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="/Reportes/ListaVentas">Ver lista de ventas</a>
+    </div>
+
+    @if (Model.ErrorReporte is not null)
+    {
+        <div class="alert alert-warning" role="alert">@Model.ErrorReporte</div>
+    }
+
+    <form method="get" class="directory-card p-3 mb-3">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label" for="Desde">Desde</label>
+                <input type="date" class="form-control" id="Desde" name="Desde" value="@Model.Desde" />
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label" for="Hasta">Hasta</label>
+                <input type="date" class="form-control" id="Hasta" name="Hasta" value="@Model.Hasta" />
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label" for="Categoria">Categoría</label>
+                <select class="form-select" id="Categoria" name="Categoria">
+                    <option value="Todas">Todas</option>
+                    @foreach (var nombre in Model.Reporte?.CategoriasDisponibles ?? [])
+                    {
+                        <option value="@nombre" selected="@(Model.Categoria == nombre)">@nombre</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label" for="Primeras">Primeras N categorías</label>
+                <input type="number" class="form-control" id="Primeras" name="Primeras" value="@Model.Primeras"
+                       min="1" max="100" step="1" placeholder="Todas (ej. 3)" />
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel" aria-hidden="true"></i> Aplicar filtros
+            </button>
+            <button type="submit" class="btn btn-primary" name="handler" value="Pdf" formtarget="_blank">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Generar reporte
+            </button>
+            <button type="submit" class="btn btn-outline-secondary" name="handler" value="Descargar">
+                <i class="bi bi-download" aria-hidden="true"></i> Descargar PDF
+            </button>
+        </div>
+    </form>
+
+    @if (Model.Reporte is { } reporte)
+    {
+        <div class="row g-3 mb-3">
+            @foreach (var (etiqueta, valor) in new[]
+            {
+                ("Monto total", $"Bs. {FormatoBolivia.Numero(reporte.MontoTotal)}"),
+                ("Unidades vendidas", reporte.Unidades.ToString("N0")),
+                ("Categorías", reporte.Categorias.Count.ToString()),
+                ("Categoría líder", reporte.CategoriaLider ?? "—")
+            })
+            {
+                <div class="col-sm-6 col-lg-3">
+                    <div class="directory-card reportes-tarjeta h-100">
+                        <span>@etiqueta</span>
+                        <strong>@valor</strong>
+                    </div>
+                </div>
+            }
+        </div>
+
+        if (reporte.Categorias.Count == 0)
+        {
+            <section class="directory-card">
+                <div class="empty-state">
+                    <h3>No hay ventas con los filtros elegidos</h3>
+                    <p class="mb-0">Cambie el período o la categoría.</p>
+                </div>
+            </section>
+        }
+        else
+        {
+        <div class="row g-3 mb-3">
+            <div class="col-lg-7">
+                <section class="directory-card h-100 p-3">
+                    <h2 class="h6">Monto por categoría (Bs.)</h2>
+                    <div class="reportes-grafico">
+                        <canvas id="graficoCategorias" role="img" aria-label="Gráfico de barras del monto por categoría"></canvas>
+                    </div>
+                </section>
+            </div>
+            <div class="col-lg-5">
+                <section class="directory-card h-100 p-3">
+                    <h2 class="h6">Participación por categoría</h2>
+                    <div class="reportes-grafico">
+                        <canvas id="graficoParticipacion" role="img" aria-label="Gráfico de dona de la participación por categoría"></canvas>
+                    </div>
+                </section>
+            </div>
+            <div class="col-lg-7">
+                <section class="directory-card h-100 p-3">
+                    <h2 class="h6">Tendencia semanal (Bs., fecha del lunes)</h2>
+                    <div class="reportes-grafico">
+                        <canvas id="graficoSemanas" role="img" aria-label="Gráfico de línea de las ventas por semana"></canvas>
+                    </div>
+                </section>
+            </div>
+            <div class="col-lg-5">
+                <section class="directory-card h-100 p-3">
+                    <h2 class="h6">Los 5 productos más vendidos (unidades)</h2>
+                    <div class="reportes-grafico">
+                        <canvas id="graficoProductos" role="img" aria-label="Gráfico de barras de los 5 productos más vendidos"></canvas>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <section class="directory-card" aria-label="Detalle por categoría">
+            <div class="directory-top">
+                <div class="directory-title">
+                    <span class="directory-icon"><i class="bi bi-table" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Detalle por categoría</h2>
+                        <p>Datos de Ventas y Productos.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 reportes-tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col">Categoría</th>
+                            <th scope="col" class="text-end">Unidades</th>
+                            <th scope="col" class="text-end">Monto</th>
+                            <th scope="col" class="text-end">Participación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fila in reporte.Categorias)
+                        {
+                            <tr>
+                                <td>@fila.Categoria</td>
+                                <td class="text-end">@fila.Unidades.ToString("N0")</td>
+                                <td class="text-end fw-semibold">Bs. @FormatoBolivia.Numero(fila.Monto)</td>
+                                <td class="text-end">@FormatoBolivia.Numero(fila.Porcentaje) %</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fila-totales">
+                            <th scope="row">Total</th>
+                            <td class="text-end">@reporte.Unidades.ToString("N0")</td>
+                            <td class="text-end">Bs. @FormatoBolivia.Numero(reporte.MontoTotal)</td>
+                            <td class="text-end">100 %</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+        <script type="application/json" id="datosDeGraficos">@Html.Raw(Model.DatosDeGraficosJson)</script>
+        }
+    }
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/catalogos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/lib/chart.js/dist/chart.umd.js"></script>
+    <script src="~/js/reportes-categorias.js" asp-append-version="true"></script>
+}

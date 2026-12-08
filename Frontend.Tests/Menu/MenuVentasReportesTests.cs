@@ -36,7 +36,15 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
         {
             items = Array.Empty<object>(), pagina = 1, tamanoPagina = 10, total = 0, totalPaginas = 0
         }));
-        gateway.MapGet("/api/reportes/resumen", () => Results.Json(new { porProducto = Array.Empty<object>(), porDia = Array.Empty<object>() }));
+        gateway.MapGet("/api/reportes/ventas-por-categoria", () => Results.Json(new
+        {
+            montoTotal = 70m, unidades = 10, categoriaLider = "Lácteos",
+            categorias = new[] { new { categoria = "Lácteos", unidades = 10, monto = 70m, porcentaje = 100m } },
+            semanas = new[] { new { semana = "2026-12-07", monto = 70m } },
+            topProductos = new[] { new { producto = "Leche </script>", categoria = "Lácteos", unidades = 10, monto = 70m } },
+            categoriasDisponibles = new[] { "Lácteos" }
+        }));
+        gateway.MapGet("/api/reportes/ventas-por-categoria/pdf", () => Results.File("%PDF-1.7"u8.ToArray(), "application/pdf"));
         gateway.MapGet("/api/reportes/lista-ventas", () => Results.Json(new
         {
             items = Array.Empty<object>(), pagina = 1, tamanoPagina = 10, total = 0, totalPaginas = 0
@@ -82,20 +90,20 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
     {
         using var cliente = await IniciarSesion(usuario);
 
-        var html = await cliente.GetStringAsync("/Reportes/Resumen");
+        var html = await cliente.GetStringAsync("/Reportes/VentasPorCategoria");
 
         Assert.Contains("href=\"/Ventas/Nueva\"", html);
         Assert.Contains("href=\"/Ventas/Historial\"", html);
         Assert.Contains(">Historial de ventas</a>", html);
         Assert.Contains("href=\"/Reportes/ListaVentas\"", html);
-        Assert.Contains("href=\"/Reportes/Resumen\"", html);
+        Assert.Contains("href=\"/Reportes/VentasPorCategoria\"", html);
     }
 
     [Theory]
     [InlineData("/Ventas/Nueva")]
     [InlineData("/Ventas/Historial")]
     [InlineData("/Reportes/ListaVentas")]
-    [InlineData("/Reportes/Resumen")]
+    [InlineData("/Reportes/VentasPorCategoria")]
     public async Task Las_paginas_del_menu_responden_200(string ruta)
     {
         using var cliente = await IniciarSesion("cajero1");
@@ -103,6 +111,20 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
         var respuesta = await cliente.GetAsync(ruta);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ventas_por_categoria_muestra_el_detalle_y_entrega_el_PDF()
+    {
+        using var cliente = await IniciarSesion("cajero1");
+
+        var html = await cliente.GetStringAsync("/Reportes/VentasPorCategoria");
+        var pdf = await cliente.GetAsync("/Reportes/VentasPorCategoria?handler=Pdf&Desde=2026-12-01&Hasta=2026-12-31");
+
+        Assert.Contains("Detalle por categor", html);
+        Assert.DoesNotContain("Leche </script>", html);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("inline", pdf.Content.Headers.ContentDisposition!.DispositionType);
     }
 
     [Fact]
