@@ -5,7 +5,8 @@ import {
   calcularSubtotalVenta,
   validarVentaAntesDeEnviar,
   formatearMoneda,
-  debeMantenerVentaBloqueada
+  debeMantenerVentaBloqueada,
+  resumirVentaParaConfirmar
 } from "./ventas-reglas.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
@@ -84,6 +85,12 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   const accionNuevaVenta = contenedor.querySelector("[data-accion-nueva-venta]");
   const btnNuevaVenta = contenedor.querySelector("[data-btn-nueva-venta]");
 
+  const modalConfirmarEl = document.querySelector("#confirmarVentaModal");
+  const btnConfirmarRegistro = modalConfirmarEl?.querySelector("[data-btn-confirmar-registro]");
+  const confirmarClienteEl = modalConfirmarEl?.querySelector("[data-confirmar-cliente]");
+  const confirmarProductosEl = modalConfirmarEl?.querySelector("[data-confirmar-productos]");
+  const confirmarSubtotalEl = modalConfirmarEl?.querySelector("[data-confirmar-subtotal]");
+
   const modalClienteEl = document.querySelector("#clienteRapidoModal");
   let formClienteRapido = modalClienteEl?.querySelector("[data-form-cliente-rapido]");
   const errorClienteRapido = modalClienteEl?.querySelector("[data-cliente-rapido-error]");
@@ -125,6 +132,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       buscarProductoInput,
       btnBuscarProducto,
       btnRegistrar,
+      btnConfirmarRegistro,
       ...camposClienteRapido,
       botonGuardarCliente,
       ...tbody.querySelectorAll("[data-cantidad-id], [data-quitar-id]")
@@ -555,6 +563,38 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     }, INTERVALO_ESTADO_MS);
   }
 
+  function cerrarModalConfirmacion() {
+    if (modalConfirmarEl && typeof bootstrap !== "undefined") {
+      bootstrap.Modal.getOrCreateInstance(modalConfirmarEl).hide();
+    }
+  }
+
+  function solicitarConfirmacion() {
+    if (registrando || edicionBloqueada) return;
+    mostrarError("");
+
+    const errorValidacion = validarVentaAntesDeEnviar({
+      cliente: clienteSeleccionado,
+      lineas
+    });
+    if (errorValidacion) {
+      mostrarError(errorValidacion);
+      return;
+    }
+
+    const resumen = resumirVentaParaConfirmar({ cliente: clienteSeleccionado, lineas });
+    if (confirmarClienteEl) confirmarClienteEl.textContent = resumen.cliente;
+    if (confirmarProductosEl) confirmarProductosEl.textContent = resumen.productos;
+    if (confirmarSubtotalEl) confirmarSubtotalEl.textContent = resumen.subtotal;
+
+    if (modalConfirmarEl && typeof bootstrap !== "undefined") {
+      bootstrap.Modal.getOrCreateInstance(modalConfirmarEl).show();
+      return;
+    }
+
+    registrarVenta();
+  }
+
   async function registrarVenta() {
     if (registrando || edicionBloqueada) return;
     mostrarError("");
@@ -776,7 +816,11 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
   });
 
   btnLimpiarCliente?.addEventListener("click", limpiarCliente);
-  btnRegistrar?.addEventListener("click", registrarVenta);
+  btnRegistrar?.addEventListener("click", solicitarConfirmacion);
+  btnConfirmarRegistro?.addEventListener("click", () => {
+    cerrarModalConfirmacion();
+    registrarVenta();
+  });
   btnRevisarEstado?.addEventListener("click", () => {
     if (!ventaActual || registrando) return;
     ultimoErrorConsultaEstado = "";

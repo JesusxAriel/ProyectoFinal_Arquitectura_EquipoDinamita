@@ -222,6 +222,39 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="confirmarVentaModal" tabindex="-1" aria-labelledby="confirmarVentaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <span class="eyebrow">CONFIRMACIÓN</span>
+                        <h2 class="modal-title" id="confirmarVentaTitulo">Confirmar venta</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">¿Desea registrar la venta?</p>
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-secondary">Cliente</dt>
+                        <dd class="col-7" data-confirmar-cliente></dd>
+
+                        <dt class="col-5 text-secondary">Productos</dt>
+                        <dd class="col-7" data-confirmar-productos></dd>
+
+                        <dt class="col-5 text-secondary">Subtotal</dt>
+                        <dd class="col-7 fw-semibold mb-0" data-confirmar-subtotal></dd>
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" data-btn-confirmar-registro>
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i> Sí, registrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section Styles {
