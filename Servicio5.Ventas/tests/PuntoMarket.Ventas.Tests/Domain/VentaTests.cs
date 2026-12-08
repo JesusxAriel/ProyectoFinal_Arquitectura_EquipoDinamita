@@ -25,7 +25,7 @@ public class VentaTests
         string? razonSocial = RazonSocial,
         string? usuario = Usuario) =>
         Venta.Crear(idCliente, nitCi, razonSocial, lineas ?? UnaLinea(),
-            estrategia ?? new DescuentoEstandar(), usuario, Instante);
+            estrategia ?? new DescuentoPreferencial(), usuario, Instante);
 
     private static Venta Confirmada()
     {

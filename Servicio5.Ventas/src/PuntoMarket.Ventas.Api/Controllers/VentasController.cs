@@ -6,6 +6,7 @@ using PuntoMarket.Ventas.Api.Security;
 using PuntoMarket.Ventas.Application.Dtos;
 using PuntoMarket.Ventas.Application.Ports.Comunes;
 using PuntoMarket.Ventas.Application.UseCases;
+using PuntoMarket.Ventas.Domain.Descuentos;
 
 namespace PuntoMarket.Ventas.Api.Controllers;
 
@@ -66,6 +67,14 @@ public sealed class VentasController : ControllerBase
         var resultado = await consultarVentas.ListarAsync(consulta with { Estado = estado }, ct);
         return resultado.IsOk && resultado.Value is not null ? Ok(resultado.Value) : this.ToProblem(resultado);
     }
+
+    [HttpGet("descuento-estimado")]
+    [Authorize(Policy = Policies.RegistrarYConsultar)]
+    [ProducesResponseType(typeof(EstimacionDeDescuento), StatusCodes.Status200OK)]
+    public IActionResult DescuentoEstimado([FromQuery] decimal? subtotal) =>
+        subtotal is { } monto && monto >= 0 && monto <= 99_999_999.99m && decimal.Round(monto, 2) == monto
+            ? Ok(EstimacionDeDescuento.Para(monto))
+            : SolicitudInvalida("Indique un subtotal válido: cero o mayor, con hasta 2 decimales.");
 
     [HttpGet("{id:int}")]
     [Authorize(Policy = Policies.RegistrarYConsultar)]

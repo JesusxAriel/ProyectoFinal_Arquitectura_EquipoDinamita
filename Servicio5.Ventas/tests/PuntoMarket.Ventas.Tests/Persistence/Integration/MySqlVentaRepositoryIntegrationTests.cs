@@ -912,7 +912,7 @@ public sealed class MySqlVentaRepositoryIntegrationTests
 
     private static Venta Nueva(params NuevaLineaVenta[] lineas)
     {
-        var resultado = Venta.Crear(4, "1234567", "Cliente ' ñ", lineas, new DescuentoEstandar(), Usuario, Fecha);
+        var resultado = Venta.Crear(4, "1234567", "Cliente ' ñ", lineas, new DescuentoPreferencial(), Usuario, Fecha);
         Assert.True(resultado.IsOk, resultado.Error);
         return resultado.Value;
     }

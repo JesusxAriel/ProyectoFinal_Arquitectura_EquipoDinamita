@@ -1,6 +1,7 @@
 using PuntoMarket.Ventas.Application.Dtos;
 using PuntoMarket.Ventas.Application.Ports;
 using PuntoMarket.Ventas.Domain;
+using PuntoMarket.Ventas.Domain.Descuentos;
 
 namespace PuntoMarket.Ventas.Application.UseCases;
 
@@ -42,5 +43,6 @@ public sealed class ConsultarVentas(IVentaRepository repositorio) : IConsultarVe
                 linea.ProductoId, linea.Descripcion, linea.Cantidad, linea.PrecioUnitario, linea.Subtotal)).ToArray(),
             venta.NitCiCliente,
             venta.UsuarioAnulacion,
-            venta.FechaAnulacion);
+            venta.FechaAnulacion,
+            TextoDeDescuento.DeVenta(venta.Subtotal, venta.Descuento));
 }

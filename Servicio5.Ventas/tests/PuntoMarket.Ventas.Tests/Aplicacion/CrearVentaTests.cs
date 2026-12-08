@@ -63,31 +63,43 @@ public class CrearVentaTests
         Assert.Equal(VentasDePrueba.IdCliente, Assert.Single(escenario.Clientes.Consultados));
     }
 
-    [Fact]
-    public async Task Aplica_el_descuento_estandar_al_cliente_registrado()
-    {
-        var escenario = Preparar();
-
-        await escenario.Caso.EjecutarAsync(Comando(), VentasDePrueba.Usuario, CancellationToken.None);
-
-        var guardada = Assert.Single(escenario.Repositorio.Creadas);
-        Assert.Equal(19.00m, guardada.Subtotal);
-        Assert.Equal(0.95m, guardada.Descuento);
-        Assert.Equal(18.05m, guardada.Total);
-    }
-
-    [Fact]
-    public async Task No_aplica_descuento_al_cliente_generico()
+    [Theory]
+    [InlineData(199.99, 0, false)]
+    [InlineData(199.99, 0, true)]
+    [InlineData(200.00, 6.00, false)]
+    [InlineData(200.00, 6.00, true)]
+    [InlineData(499.99, 15.00, false)]
+    [InlineData(499.99, 15.00, true)]
+    [InlineData(500.00, 25.00, false)]
+    [InlineData(500.00, 25.00, true)]
+    public async Task Aplica_el_descuento_por_volumen_igual_a_cualquier_cliente(
+        decimal precio, decimal descuento, bool esGenerico)
     {
         var escenario = Preparar();
         escenario.Clientes.Resultado = Result<ClienteInfo>.Ok(
-            new ClienteInfo(VentasDePrueba.IdCliente, VentasDePrueba.NitCi, "Cliente genérico", EsGenerico: true));
+            new ClienteInfo(VentasDePrueba.IdCliente, VentasDePrueba.NitCi, VentasDePrueba.RazonSocial, esGenerico));
 
-        await escenario.Caso.EjecutarAsync(Comando(), VentasDePrueba.Usuario, CancellationToken.None);
+        await escenario.Caso.EjecutarAsync(
+            Comando([new LineaVentaCommand(3, "Arroz 1 kg", 1, precio)]), VentasDePrueba.Usuario, CancellationToken.None);
 
         var guardada = Assert.Single(escenario.Repositorio.Creadas);
-        Assert.Equal(decimal.Zero, guardada.Descuento);
-        Assert.Equal(guardada.Subtotal, guardada.Total);
+        Assert.Equal(precio, guardada.Subtotal);
+        Assert.Equal(descuento, guardada.Descuento);
+        Assert.Equal(precio - descuento, guardada.Total);
+    }
+
+    [Fact]
+    public async Task El_tramo_se_decide_con_la_suma_de_todas_las_lineas()
+    {
+        var escenario = Preparar();
+
+        await escenario.Caso.EjecutarAsync(
+            Comando([new LineaVentaCommand(3, "Arroz 1 kg", 20, 12.50m), new LineaVentaCommand(7, "Azúcar 1 kg", 25, 10.00m)]),
+            VentasDePrueba.Usuario, CancellationToken.None);
+
+        var guardada = Assert.Single(escenario.Repositorio.Creadas);
+        Assert.Equal(500.00m, guardada.Subtotal);
+        Assert.Equal(25.00m, guardada.Descuento);
     }
 
     [Fact]

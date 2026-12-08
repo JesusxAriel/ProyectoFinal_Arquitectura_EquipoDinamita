@@ -125,7 +125,7 @@ public sealed class Venta
             detalles.Add(detalle.Value);
         }
 
-        var subtotal = detalles.Sum(detalle => detalle.Subtotal);
+        var subtotal = Sumar(detalles);
         var descuento = new CalculadoraDeDescuento(estrategia).Calcular(subtotal);
 
         if (descuento < decimal.Zero || descuento > subtotal)
@@ -150,6 +150,12 @@ public sealed class Venta
             fechaModificacion: null,
             detalles));
     }
+
+    // Mismo cálculo que usa Crear, para elegir la estrategia antes de crear la venta.
+    public static decimal CalcularSubtotal(IReadOnlyList<NuevaLineaVenta>? lineasNuevas) =>
+        Sumar((lineasNuevas ?? []).Select(DetalleVenta.Crear).Where(d => d.IsOk).Select(d => d.Value));
+
+    private static decimal Sumar(IEnumerable<DetalleVenta> detalles) => detalles.Sum(detalle => detalle.Subtotal);
 
     public static Venta Reconstruir(
         int id,

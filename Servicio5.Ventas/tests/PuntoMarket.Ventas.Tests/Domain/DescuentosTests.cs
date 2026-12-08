@@ -1,3 +1,4 @@
+using PuntoMarket.Ventas.Domain;
 using PuntoMarket.Ventas.Domain.Descuentos;
 using Xunit;
 
@@ -6,67 +7,97 @@ namespace PuntoMarket.Ventas.Tests.Domain;
 public class DescuentosTests
 {
     [Theory]
-    [InlineData(0)]
-    [InlineData(19.00)]
-    [InlineData(1234.56)]
-    public void El_cliente_generico_no_recibe_descuento(decimal subtotal)
+    [InlineData(0, 0)]
+    [InlineData(199.99, 0)]
+    [InlineData(200.00, 6.00)]
+    [InlineData(250.00, 7.50)]
+    [InlineData(499.99, 15.00)]
+    [InlineData(500.00, 25.00)]
+    [InlineData(600.00, 30.00)]
+    public void El_descuento_depende_del_tramo_del_subtotal(decimal subtotal, decimal esperado)
     {
-        Assert.Equal(decimal.Zero, new SinDescuento().CalcularDescuento(subtotal));
+        var calculadora = new CalculadoraDeDescuento(SelectorDeEstrategia.Para(subtotal));
+
+        Assert.Equal(esperado, calculadora.Calcular(subtotal));
     }
 
     [Theory]
-    [InlineData(19.00, 0.95)]
-    [InlineData(100.00, 5.00)]
-    [InlineData(10.10, 0.51)]
-    [InlineData(0.10, 0.01)]
-    public void El_descuento_estandar_es_el_cinco_por_ciento_redondeado_a_dos_decimales(
-        decimal subtotal, decimal esperado)
+    [InlineData(199.99, typeof(SinDescuento))]
+    [InlineData(200.00, typeof(DescuentoBasico))]
+    [InlineData(499.99, typeof(DescuentoBasico))]
+    [InlineData(500.00, typeof(DescuentoPreferencial))]
+    public void El_selector_devuelve_la_estrategia_de_cada_tramo(decimal subtotal, Type esperada)
     {
-        Assert.Equal(esperado, new DescuentoEstandar().CalcularDescuento(subtotal));
+        Assert.IsType(esperada, SelectorDeEstrategia.Para(subtotal));
     }
 
-    [Fact]
-    public void El_descuento_estandar_redondea_alejandose_del_cero()
+    [Theory]
+    [InlineData(200.50, 6.02)]  // 6,015
+    [InlineData(201.50, 6.05)]  // 6,045
+    public void El_descuento_basico_redondea_el_medio_centavo_hacia_arriba(decimal subtotal, decimal esperado)
     {
-        Assert.Equal(0.51m, new DescuentoEstandar().CalcularDescuento(10.10m));
-        Assert.Equal(0.13m, new DescuentoEstandar().CalcularDescuento(2.50m));
+        Assert.Equal(esperado, new DescuentoBasico().CalcularDescuento(subtotal));
+    }
+
+    [Theory]
+    [InlineData(500.10, 25.01)]  // 25,005
+    [InlineData(500.50, 25.03)]  // 25,025
+    public void El_descuento_preferencial_redondea_el_medio_centavo_hacia_arriba(decimal subtotal, decimal esperado)
+    {
+        Assert.Equal(esperado, new DescuentoPreferencial().CalcularDescuento(subtotal));
     }
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-5)]
-    public void El_descuento_estandar_no_calcula_sobre_un_subtotal_no_positivo(decimal subtotal)
+    [InlineData(-10)]
+    public void Un_subtotal_sin_importe_no_genera_descuento(decimal subtotal)
     {
-        Assert.Equal(decimal.Zero, new DescuentoEstandar().CalcularDescuento(subtotal));
+        Assert.Equal(decimal.Zero, new DescuentoBasico().CalcularDescuento(subtotal));
+        Assert.Equal(decimal.Zero, new DescuentoPreferencial().CalcularDescuento(subtotal));
     }
 
     [Fact]
-    public void La_calculadora_delega_en_la_estrategia_que_recibe()
+    public void El_subtotal_para_elegir_la_estrategia_es_el_de_la_venta()
     {
-        var generico = new CalculadoraDeDescuento(new SinDescuento());
-        var registrado = new CalculadoraDeDescuento(new DescuentoEstandar());
+        NuevaLineaVenta[] lineas = [new(1, "Arroz", 3, 33.33m), new(2, "Aceite", 1, 100.01m)];
 
-        Assert.Equal(decimal.Zero, generico.Calcular(19.00m));
-        Assert.Equal(0.95m, registrado.Calcular(19.00m));
+        Assert.Equal(200.00m, Venta.CalcularSubtotal(lineas));
+        Assert.Equal(0m, Venta.CalcularSubtotal(null));
+        Assert.Equal(0m, Venta.CalcularSubtotal([new(0, null, -1, -1m)]));
+    }
+
+    [Theory]
+    [InlineData(150, 0, "Sin descuento (compra menor a Bs. 200)")]
+    [InlineData(250, 7.50, "Descuento por compra de Bs. 200 o más (3 %): − Bs. 7,50")]
+    [InlineData(600, 30.00, "Descuento por compra de Bs. 500 o más (5 %): − Bs. 30,00")]
+    // Ventas guardadas con la regla anterior: se informa lo que se aplicó.
+    [InlineData(19.00, 0.95, "Descuento (5 %): − Bs. 0,95")]
+    [InlineData(300, 15.00, "Descuento (5 %): − Bs. 15,00")]
+    [InlineData(960, 0, "Sin descuento")]
+    public void El_texto_se_deduce_del_subtotal_y_el_descuento_guardados(decimal subtotal, decimal descuento, string esperado)
+    {
+        Assert.Equal(esperado, TextoDeDescuento.DeVenta(subtotal, descuento));
+    }
+
+    [Theory]
+    [InlineData(100, null)]
+    [InlineData(150, "Agregue Bs. 50,00 más para obtener 3 % de descuento")]
+    [InlineData(200, null)]
+    [InlineData(455, "Agregue Bs. 45,00 más para obtener 5 % de descuento")]
+    [InlineData(500, null)]
+    public void La_pista_aparece_cuando_falta_poco_para_el_siguiente_tramo(decimal subtotal, string? esperada)
+    {
+        Assert.Equal(esperada, EstimacionDeDescuento.Para(subtotal).Pista);
     }
 
     [Fact]
-    public void La_calculadora_expone_el_nombre_de_la_estrategia()
+    public void La_estimacion_trae_porcentaje_monto_total_y_etiqueta()
     {
-        Assert.Equal(SinDescuento.NombreDeLaEstrategia, new CalculadoraDeDescuento(new SinDescuento()).NombreDeLaEstrategia);
-        Assert.Equal(DescuentoEstandar.NombreDeLaEstrategia, new CalculadoraDeDescuento(new DescuentoEstandar()).NombreDeLaEstrategia);
-    }
+        var estimacion = EstimacionDeDescuento.Para(1250m);
 
-    [Fact]
-    public void La_calculadora_no_acepta_una_estrategia_nula()
-    {
-        Assert.Throws<ArgumentNullException>(() => new CalculadoraDeDescuento(null!));
-    }
-
-    [Fact]
-    public void El_selector_elige_la_estrategia_segun_el_tipo_de_cliente()
-    {
-        Assert.IsType<SinDescuento>(SelectorDeEstrategia.Para(clienteEsGenerico: true));
-        Assert.IsType<DescuentoEstandar>(SelectorDeEstrategia.Para(clienteEsGenerico: false));
+        Assert.Equal(5, estimacion.Porcentaje);
+        Assert.Equal(62.50m, estimacion.Monto);
+        Assert.Equal(1187.50m, estimacion.Total);
+        Assert.Equal("Descuento por compra de Bs. 500 o más (5 %): − Bs. 62,50", estimacion.Etiqueta);
     }
 }
