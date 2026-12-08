@@ -318,7 +318,7 @@
 <dd>@FormatoBolivia.FechaHora(d.FechaCreacion)</dd>
 <dt>Creado por</dt>
 <dd>@d.IdUsuarioCreacion</dd>@if(d.FechaActualizacion is {} fecha) { <dt>Actualización</dt>
-<dd>@fecha.ToString("g")</dd>
+<dd>@FormatoBolivia.FechaHora(fecha)</dd>
 <dt>Actualizado por</dt>
 <dd>@d.IdUsuarioActualizacion</dd> }</dl>
 </div>
