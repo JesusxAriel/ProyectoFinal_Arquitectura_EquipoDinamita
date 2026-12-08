@@ -210,12 +210,12 @@ public sealed class Usuario
         int rolId) =>
         Validaciones.PrimerError(
             Validaciones.NoVacio(nombres, CampoNombres),
-            Validaciones.SinCaracteresDeControl(nombres, CampoNombres),
+            Validaciones.NombrePersona(nombres, CampoNombres),
             Validaciones.LongitudMaxima(nombres, LongitudMaximaNombres, CampoNombres),
             Validaciones.NoVacio(apellidoPaterno, CampoApellidoPaterno),
-            Validaciones.SinCaracteresDeControl(apellidoPaterno, CampoApellidoPaterno),
+            Validaciones.NombrePersona(apellidoPaterno, CampoApellidoPaterno),
             Validaciones.LongitudMaxima(apellidoPaterno, LongitudMaximaApellido, CampoApellidoPaterno),
-            Validaciones.SinCaracteresDeControl(apellidoMaterno, CampoApellidoMaterno),
+            Validaciones.NombrePersona(apellidoMaterno, CampoApellidoMaterno),
             Validaciones.LongitudMaxima(apellidoMaterno, LongitudMaximaApellido, CampoApellidoMaterno),
             Validaciones.NoVacio(correo, CampoCorreo),
             Validaciones.LongitudMaxima(correo, LongitudMaximaCorreo, CampoCorreo),

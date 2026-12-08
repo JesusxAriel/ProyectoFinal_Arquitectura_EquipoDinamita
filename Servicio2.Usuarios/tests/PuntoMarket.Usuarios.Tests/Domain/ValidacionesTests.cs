@@ -6,6 +6,7 @@ namespace PuntoMarket.Usuarios.Tests.Domain;
 public class ValidacionesTests
 {
     private const string Campo = "El correo";
+    private const string CampoNombre = "El nombre";
 
     [Theory]
     [InlineData(null)]
@@ -68,6 +69,33 @@ public class ValidacionesTests
     public void SinCaracteresDeControl_rechaza_saltos_de_linea()
     {
         Assert.True(Validaciones.SinCaracteresDeControl("Ana\nMaria", Campo).IsFail);
+    }
+
+    [Theory]
+    [InlineData("<script>")]
+    [InlineData("<")]
+    [InlineData(">")]
+    [InlineData("Ana😀")]
+    [InlineData("Ana1")]
+    [InlineData("Ana\u0001")]
+    public void NombrePersona_rechaza_caracteres_no_permitidos(string valor)
+    {
+        var resultado = Validaciones.NombrePersona(valor, CampoNombre);
+
+        Assert.True(resultado.IsFail);
+        Assert.Equal("El nombre contiene caracteres no permitidos.", resultado.Error);
+    }
+
+    [Theory]
+    [InlineData("María José")]
+    [InlineData("Ñandú")]
+    [InlineData("D'Angelo")]
+    [InlineData("O’Brien")]
+    [InlineData("Pérez-Gómez")]
+    [InlineData("Jr.")]
+    public void NombrePersona_acepta_letras_y_signos_permitidos(string valor)
+    {
+        Assert.True(Validaciones.NombrePersona(valor, CampoNombre).IsOk);
     }
 
     [Theory]

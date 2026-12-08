@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace PuntoMarket.Usuarios.Domain;
@@ -24,6 +26,35 @@ public static class Validaciones
         (valor ?? "").Any(char.IsControl)
             ? Result.Fail($"{campo} contiene caracteres no permitidos.")
             : Result.Ok();
+
+    public static Result NombrePersona(string? valor, string campo)
+    {
+        var control = SinCaracteresDeControl(valor, campo);
+        if (control.IsFail)
+            return control;
+
+        foreach (var caracter in (valor ?? "").EnumerateRunes())
+        {
+            var categoria = Rune.GetUnicodeCategory(caracter);
+            if (categoria is UnicodeCategory.UppercaseLetter
+                or UnicodeCategory.LowercaseLetter
+                or UnicodeCategory.TitlecaseLetter
+                or UnicodeCategory.ModifierLetter
+                or UnicodeCategory.OtherLetter
+                or UnicodeCategory.NonSpacingMark
+                or UnicodeCategory.SpacingCombiningMark
+                or UnicodeCategory.EnclosingMark
+                or UnicodeCategory.SpaceSeparator
+                || caracter.Value is '\'' or '\u2019' or '-' or '.')
+            {
+                continue;
+            }
+
+            return Result.Fail($"{campo} contiene caracteres no permitidos.");
+        }
+
+        return Result.Ok();
+    }
 
     public static Result Correo(string? valor, string campo) =>
         FormatoCorreo.IsMatch(Texto.NormalizarEspacios(valor))

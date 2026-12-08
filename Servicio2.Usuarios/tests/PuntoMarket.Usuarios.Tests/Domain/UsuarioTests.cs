@@ -90,6 +90,43 @@ public class UsuarioTests
     }
 
     [Theory]
+    [InlineData("<script>")]
+    [InlineData("<")]
+    [InlineData(">")]
+    [InlineData("Ana😀")]
+    [InlineData("Ana1")]
+    [InlineData("Ana\u0001")]
+    public void Crear_y_actualizar_rechazan_caracteres_no_permitidos_en_nombres_y_apellidos(string valor)
+    {
+        foreach (var campo in new[] { "nombres", "paterno", "materno" })
+        {
+            Assert.True(CrearConCampo(campo, valor).IsFail);
+
+            var usuario = CrearValido().Value;
+            Assert.True(ActualizarConCampo(usuario, campo, valor).IsFail);
+            Assert.Equal("Juan Carlos Pérez Rojas", usuario.NombreCompleto);
+        }
+    }
+
+    [Theory]
+    [InlineData("María José")]
+    [InlineData("Ñandú")]
+    [InlineData("D'Angelo")]
+    [InlineData("O’Brien")]
+    [InlineData("Pérez-Gómez")]
+    [InlineData("Jr.")]
+    public void Crear_y_actualizar_aceptan_nombres_y_apellidos_legitimos(string valor)
+    {
+        foreach (var campo in new[] { "nombres", "paterno", "materno" })
+        {
+            Assert.True(CrearConCampo(campo, valor).IsOk);
+
+            var usuario = CrearValido().Value;
+            Assert.True(ActualizarConCampo(usuario, campo, valor).IsOk);
+        }
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
@@ -119,9 +156,10 @@ public class UsuarioTests
     public void Crear_normaliza_los_espacios_de_cada_campo()
     {
         var resultado = Usuario.Crear(
-            "  Juan   Carlos ", "  Pérez ", "  Rojas  ", "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
+            "  Juan   Pérez  ", "  López ", "  Rojas  ", "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
 
-        Assert.Equal("Juan Carlos Pérez Rojas", resultado.Value.NombreCompleto);
+        Assert.Equal("Juan Pérez", resultado.Value.Nombres);
+        Assert.Equal("Juan Pérez López Rojas", resultado.Value.NombreCompleto);
     }
 
     [Fact]
@@ -264,4 +302,18 @@ public class UsuarioTests
         Assert.Equal("ale", usuario.UsuarioModificacion);
         Assert.Equal(Ahora.AddDays(1), usuario.FechaModificacion);
     }
+
+    private static Result<Usuario> CrearConCampo(string campo, string valor) =>
+        Usuario.Crear(
+            campo == "nombres" ? valor : "Juan",
+            campo == "paterno" ? valor : "Pérez",
+            campo == "materno" ? valor : "Rojas",
+            "juan@correo.com", RolCajero, "jperez", Responsable, Ahora);
+
+    private static Result ActualizarConCampo(Usuario usuario, string campo, string valor) =>
+        usuario.Actualizar(
+            campo == "nombres" ? valor : "Juan",
+            campo == "paterno" ? valor : "Pérez",
+            campo == "materno" ? valor : "Rojas",
+            "juan@correo.com", RolCajero, Responsable, Ahora);
 }
