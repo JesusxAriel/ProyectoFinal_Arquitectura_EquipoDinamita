@@ -107,6 +107,16 @@ public sealed class MenuVentasReportesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_historial_ofrece_Actualizar_conservando_el_filtro()
+    {
+        using var cliente = await IniciarSesion("cajero1");
+
+        var html = await cliente.GetStringAsync("/Ventas/Historial?Estado=Anulada");
+
+        Assert.Matches(@"href=""/Ventas/Historial\?Estado=Anulada&amp;Pagina=1"">\s*<i [^>]*></i> Actualizar", html);
+    }
+
+    [Fact]
     public async Task Sin_sesion_el_menu_no_ofrece_Ventas_ni_Reportes()
     {
         using var cliente = new HttpClient { BaseAddress = new Uri(Direccion(frontend)) };
