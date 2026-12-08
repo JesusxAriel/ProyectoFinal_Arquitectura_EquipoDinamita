@@ -36,7 +36,7 @@ public sealed class ConexionRabbitMqTests
     }
 
     [Fact]
-    public void Al_conectar_declara_la_cola_de_Productos_y_sus_bindings_una_vez_por_conexion()
+    public void Al_conectar_declara_las_colas_de_Productos_y_Reportes_con_sus_bindings_una_vez_por_conexion()
     {
         var primera = new BrokerSimulado();
         var segunda = new BrokerSimulado();
@@ -50,12 +50,15 @@ public sealed class ConexionRabbitMqTests
 
         foreach (var broker in new[] { primera, segunda })
         {
-            var cola = Assert.Single(broker.Canales[0].Colas);
-            // Mismos argumentos que el consumidor de Productos: durable, no exclusiva, sin autodelete ni argumentos.
-            Assert.Equal(["productos.queue", true, false, false, null], cola);
+            // Mismos argumentos que cada consumidor: durable, no exclusiva, sin autodelete ni argumentos.
+            Assert.Collection(broker.Canales[0].Colas,
+                c => Assert.Equal(["productos.queue", true, false, false, null], c),
+                c => Assert.Equal(["reportes.queue", true, false, false, null], c));
             Assert.Collection(broker.Canales[0].Bindings,
                 b => Assert.Equal(["productos.queue", "saga.exchange", "venta.creada", null], b),
-                b => Assert.Equal(["productos.queue", "saga.exchange", "venta.anulada", null], b));
+                b => Assert.Equal(["productos.queue", "saga.exchange", "venta.anulada", null], b),
+                b => Assert.Equal(["reportes.queue", "saga.exchange", "venta.confirmada", null], b),
+                b => Assert.Equal(["reportes.queue", "saga.exchange", "venta.anulada", null], b));
         }
         Assert.Empty(primera.Canales[1].Colas);
         Assert.Empty(primera.Canales[1].Bindings);

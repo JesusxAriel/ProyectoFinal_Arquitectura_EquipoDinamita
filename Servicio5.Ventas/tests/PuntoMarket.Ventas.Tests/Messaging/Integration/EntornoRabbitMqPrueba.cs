@@ -71,8 +71,9 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
                 identidad.GetProperty("cluster_name").GetString() != ConfiguracionRabbitMqPrueba.Broker)
                 throw new InvalidOperationException("La identidad real del broker no coincide: no se abrirá AMQP ni se limpiarán recursos ajenos.");
             await entorno.ExigirAusenteAsync($"queues/%2F/{ColaVentas}");
-            // La conexión de Ventas declara también la cola de Productos.
+            // La conexión de Ventas declara también las colas de Productos y Reportes.
             await entorno.ExigirAusenteAsync("queues/%2F/productos.queue");
+            await entorno.ExigirAusenteAsync("queues/%2F/reportes.queue");
             await entorno.ExigirAusenteAsync("exchanges/%2F/saga.exchange");
             entorno.exchangePropio = true;
             using (entorno.Conexion.CrearCanal(entorno.Ct)) { }
@@ -225,6 +226,7 @@ internal sealed class EntornoRabbitMqPrueba : IAsyncDisposable
             if (politicaPropia is not null) await EliminarPropioAsync($"policies/%2F/{politicaPropia}");
             if (exchangeRechazos is not null) await EliminarPropioAsync($"exchanges/%2F/{exchangeRechazos}");
             if (exchangePropio) await EliminarPropioAsync("queues/%2F/productos.queue");
+            if (exchangePropio) await EliminarPropioAsync("queues/%2F/reportes.queue");
             if (exchangePropio) await EliminarPropioAsync("exchanges/%2F/saga.exchange");
         }
         finally

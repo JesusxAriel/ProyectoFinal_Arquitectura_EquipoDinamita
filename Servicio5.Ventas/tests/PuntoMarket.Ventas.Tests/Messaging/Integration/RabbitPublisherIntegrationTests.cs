@@ -57,10 +57,12 @@ public sealed class RabbitPublisherIntegrationTests
     public async Task Publicacion_obligatoria_sin_binding_es_devuelta_por_el_broker()
     {
         await using var entorno = await EntornoRabbitMqPrueba.CrearAsync();
-        // venta.confirmada: venta.creada y venta.anulada ya tienen la cola de Productos, declarada al conectar.
-        var evento = new { mensajeId = Guid.NewGuid().ToString() };
+        // Todas las claves de Ventas tienen cola desde que conecta; se borra la de Productos (propia de esta
+        // prueba) para dejar venta.creada sin destino.
+        entorno.Sonda.QueueDelete("productos.queue", ifUnused: false, ifEmpty: false);
+        var evento = new VentaCreadaEvento(Guid.NewGuid().ToString(), 12, "caja.prueba", [new LineaEvento(3, 2)]);
 
-        var error = await Assert.ThrowsAsync<IOException>(() => entorno.Publicador.PublicarAsync("venta.confirmada", evento, entorno.Ct));
+        var error = await Assert.ThrowsAsync<IOException>(() => entorno.Publicador.PublicarAsync("venta.creada", evento, entorno.Ct));
 
         Assert.Contains("sin enrutar", error.Message);
     }
