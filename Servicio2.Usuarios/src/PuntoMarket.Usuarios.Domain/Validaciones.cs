@@ -42,9 +42,14 @@ public static class Validaciones
         if (control.IsFail)
             return control;
 
+        if (string.IsNullOrWhiteSpace(valor))
+            return Result.Ok();
+
+        var contieneLetra = false;
         foreach (var caracter in (valor ?? "").EnumerateRunes())
         {
             var categoria = Rune.GetUnicodeCategory(caracter);
+            contieneLetra |= Rune.IsLetter(caracter);
             if (categoria is UnicodeCategory.UppercaseLetter
                 or UnicodeCategory.LowercaseLetter
                 or UnicodeCategory.TitlecaseLetter
@@ -62,7 +67,9 @@ public static class Validaciones
             return Result.Fail($"{campo} contiene caracteres no permitidos.");
         }
 
-        return Result.Ok();
+        return contieneLetra
+            ? Result.Ok()
+            : Result.Fail($"{campo} debe contener al menos una letra.");
     }
 
     public static Result Correo(string? valor, string campo) =>

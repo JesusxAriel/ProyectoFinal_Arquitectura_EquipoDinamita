@@ -74,6 +74,8 @@ public static partial class ClienteValidador
             Agregar(errores, "razonSocial", $"La razón social no puede superar los {RazonSocialMaximo} caracteres.");
         else if (contieneCaracterDeControl || !RazonSocialCaracteresPermitidos().IsMatch(razon))
             Agregar(errores, "razonSocial", "La razón social contiene caracteres no permitidos.");
+        else if (!razon.Any(char.IsLetterOrDigit))
+            Agregar(errores, "razonSocial", "La razón social debe contener al menos una letra o un dígito.");
     }
 
     private static void Agregar(Dictionary<string, List<string>> errores, string campo, string mensaje)
