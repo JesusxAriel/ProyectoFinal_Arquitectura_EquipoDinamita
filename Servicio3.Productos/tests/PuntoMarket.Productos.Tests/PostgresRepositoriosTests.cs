@@ -20,6 +20,7 @@ public sealed class PostgresRepositoriosTests
         Assert.NotNull(actualizado.FechaActualizacion);
         var insuficiente = await repo.DescontarAsync([new(id, 3)], default);
         Assert.Equal("Stock.Insuficiente", insuficiente.Error.Code);
+        Assert.Equal($"Stock insuficiente de «{actualizado.Nombre}»: quedan 2.", insuficiente.Error.Message);
         var conservado = (await e.Repo.ObtenerAsync(id, default)).Value;
         Assert.Equal(2, conservado.Stock);
         Assert.Equal(actualizado.FechaActualizacion, conservado.FechaActualizacion);

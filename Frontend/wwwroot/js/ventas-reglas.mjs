@@ -34,6 +34,16 @@ export function calcularSubtotalVenta(lineas) {
   return Math.round(total * 100) / 100;
 }
 
+export function superaStock(cantidad, stock) {
+  return Number.isSafeInteger(stock) && Number(cantidad) > stock;
+}
+
+export function mensajeStockInsuficiente(descripcion, stock) {
+  if (stock <= 0) return `"${descripcion}" está agotado.`;
+  const disponibles = stock === 1 ? "solo hay 1 unidad disponible" : `solo hay ${stock} unidades disponibles`;
+  return `De "${descripcion}" ${disponibles}.`;
+}
+
 export const PORCENTAJE_DESCUENTO = 5;
 
 export function estimarTotales(lineas, cliente) {
@@ -78,6 +88,9 @@ export function validarVentaAntesDeEnviar({ cliente, lineas }) {
     }
     if (!Number.isSafeInteger(linea.cantidad) || linea.cantidad <= 0 || linea.cantidad > 2147483647) {
       return `La cantidad de "${linea.descripcion}" debe ser un número entero mayor que cero.`;
+    }
+    if (superaStock(linea.cantidad, linea.stock)) {
+      return mensajeStockInsuficiente(linea.descripcion, linea.stock);
     }
   }
   return "";

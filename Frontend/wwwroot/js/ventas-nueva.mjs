@@ -7,7 +7,9 @@ import {
   formatearMoneda,
   debeMantenerVentaBloqueada,
   estimarTotales,
-  describirItems
+  describirItems,
+  superaStock,
+  mensajeStockInsuficiente
 } from "./ventas-reglas.mjs";
 import { normalizarRazonSocial, validarCampoCliente } from "./clientes-formulario.mjs";
 import { contieneCaracteresNoPermitidos } from "./validacion-texto.mjs";
@@ -244,6 +246,7 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
       cantidad.type = "number";
       cantidad.min = "1";
       cantidad.step = "1";
+      if (Number.isSafeInteger(linea.stock)) cantidad.max = String(linea.stock);
       cantidad.className = "form-control form-control-sm";
       cantidad.value = String(linea.cantidad);
       cantidad.disabled = edicionBloqueada;
@@ -290,10 +293,10 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
           input.setAttribute("aria-invalid", "true");
           return;
         }
-        input.value = String(cant);
+        const excede = superaStock(cant, target.stock);
         input.removeAttribute("aria-invalid");
-        mostrarError("");
-        target.cantidad = cant;
+        mostrarError(excede ? mensajeStockInsuficiente(target.descripcion, target.stock) : "");
+        target.cantidad = excede ? target.stock : cant;
         renderizarGrilla();
       });
     });
@@ -324,19 +327,26 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
     }
 
     const existente = lineas.find(x => x.productoId === id);
+    const stock = Number.isSafeInteger(prod.stock) ? prod.stock : undefined;
+    if (superaStock((existente?.cantidad ?? 0) + 1, stock)) {
+      mostrarError(mensajeStockInsuficiente(descripcion, stock));
+      return;
+    }
     if (existente) {
       if (existente.cantidad >= 2147483647) {
         mostrarError("La cantidad de este producto superó el máximo permitido.");
         return;
       }
       existente.cantidad += 1;
+      existente.stock = stock;
     } else {
       lineas.push({
         productoId: id,
         codigo: prod.codigo ?? "",
         descripcion,
         cantidad: 1,
-        precioUnitario: precio
+        precioUnitario: precio,
+        stock
       });
     }
     resultadosProducto.classList.add("d-none");
@@ -452,6 +462,16 @@ function iniciarNuevaVenta(contenedor = document.querySelector("[data-venta-nuev
         codigo.className = "text-secondary";
         codigo.textContent = producto.codigo ?? "";
         datos.append(nombre, document.createTextNode(" "), codigo);
+
+        const disponible = document.createElement("small");
+        const agotado = Number(producto.stock) <= 0;
+        disponible.className = agotado ? "d-block text-danger" : "d-block text-secondary";
+        disponible.textContent = agotado ? "Agotado" : `Stock disponible: ${producto.stock}`;
+        datos.append(disponible);
+        if (agotado) {
+          boton.disabled = true;
+          boton.classList.add("disabled");
+        }
 
         const precio = document.createElement("span");
         precio.className = "fw-semibold";
