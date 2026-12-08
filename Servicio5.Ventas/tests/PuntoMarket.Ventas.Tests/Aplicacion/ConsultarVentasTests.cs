@@ -64,7 +64,25 @@ public class ConsultarVentasTests
         Assert.Equal(nameof(EstadoVenta.Confirmada), detalle.Estado);
         Assert.Equal(VentasDePrueba.Usuario, detalle.Usuario);
         Assert.Null(detalle.MotivoAnulacion);
+        Assert.False(string.IsNullOrWhiteSpace(detalle.NitCiCliente));
+        Assert.Null(detalle.UsuarioAnulacion);
+        Assert.Null(detalle.FechaAnulacion);
         Assert.Equal(VentasDePrueba.VentaId, Assert.Single(repositorio.IdsConsultados));
+    }
+
+    [Fact]
+    public async Task El_detalle_de_una_venta_anulada_dice_quien_y_cuando_la_anulo()
+    {
+        var anuladaEn = VentasDePrueba.Instante.AddHours(1);
+        var (caso, _) = Preparar(Venta.Reconstruir(VentasDePrueba.VentaId, VentasDePrueba.NroComprobante,
+            VentasDePrueba.IdCliente, VentasDePrueba.NitCi, VentasDePrueba.RazonSocial, VentasDePrueba.Instante,
+            19.00m, 0.95m, EstadoVenta.Anulada, "Error de cobro.", "admin", anuladaEn, VentasDePrueba.Usuario,
+            VentasDePrueba.Instante, null, null, [DetalleVenta.Reconstruir(3, "Arroz 1 kg", 2, 9.50m)]));
+
+        var resultado = await caso.ObtenerAsync(VentasDePrueba.VentaId, CancellationToken.None);
+
+        Assert.Equal("admin", resultado.Value.UsuarioAnulacion);
+        Assert.Equal(anuladaEn, resultado.Value.FechaAnulacion);
     }
 
     [Fact]

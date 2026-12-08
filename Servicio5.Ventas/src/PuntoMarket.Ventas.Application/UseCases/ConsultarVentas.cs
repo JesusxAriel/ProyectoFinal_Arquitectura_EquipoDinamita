@@ -39,5 +39,8 @@ public sealed class ConsultarVentas(IVentaRepository repositorio) : IConsultarVe
             venta.UsuarioCreacion,
             venta.MotivoAnulacion,
             venta.Lineas.Select(linea => new LineaVentaDto(
-                linea.ProductoId, linea.Descripcion, linea.Cantidad, linea.PrecioUnitario, linea.Subtotal)).ToArray());
+                linea.ProductoId, linea.Descripcion, linea.Cantidad, linea.PrecioUnitario, linea.Subtotal)).ToArray(),
+            venta.NitCiCliente,
+            venta.UsuarioAnulacion,
+            venta.FechaAnulacion);
 }

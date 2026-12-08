@@ -247,6 +247,36 @@ public sealed class HistorialPageTests
     }
 
     [Fact]
+    public async Task El_detalle_es_de_solo_lectura_y_anular_abre_su_propio_modal()
+    {
+        var pagina = CrearPagina(new VentasApiEspia(), "Administrador");
+
+        await pagina.OnPostDetalleAsync(1, default);
+
+        Assert.NotNull(pagina.Detalle?.NitCiCliente);
+        Assert.Null(pagina.Anulacion);
+
+        var otra = CrearPagina(new VentasApiEspia(), "Administrador");
+        await otra.OnPostPrepararAnulacionAsync(1, default);
+
+        Assert.Equal(1, otra.Anulacion?.Id);
+        Assert.Null(otra.Detalle);
+    }
+
+    [Fact]
+    public async Task Cajero_no_puede_abrir_el_modal_de_anulacion()
+    {
+        var api = new VentasApiEspia();
+        var pagina = CrearPagina(api, "Cajero");
+
+        await pagina.OnPostPrepararAnulacionAsync(1, default);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, pagina.Response.StatusCode);
+        Assert.Null(pagina.Anulacion);
+        Assert.Equal(0, api.Llamadas);
+    }
+
+    [Fact]
     public void La_pagina_aplica_validacion_antiforgery_a_sus_solicitudes_no_seguras()
     {
         Assert.Contains(

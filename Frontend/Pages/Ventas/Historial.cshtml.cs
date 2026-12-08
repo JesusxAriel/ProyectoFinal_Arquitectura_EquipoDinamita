@@ -28,6 +28,7 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
 
     public PaginaVentasVm? Resultado { get; private set; }
     public VentaDetalleVm? Detalle { get; private set; }
+    public VentaDetalleVm? Anulacion { get; private set; }
     public string? MensajeError { get; private set; }
     public string? MensajeMotivoError { get; private set; }
     public static IReadOnlyList<string> EstadosDisponibles { get; } =
@@ -57,14 +58,22 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
         return Page();
     }
 
+    public async Task<IActionResult> OnPostPrepararAnulacionAsync(int id, CancellationToken ct)
+    {
+        if (!EsAdministrador)
+            return DenegarAnulacion();
+
+        if (id <= 0)
+            return BadRequest("El identificador de la venta no es válido.");
+
+        await RestaurarVistaAnulacionAsync(id, ct);
+        return Page();
+    }
+
     public async Task<IActionResult> OnPostAnularAsync(int id, CancellationToken ct)
     {
         if (!EsAdministrador)
-        {
-            Response.StatusCode = StatusCodes.Status403Forbidden;
-            MensajeError = "No tiene permiso para anular ventas.";
-            return Page();
-        }
+            return DenegarAnulacion();
 
         if (id <= 0)
         {
@@ -96,7 +105,6 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
         }
 
         var venta = detalle.Data;
-        Detalle = venta;
         var anulacion = await ventasApi.AnularAsync(id, Motivo, ct);
         if (anulacion.Ok && anulacion.Data is not null)
         {
@@ -142,11 +150,18 @@ public sealed class HistorialModel(IVentasApiClient ventasApi) : PaginaCatalogo
         Resultado = resultado.Data;
     }
 
+    private PageResult DenegarAnulacion()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        MensajeError = "No tiene permiso para anular ventas.";
+        return Page();
+    }
+
     private async Task RestaurarVistaAnulacionAsync(int id, CancellationToken ct)
     {
         var detalle = await ventasApi.ObtenerAsync(id, ct);
         if (detalle.Ok && detalle.Data is not null)
-            Detalle = detalle.Data;
+            Anulacion = detalle.Data;
         else
             MensajeError ??= MensajeApi(detalle) ?? ErrorDetallePredeterminado;
 
